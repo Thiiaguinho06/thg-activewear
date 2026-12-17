@@ -3380,11 +3380,11 @@
       checkoutBtn.href = checkoutHref(buildOrder());
     });
   });
-  /* O pedido também é gravado no Supabase (tabela pedidos, status
-     "novo"). No WhatsApp é em silêncio, sem segurar o fechamento;
-     no "Pagar agora" a gente espera a resposta para pegar o id do
-     pedido. Se a chave ainda não foi colada ou o insert falhar,
-     segue sem id — nunca trava a compra. */
+  /* O pedido nasce no servidor (função /api/criar-pagamento), que
+     confere itens e preços no banco — o navegador não grava pedido
+     direto no Supabase nem manda preço/total. Aqui só montamos o
+     resumo local da sessão (para a mensagem de volta do Mercado
+     Pago) e a lista de itens sem preço que vai para a API. */
   function orderItemsPayload(order) {
     return order.items.map(function (item) {
       return {
@@ -3395,89 +3395,46 @@
       };
     });
   }
+  /* Itens como a API espera: só produto, cor e quantidade — preço
+     e total quem calcula é o servidor, a partir do banco. */
+  function orderItemsRequest(order) {
+    return order.items.map(function (item) {
+      return { produto: item.name, cor: item.color, quantidade: item.qty };
+    });
+  }
   function orderTotal(order) {
     return order.method === "pix" ? order.totalPix : order.totalCard;
   }
-  /* Corre uma promessa contra um prazo curto: se estourar (ou
-     falhar), resolve com o valor reserva em vez de segurar quem
-     chamou. É o que garante que gravar o pedido nunca trava o
-     pagamento — a gravação continua em segundo plano. */
-  function withTimeout(promise, ms, fallback) {
-    return new Promise(function (resolve) {
-      var settled = false;
-      var timer = setTimeout(function () {
-        if (!settled) { settled = true; resolve(fallback); }
-      }, ms);
-      Promise.resolve(promise).then(function (value) {
-        if (!settled) { settled = true; clearTimeout(timer); resolve(value); }
-      }, function () {
-        if (!settled) { settled = true; clearTimeout(timer); resolve(fallback); }
-      });
-    });
-  }
-  function insertOrderToSupabase(order, name, wantId) {
-    if (!supabaseEnabled() || !order.items.length) return Promise.resolve(null);
-    var payload = {
-      cliente_nome: name || null,
-      cliente_whatsapp: null,
-      itens: orderItemsPayload(order),
-      total: Math.round(orderTotal(order) * 100) / 100,
-      forma_pagamento: order.method,
-      status: "novo"
-    };
-    function post(prefer) {
-      return supabaseFetch("/rest/v1/pedidos", {
-        method: "POST",
-        timeout: 4000,
-        /* keepalive sempre: mesmo se a página redirecionar pro
-           Mercado Pago no meio, a gravação do pedido termina. */
-        keepalive: true,
-        headers: { "Content-Type": "application/json", "Prefer": prefer },
-        body: JSON.stringify(payload)
-      });
-    }
-    if (!wantId) {
-      return post("return=minimal").then(
-        function () { return null; },
-        function () { return null; }
-      );
-    }
-    var attempt = post("return=representation").then(function (res) {
-      if (!res.ok) {
-        /* Sem permissão de leitura na tabela, o retorno com o id é
-           recusado e nada é gravado: grava de novo sem retorno,
-           só sem o id — em segundo plano, sem segurar o
-           pagamento esperando a segunda tentativa. */
-        post("return=minimal").then(function () {}, function () {});
-        return null;
-      }
-      return res.json().then(function (rows) {
-        return (Array.isArray(rows) && rows[0] && rows[0].id != null)
-          ? rows[0].id : null;
-      }, function () { return null; });
-    }, function () { return null; });
-    /* Prazo total curto pra pegar o id (inclui a leitura do corpo
-       da resposta, que também pode pendurar): estourou, segue pro
-       pagamento sem id e a gravação termina em segundo plano. */
-    return withTimeout(attempt, 3500, null);
-  }
-  function saveOrderToSupabase() {
+  /* Fechamento pelo WhatsApp: registra o pedido no servidor em
+     silêncio (keepalive, sem segurar a abertura do WhatsApp e com
+     qualquer falha ignorada) — a conversa é o fechamento de
+     verdade, o registro é só para o controle da loja. */
+  function registerWhatsAppOrder() {
     if (!cart.length) return;
     try {
-      insertOrderToSupabase(
-        buildOrder(),
-        document.getElementById("cart-name").value.trim(),
-        false
-      );
+      var order = buildOrder();
+      fetch("/api/criar-pagamento", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          acao: "registrar_pedido_whatsapp",
+          itens: orderItemsRequest(order),
+          cliente_nome: document.getElementById("cart-name").value.trim(),
+          forma_pagamento: order.method
+        })
+      }).then(function () {}, function () {});
     } catch (e) { /* silencioso de propósito: nunca travar o WhatsApp */ }
   }
-  checkoutBtn.addEventListener("click", saveOrderToSupabase);
+  checkoutBtn.addEventListener("click", registerWhatsAppOrder);
 
   /* ---------- Pagar agora (Mercado Pago Checkout Pro) ----------
-     Grava o pedido no Supabase, guarda um resumo na sessão (para
-     montar a mensagem do WhatsApp na volta) e pede o link de
-     pagamento para /api/criar-pagamento (função serverless; o
-     token do Mercado Pago fica só no servidor). Qualquer falha —
+     Guarda um resumo na sessão (para montar a mensagem do
+     WhatsApp na volta) e pede o link de pagamento para
+     /api/criar-pagamento (função serverless; o token do Mercado
+     Pago fica só no servidor). Quem cria o pedido é o servidor,
+     conferindo itens e preços no banco — daqui só vão produto,
+     cor, quantidade, nome e forma de pagamento. Qualquer falha —
      inclusive token ainda não configurado — mostra um aviso
      gentil e mantém o fechamento pelo WhatsApp. */
   var PAY_SUMMARY_KEY = "thg-pedido-pagamento";
@@ -3544,64 +3501,70 @@
     cartPayError.hidden = true;
     redirectingToPay = false;
     setPayLoading(true);
-    /* A gravação do pedido tem prazo curto (withTimeout dentro de
-       insertOrderToSupabase) e nunca segura o pagamento: banco
-       lento ou fora do ar, segue sem o id. */
-    insertOrderToSupabase(order, name, true).then(function (pedidoId) {
-      var summary = {
-        itens: orderItemsPayload(order),
-        total: Math.round(orderTotal(order) * 100) / 100,
-        forma: order.method,
-        nome: name,
-        bairro: address,
-        pedido_id: pedidoId
-      };
-      savePaySummary(summary);
-      var ctrl = ("AbortController" in window) ? new AbortController() : null;
-      /* O prazo cobre também a leitura do corpo da resposta: o
-         timer só é desligado depois do res.json() — antes ele era
-         desligado nos cabeçalhos e um corpo pendurado travava o
-         botão pra sempre. */
-      var timer = ctrl
-        ? setTimeout(function () { ctrl.abort(); }, 15000)
-        : null;
-      var init = {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          itens: summary.itens,
-          cliente_nome: name,
-          forma_pagamento: order.method,
-          pedido_id: pedidoId
-        })
-      };
-      if (ctrl) init.signal = ctrl.signal;
-      return fetch("/api/criar-pagamento", init).then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (data) {
-          if (timer) clearTimeout(timer);
-          if (!res.ok || !data || typeof data.init_point !== "string" ||
-              data.init_point.indexOf("https://") !== 0) {
-            throw new Error("pagamento");
-          }
-          if (typeof data.total === "number" && data.total > 0) summary.total = data.total;
-          if (data.external_reference) summary.referencia = data.external_reference;
-          savePaySummary(summary);
-          /* Respondeu init_point, redireciona — sem exceção. */
-          redirectingToPay = true;
-          try {
-            window.location.href = data.init_point;
-          } catch (e) {
-            window.location.assign(data.init_point);
-          }
-        });
-      }, function (err) {
+    /* Resumo guardado já, com pedido_id null: quem cria o pedido é
+       o servidor, e o id/total oficiais voltam na resposta. */
+    var summary = {
+      itens: orderItemsPayload(order),
+      total: Math.round(orderTotal(order) * 100) / 100,
+      forma: order.method,
+      nome: name,
+      bairro: address,
+      pedido_id: null
+    };
+    savePaySummary(summary);
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    /* O prazo cobre também a leitura do corpo da resposta: o
+       timer só é desligado depois do res.json() — antes ele era
+       desligado nos cabeçalhos e um corpo pendurado travava o
+       botão pra sempre. */
+    var timer = ctrl
+      ? setTimeout(function () { ctrl.abort(); }, 15000)
+      : null;
+    var init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itens: orderItemsRequest(order),
+        cliente_nome: name,
+        forma_pagamento: order.method
+      })
+    };
+    if (ctrl) init.signal = ctrl.signal;
+    fetch("/api/criar-pagamento", init).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
         if (timer) clearTimeout(timer);
-        throw err;
+        if (!res.ok || !data || typeof data.init_point !== "string" ||
+            data.init_point.indexOf("https://") !== 0) {
+          var err = new Error("pagamento");
+          /* Erro curto vindo do servidor (ex.: peça esgotou) é
+             mostrado como veio, em vez do aviso genérico. */
+          if (data && typeof data.erro === "string" && data.erro.trim() &&
+              data.erro.length <= 200) {
+            err.userMessage = data.erro.trim();
+          }
+          throw err;
+        }
+        if (data.pedido_id != null) summary.pedido_id = data.pedido_id;
+        if (typeof data.total === "number" && data.total > 0) summary.total = data.total;
+        if (data.external_reference) summary.referencia = data.external_reference;
+        savePaySummary(summary);
+        /* Respondeu init_point, redireciona — sem exceção. */
+        redirectingToPay = true;
+        try {
+          window.location.href = data.init_point;
+        } catch (e) {
+          window.location.assign(data.init_point);
+        }
       });
-    }).catch(function () {
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    }).catch(function (err) {
       if (redirectingToPay) return;
       setPayLoading(false);
-      showPayError("Não foi possível abrir o pagamento online agora — você pode finalizar pelo WhatsApp.");
+      showPayError(err && err.userMessage
+        ? err.userMessage
+        : "Não foi possível abrir o pagamento online agora — você pode finalizar pelo WhatsApp.");
     });
   });
 

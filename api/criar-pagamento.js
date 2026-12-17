@@ -1,21 +1,36 @@
-// THG Activewear — cria a preferência de pagamento no Mercado Pago
-// (Checkout Pro: Pix, débito, crédito e parcelamento).
+// THG Activewear — cria o pedido no servidor e a preferência de
+// pagamento no Mercado Pago (Checkout Pro: Pix, débito, crédito e
+// parcelamento). Também registra, no servidor, o pedido fechado
+// pelo WhatsApp (acao: "registrar_pedido_whatsapp"), sem vínculo
+// com pagamento/estoque.
+//
+// Correção de segurança (auditoria 2026-12-17): o pedido NÃO é mais
+// criado pelo navegador. Itens, preços, total e status são montados
+// aqui a partir do catálogo do Supabase; preço/total/pedido_id
+// enviados pelo cliente são ignorados. Sem banco ou sem a chave de
+// servidor, o pagamento online FALHA FECHADO (aviso gentil para o
+// WhatsApp) — nunca volta ao modelo de confiar no navegador.
 //
 // Função serverless da Vercel. Variáveis de ambiente necessárias:
-//   MP_ACCESS_TOKEN   -> Access Token da aplicação "THG Activewear"
-//                        no Mercado Pago (credenciais de TESTE primeiro,
-//                        depois as de produção). NUNCA colocar no código
-//                        nem no config.js — só nas Environment Variables
-//                        da Vercel.
-//   SUPABASE_URL      -> URL do projeto Supabase (para validar preço
-//   SUPABASE_ANON_KEY    e estoque no servidor; opcional, mas recomendado)
+//   MP_ACCESS_TOKEN            -> Access Token da aplicação
+//                                 "THG Activewear" no Mercado Pago.
+//   SUPABASE_URL               -> URL do projeto Supabase.
+//   SUPABASE_SERVICE_ROLE_KEY  -> chave service_role do Supabase,
+//                                 SÓ nas variáveis da Vercel (nunca
+//                                 no site, no config.js nem no repo).
+//                                 É ela que permite gravar o pedido
+//                                 no servidor depois de revogado o
+//                                 insert público em `pedidos`.
+// (SUPABASE_ANON_KEY não é mais usada aqui.)
 //
-// O total é recalculado aqui no servidor: subtotal dos itens,
-// Pix com 5% de desconto, entrega fixa de R$ 10 no DF.
+// O total é recalculado aqui no servidor: subtotal dos itens pelo
+// preço do banco, Pix com 5% de desconto, entrega fixa de R$ 10 no DF.
 
 const DELIVERY_FEE = 10;
 const PIX_DISCOUNT = 0.05;
 const SITE_URL = "https://thgactivewear.com.br";
+const MAX_LINES = 50;
+const MAX_QTY_PER_ITEM = 20;
 
 function round2(v) {
   return Math.round(v * 100) / 100;
@@ -52,79 +67,188 @@ function parseBody(req) {
   return req.body;
 }
 
-function validateItems(raw) {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 50) return null;
-  const items = [];
+function cleanName(raw) {
+  return String(raw || "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+
+// Valida a forma dos itens e AGREGA linhas duplicadas do mesmo
+// produto+cor antes de qualquer conferência de estoque (sem isso,
+// repetir a peça em várias linhas furava o estoque). Preço enviado
+// pelo cliente é ignorado de propósito: quem manda é o banco.
+function validateAndAggregateItems(raw) {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_LINES) return null;
+  const byKey = new Map();
   for (const it of raw) {
     if (!it || typeof it !== "object") return null;
     const produto = String(it.produto || "").trim().slice(0, 120);
     const cor = String(it.cor || "").trim().slice(0, 60);
     const quantidade = Number(it.quantidade);
-    const preco = Number(it.preco_unitario);
     if (!produto || !cor) return null;
-    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 20) return null;
-    if (!Number.isFinite(preco) || preco <= 0 || preco > 10000) return null;
-    items.push({ produto, cor, quantidade, preco_unitario: round2(preco) });
+    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > MAX_QTY_PER_ITEM) {
+      return null;
+    }
+    let nameKey = normalize(produto);
+    if (PRODUCT_ALIASES[nameKey]) nameKey = PRODUCT_ALIASES[nameKey];
+    let colorKey = normalize(cor);
+    if (COLOR_ALIASES[colorKey]) colorKey = COLOR_ALIASES[colorKey];
+    const key = nameKey + "|" + colorKey;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.quantidade += quantidade;
+      if (existing.quantidade > MAX_QTY_PER_ITEM) return null;
+    } else {
+      byKey.set(key, { produto, cor, quantidade, nameKey, colorKey });
+    }
   }
-  return items;
+  return Array.from(byKey.values());
 }
 
-// Valida preço e estoque contra o Supabase (quando as variáveis estão
-// configuradas). Se o banco responder, o preço do banco manda — assim
-// ninguém altera o preço pelo navegador. Se o banco não estiver
-// configurado, usa os preços enviados pelo site (recalculando o total).
-// Retorna { items } ou { error, status }.
-async function validateAgainstCatalog(items) {
+function supabaseConfig() {
   const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const key = process.env.SUPABASE_ANON_KEY || "";
-  if (!url || !key) return { items };
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!url || !serviceKey) return null;
+  return { url, serviceKey };
+}
 
+async function supabaseFetch(cfg, path, options) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const init = Object.assign({}, options || {});
+    init.headers = Object.assign(
+      {
+        apikey: cfg.serviceKey,
+        Authorization: "Bearer " + cfg.serviceKey,
+      },
+      init.headers || {}
+    );
+    if (ctrl) init.signal = ctrl.signal;
+    const resp = await fetch(cfg.url + path, init);
+    const data = await resp.json().catch(() => null);
+    return { ok: resp.ok, status: resp.status, data };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// Busca o catálogo e valida produto/cor/estoque, substituindo o
+// preço pelo do banco e usando os nomes canônicos do cadastro.
+// FAIL-CLOSED: qualquer falha do banco vira erro — nunca usa
+// preço vindo do navegador.
+async function validateAgainstCatalog(cfg, items) {
   let catalog;
   try {
-    const resp = await fetch(
-      url + "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque)&ativo=eq.true",
-      { headers: { apikey: key, Authorization: "Bearer " + key } }
+    const r = await supabaseFetch(
+      cfg,
+      "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque)&ativo=eq.true"
     );
-    if (!resp.ok) return { items }; // banco fora: não trava a venda
-    catalog = await resp.json();
+    if (!r.ok) throw new Error("catalogo HTTP " + r.status);
+    catalog = r.data;
   } catch (e) {
-    return { items };
+    console.error("Falha ao ler catálogo no Supabase:", e.message);
+    return {
+      error: "Não foi possível confirmar preço e estoque agora. Tente de novo ou finalize pelo WhatsApp.",
+      status: 503,
+      codigo: "catalogo_indisponivel",
+    };
   }
-  if (!Array.isArray(catalog) || catalog.length === 0) return { items };
+  if (!Array.isArray(catalog) || catalog.length === 0) {
+    console.error("Catálogo do Supabase vazio ou inválido.");
+    return {
+      error: "Não foi possível confirmar preço e estoque agora. Tente de novo ou finalize pelo WhatsApp.",
+      status: 503,
+      codigo: "catalogo_indisponivel",
+    };
+  }
 
   const byName = new Map();
   for (const p of catalog) byName.set(normalize(p.nome), p);
 
   const validated = [];
   for (const item of items) {
-    let nameKey = normalize(item.produto);
-    if (PRODUCT_ALIASES[nameKey]) nameKey = PRODUCT_ALIASES[nameKey];
-    const product = byName.get(nameKey);
+    const product = byName.get(item.nameKey);
     if (!product) {
       return { error: "Peça não encontrada no catálogo: " + item.produto, status: 400 };
     }
-    let colorKey = normalize(item.cor);
-    if (COLOR_ALIASES[colorKey]) colorKey = COLOR_ALIASES[colorKey];
     const variant = (product.variantes || []).find(
-      (v) => normalize(v.cor) === colorKey
+      (v) => normalize(v.cor) === item.colorKey
     );
     if (!variant) {
       return { error: "Cor não encontrada: " + item.produto + " (" + item.cor + ")", status: 400 };
     }
+    const preco = Number(product.preco);
+    if (!Number.isFinite(preco) || preco <= 0 || preco > 10000) {
+      console.error("Preço inválido no cadastro:", product.nome, product.preco);
+      return {
+        error: "Não foi possível confirmar o preço agora. Finalize pelo WhatsApp.",
+        status: 503,
+        codigo: "preco_invalido",
+      };
+    }
     if (Number(variant.estoque) < item.quantidade) {
       return {
-        error: "Estoque insuficiente de " + item.produto + " (" + item.cor + ").",
+        error: "Estoque insuficiente de " + product.nome + " (" + variant.cor + ").",
         status: 409,
       };
     }
     validated.push({
-      produto: item.produto,
-      cor: item.cor,
+      produto: product.nome,
+      cor: variant.cor,
       quantidade: item.quantidade,
-      preco_unitario: round2(Number(product.preco)),
+      preco_unitario: round2(preco),
     });
   }
   return { items: validated };
+}
+
+function computeTotals(items, forma) {
+  const subtotal = round2(items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
+  const discount = forma === "pix" ? round2(subtotal * PIX_DISCOUNT) : 0;
+  const total = round2(subtotal - discount + DELIVERY_FEE);
+  return { subtotal, discount, total };
+}
+
+// Grava o pedido no servidor (service_role). Itens/total/status são
+// os montados aqui — nada disso vem do navegador.
+async function insertOrder(cfg, { clienteNome, items, total, forma }) {
+  const r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify({
+      cliente_nome: clienteNome || null,
+      cliente_whatsapp: null,
+      itens: items,
+      total: total,
+      forma_pagamento: forma,
+      status: "novo",
+    }),
+  });
+  const row = Array.isArray(r.data) ? r.data[0] : null;
+  if (!r.ok || !row || row.id == null) {
+    console.error("Falha ao gravar pedido no Supabase: HTTP", r.status,
+      JSON.stringify(r.data).slice(0, 300));
+    return null;
+  }
+  return row.id;
+}
+
+// Se o Mercado Pago recusar a preferência, marca o pedido recém-
+// criado como cancelado (melhor esforço; nunca trava a resposta).
+async function cancelOrder(cfg, pedidoId) {
+  try {
+    await supabaseFetch(cfg, "/rest/v1/pedidos?id=eq." + encodeURIComponent(pedidoId), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ status: "cancelado" }),
+    });
+  } catch (e) { /* só registro; a cliente já recebeu o aviso gentil */ }
 }
 
 module.exports = async (req, res) => {
@@ -132,38 +256,63 @@ module.exports = async (req, res) => {
     return sendJson(res, 405, { erro: "Método não permitido." });
   }
 
+  const body = parseBody(req);
+  if (!body) return sendJson(res, 400, { erro: "Pedido inválido." });
+
+  const isWhatsAppRecord = body.acao === "registrar_pedido_whatsapp";
+  const forma = ["pix", "debito", "credito"].includes(body.forma_pagamento)
+    ? body.forma_pagamento
+    : "pix";
+  const clienteNome = cleanName(body.cliente_nome);
+
+  const aggregated = validateAndAggregateItems(body.itens);
+  if (!aggregated) return sendJson(res, 400, { erro: "Itens do pedido inválidos." });
+
+  // Fail-closed: sem URL/chave de servidor não há pagamento online
+  // nem registro — e nunca se volta a confiar no navegador.
+  const cfg = supabaseConfig();
+  if (!cfg) {
+    console.error("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY não configuradas na Vercel.");
+    return sendJson(res, 503, {
+      erro: "Pagamento online ainda não configurado. Finalize pelo WhatsApp.",
+      codigo: "servidor_nao_configurado",
+    });
+  }
+
+  const checked = await validateAgainstCatalog(cfg, aggregated);
+  if (checked.error) {
+    return sendJson(res, checked.status, { erro: checked.error, codigo: checked.codigo || null });
+  }
+  const items = checked.items;
+  const { subtotal, discount, total } = computeTotals(items, forma);
+
+  // Pedido criado no servidor, com itens/total/status daqui.
+  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma });
+  if (pedidoId == null) {
+    return sendJson(res, 503, {
+      erro: "Não foi possível registrar o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
+      codigo: "pedido_nao_registrado",
+    });
+  }
+
+  if (isWhatsAppRecord) {
+    // Registro do fechamento pelo WhatsApp: sem preferência, sem
+    // vínculo com pagamento/estoque (status continua "novo").
+    return sendJson(res, 200, { ok: true, pedido_id: pedidoId, total: total });
+  }
+
   const token = process.env.MP_ACCESS_TOKEN || "";
   if (!token) {
+    await cancelOrder(cfg, pedidoId);
     return sendJson(res, 503, {
       erro: "Pagamento online ainda não configurado. Finalize pelo WhatsApp.",
       codigo: "mp_nao_configurado",
     });
   }
 
-  const body = parseBody(req);
-  if (!body) return sendJson(res, 400, { erro: "Pedido inválido." });
-
-  const forma = ["pix", "debito", "credito"].includes(body.forma_pagamento)
-    ? body.forma_pagamento
-    : "pix";
-  const clienteNome = String(body.cliente_nome || "").trim().slice(0, 120);
-  const pedidoId = body.pedido_id != null ? String(body.pedido_id).trim().slice(0, 40) : "";
-
-  let items = validateItems(body.itens);
-  if (!items) return sendJson(res, 400, { erro: "Itens do pedido inválidos." });
-
-  const checked = await validateAgainstCatalog(items);
-  if (checked.error) return sendJson(res, checked.status, { erro: checked.error });
-  items = checked.items;
-
-  // Total recalculado no servidor.
-  const subtotal = round2(items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
-  const discount = forma === "pix" ? round2(subtotal * PIX_DISCOUNT) : 0;
-  const total = round2(subtotal - discount + DELIVERY_FEE);
-
   // Itens da preferência: preço já com desconto quando Pix; entrega
   // como item separado. Ajusta centavos no último item para o total
-  // da preferência bater exatamente com o total mostrado no site.
+  // da preferência bater exatamente com o total do pedido.
   const mpItems = items.map((i) => ({
     title: (i.produto + " (" + i.cor + ")").slice(0, 256),
     quantity: i.quantidade,
@@ -183,9 +332,8 @@ module.exports = async (req, res) => {
     last.unit_price = round2(last.unit_price + diff / last.quantity);
   }
 
-  const externalReference = pedidoId
-    ? "thg-pedido-" + pedidoId
-    : "thg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  // Referência gerada no servidor, ligada ao pedido criado aqui.
+  const externalReference = "thg-pedido-" + pedidoId;
 
   // A forma escolhida na sacola define o preço (Pix tem 5% OFF), então
   // o checkout é limitado a essa forma — senão a cliente escolheria
@@ -232,7 +380,7 @@ module.exports = async (req, res) => {
     statement_descriptor: "THG ACTIVEWEAR",
     metadata: {
       forma_pagamento: forma,
-      pedido_id: pedidoId || null,
+      pedido_id: pedidoId,
       subtotal: subtotal,
       desconto_pix: discount,
       entrega: DELIVERY_FEE,
@@ -251,6 +399,7 @@ module.exports = async (req, res) => {
       body: JSON.stringify(preference),
     });
   } catch (e) {
+    await cancelOrder(cfg, pedidoId);
     return sendJson(res, 502, {
       erro: "Não foi possível falar com o Mercado Pago agora. Tente de novo ou finalize pelo WhatsApp.",
     });
@@ -259,6 +408,7 @@ module.exports = async (req, res) => {
   const data = await mpResp.json().catch(() => ({}));
   if (!mpResp.ok || !data.init_point) {
     console.error("Mercado Pago recusou a preferência:", mpResp.status, JSON.stringify(data).slice(0, 500));
+    await cancelOrder(cfg, pedidoId);
     return sendJson(res, 502, {
       erro: "O Mercado Pago não aceitou o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
     });
@@ -269,6 +419,7 @@ module.exports = async (req, res) => {
     sandbox_init_point: data.sandbox_init_point || null,
     preference_id: data.id,
     external_reference: externalReference,
+    pedido_id: pedidoId,
     total: total,
   });
 };
