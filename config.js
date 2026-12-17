@@ -11,5 +11,5 @@
 // funciona com os dados embutidos, sem chamar o banco.
 window.THG_CONFIG = {
   SUPABASE_URL: "https://ctzvzzbfvkszdgtiatiz.supabase.co",
-  SUPABASE_ANON_KEY: "COLAR_AQUI_A_CHAVE_PUBLICA"
+  SUPABASE_ANON_KEY: "sb_publishable_0u0hwVK8cIjIp2WHosBAUA_wkxt3LB3"
 };
