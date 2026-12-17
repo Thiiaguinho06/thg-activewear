@@ -1719,6 +1719,100 @@
     .historia-photo img{aspect-ratio:4/4.4}
     .historia-actions .btn{flex:1 1 auto;padding-inline:18px}
   }
+
+  /* Avaliações de clientes: lista + formulário, no mesmo padrão
+     visual do restante (blush, vinho e cards limpos) */
+  .avaliacoes{padding:88px 0;background:var(--white);color:var(--ink)}
+  .avaliacoes-grid{
+    display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    gap:clamp(28px,4vw,56px);align-items:start;margin-top:42px;
+  }
+  .avaliacoes-lista{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;
+  }
+  .av-card{
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;background:#fff;
+  }
+  .av-stars{
+    margin:0 0 12px;font-size:1.15rem;letter-spacing:.18em;
+    color:#d9a5a9;line-height:1;
+  }
+  .av-stars .on{color:var(--rose-deep)}
+  .av-comment{
+    margin:0 0 16px;line-height:1.65;color:var(--body-soft);
+    overflow-wrap:break-word;
+  }
+  .av-author{margin:0;font-weight:700}
+  .av-product{
+    margin:3px 0 0;font-size:.82rem;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);
+  }
+  .av-empty{
+    grid-column:1 / -1;border:1.5px dashed rgba(143,78,89,.45);
+    background:var(--tint);border-radius:var(--radius);padding:30px 28px;
+  }
+  .av-empty p{margin:0;line-height:1.65;color:var(--body-soft);max-width:34rem}
+  .av-empty p + p{margin-top:8px}
+  .av-empty strong{color:var(--rose-dark);font-size:1.08rem}
+  .av-form{
+    background:var(--tint);border:1px solid rgba(227,188,191,.7);
+    border-radius:var(--radius);padding:28px;
+  }
+  .av-form h3{
+    margin:0;font-family:var(--font-display);font-weight:800;
+    font-stretch:108%;font-size:1.35rem;line-height:1.2;
+  }
+  .av-form-sub{margin:8px 0 22px;color:var(--muted);font-size:.95rem;line-height:1.55}
+  .av-field{display:block;margin-bottom:18px}
+  .av-field > span{
+    display:block;font-size:.85rem;font-weight:700;
+    margin-bottom:8px;color:var(--body-soft);
+  }
+  .av-field input,.av-field select,.av-field textarea{
+    font:inherit;width:100%;padding:13px 14px;background:#fff;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:10px;
+  }
+  .av-field textarea{resize:vertical;min-height:104px;line-height:1.55}
+  .av-field input:focus,.av-field select:focus,.av-field textarea:focus{
+    outline:2px solid var(--blush);border-color:var(--rose-deep);
+  }
+  .av-star-row{display:flex;gap:2px}
+  .av-star{
+    border:0;background:transparent;padding:4px 6px;
+    min-width:44px;min-height:44px;
+    font-size:1.9rem;line-height:1;color:#d9a5a9;
+    transition:color .15s ease,transform .15s ease;
+  }
+  .av-star.on{color:var(--rose-deep)}
+  .av-star:active{transform:scale(.92)}
+  .av-msg{
+    margin:0 0 18px;padding:13px 16px;border-radius:10px;
+    line-height:1.55;font-size:.95rem;
+  }
+  .av-msg.ok{background:#e7f4ec;color:#14532d}
+  .av-msg.erro{background:#fdecec;color:#8f1d2c}
+  .av-msg[hidden]{display:none}
+  .av-submit{width:100%}
+  .av-submit[disabled]{opacity:.6;cursor:wait}
+  .av-form-note{
+    margin:14px 0 0;font-size:.85rem;line-height:1.55;
+    color:var(--muted);text-align:center;
+  }
+  /* Queridinho que esgota no banco sai da vitrine de verdade */
+  .card[hidden]{display:none}
+  .swatch-last-dot[hidden]{display:none}
+  @media (max-width:960px){
+    .avaliacoes-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .avaliacoes{padding:56px 0}
+    .avaliacoes-grid{margin-top:32px;gap:28px}
+    .avaliacoes-lista{grid-template-columns:1fr}
+    .av-form{padding:22px 18px}
+    .av-field input,.av-field select,.av-field textarea{font-size:1rem}
+  }
+  @media (prefers-reduced-motion:reduce){.av-star{transition:none}}
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
@@ -2188,6 +2282,53 @@
       </div>
     </div>
   </section>
+  <!-- Avaliações de clientes: as aprovadas vêm do Supabase;
+       sem banco (ou sem avaliação ainda), fica o convite -->
+  <section class="avaliacoes" id="avaliacoes" aria-labelledby="avaliacoes-title">
+    <div class="wrap">
+      <h2 class="section-title" id="avaliacoes-title">Avaliações das <span class="accent">clientes</span></h2>
+      <p class="section-sub">Quem já comprou conta como foi — e se você já tem uma peça THG, a sua avaliação ajuda outras clientes a escolherem a cor e o tamanho com confiança.</p>
+      <div class="avaliacoes-grid">
+        <div class="avaliacoes-lista" id="avaliacoes-lista">
+          <div class="av-empty">
+            <p><strong>Ainda não tem avaliação por aqui.</strong></p>
+            <p>Comprou uma peça da THG? Conta pra gente como foi — a sua pode ser a primeira, e ajuda outras clientes a escolherem com confiança.</p>
+          </div>
+        </div>
+        <form class="av-form" id="avaliacao-form" novalidate>
+          <h3>Conta pra gente</h3>
+          <p class="av-form-sub">Leva menos de um minuto — e a gente lê todas.</p>
+          <label class="av-field">
+            <span>Seu nome</span>
+            <input type="text" id="av-nome" autocomplete="name" maxlength="60" placeholder="Como te chamamos?" />
+          </label>
+          <label class="av-field">
+            <span>Qual peça você comprou?</span>
+            <select id="av-produto">
+              <option value="">Escolher a peça (opcional)</option>
+            </select>
+          </label>
+          <div class="av-field">
+            <span id="av-nota-label">Sua nota <strong aria-hidden="true">*</strong></span>
+            <div class="av-star-row" role="group" aria-labelledby="av-nota-label">
+              <button type="button" class="av-star" aria-pressed="false" aria-label="Nota 1 de 5">★</button>
+              <button type="button" class="av-star" aria-pressed="false" aria-label="Nota 2 de 5">★</button>
+              <button type="button" class="av-star" aria-pressed="false" aria-label="Nota 3 de 5">★</button>
+              <button type="button" class="av-star" aria-pressed="false" aria-label="Nota 4 de 5">★</button>
+              <button type="button" class="av-star" aria-pressed="false" aria-label="Nota 5 de 5">★</button>
+            </div>
+          </div>
+          <label class="av-field">
+            <span>Seu comentário</span>
+            <textarea id="av-comentario" rows="4" maxlength="500" placeholder="O que você achou da peça? Vestiu bem, o tecido é bom…"></textarea>
+          </label>
+          <p class="av-msg" id="av-msg" role="status" aria-live="polite" hidden></p>
+          <button type="submit" class="btn btn-ink av-submit" id="av-enviar">Enviar avaliação</button>
+          <p class="av-form-note">A avaliação aparece no site depois de uma aprovação rapidinha da nossa equipe.</p>
+        </form>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -2222,6 +2363,7 @@
           <li><a href="https://wa.me/5561998663323?text=Oi!%20Vim%20pelo%20site%20da%20THG%20Activewear%20e%20quero%20ver%20as%20pe%C3%A7as." target="_blank" rel="noopener">Pedir pelo WhatsApp</a></li>
           <li><a href="https://instagram.com/thg_activewear" target="_blank" rel="noopener">@thg_activewear no Instagram</a></li>
           <li><a href="#nossa-historia">Nossa história</a></li>
+          <li><a href="#avaliacoes">Avaliações de clientes</a></li>
           <li><a href="#como-pedir">Como pedir</a></li>
           <li><a href="#tamanhos">Guia de tamanhos</a></li>
           <li><a href="#duvidas">Perguntas frequentes</a></li>
@@ -2321,6 +2463,21 @@
 </div>
 
 <script>
+  /* ============================================================
+     SUPABASE — banco de dados da loja (produtos, estoque,
+     pedidos e avaliações)
+     >>> COLAR AQUI a chave pública do Supabase na linha
+     SUPABASE_ANON_KEY logo abaixo: no painel do Supabase, em
+     Settings > API, copie a chave "anon" / "publishable" e
+     troque só o texto entre aspas. Não precisa mexer em mais
+     nada — o site passa a ler preço/estoque do banco, gravar
+     os pedidos e mostrar as avaliações aprovadas.
+     Enquanto a chave for o texto de exemplo, o site funciona
+     100% com os dados embutidos nesta página, como sempre.
+     ============================================================ */
+  const SUPABASE_URL = "https://ctzvzzbfvkszdgtiatiz.supabase.co"; // COLAR AQUI a URL do projeto (já preenchida)
+  const SUPABASE_ANON_KEY = "COLAR_AQUI_A_CHAVE_PUBLICA"; // COLAR AQUI a anon/publishable key do Supabase (Settings > API)
+
   var WA_NUMBER = "5561998663323";
   var WA_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
   var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2335,6 +2492,75 @@
     return normalizeText(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
   var CARD_REGISTRY = [];
+  /* Todos os cards montados (vitrines + queridinhos), para redesenhar
+     preço/estoque quando o Supabase responder */
+  var ALL_CARDS = [];
+  /* Produtos conhecidos do banco ({id, nome}), para ligar a avaliação
+     ao produto certo; vazio enquanto o banco não responde */
+  var DB_PRODUCTS = [];
+
+  function escapeHtml(t) {
+    return String(t == null ? "" : t)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  /* Chave de comparação tolerante a acento, caixa, hífen e espaço
+     repetido: "Verde-água" e "verde agua" viram a mesma chave */
+  function normKey(t) {
+    return normalizeText(t).replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  }
+  /* Casa um nome vindo do banco com um item do site: primeiro tenta
+     igualdade exata (normalizada); se não achar, aceita prefixo por
+     palavra inteira quando ele é único — é o que liga o
+     "Conjunto Julia Liso" do banco ao "Conjunto Julia" do site e a
+     cor "Verde-água" à "Verde-água com branco". Sem casamento
+     claro, devolve null e o item é simplesmente ignorado. */
+  function matchByName(dbName, candidates, getName) {
+    var target = normKey(dbName);
+    if (!target) return null;
+    var exact = null, prefix = [];
+    candidates.forEach(function (c) {
+      var n = normKey(getName(c));
+      if (!n) return;
+      if (n === target) exact = c;
+      else if (target.indexOf(n + " ") === 0 || n.indexOf(target + " ") === 0) prefix.push(c);
+    });
+    if (exact) return exact;
+    return prefix.length === 1 ? prefix[0] : null;
+  }
+  function supabaseEnabled() {
+    return !!SUPABASE_URL && !!SUPABASE_ANON_KEY &&
+      SUPABASE_ANON_KEY !== "COLAR_AQUI_A_CHAVE_PUBLICA";
+  }
+  /* Chamada REST ao Supabase com timeout curto: banco lento ou fora
+     do ar nunca trava a página — quem chama trata a falha em
+     silêncio e o site segue com os dados embutidos. */
+  function supabaseFetch(path, options) {
+    options = options || {};
+    var headers = {
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": "Bearer " + SUPABASE_ANON_KEY
+    };
+    if (options.headers) {
+      for (var k in options.headers) headers[k] = options.headers[k];
+    }
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl
+      ? setTimeout(function () { ctrl.abort(); }, options.timeout || 4000)
+      : null;
+    var init = { method: options.method || "GET", headers: headers };
+    if (options.body) init.body = options.body;
+    if (options.keepalive) init.keepalive = true;
+    if (ctrl) init.signal = ctrl.signal;
+    function done() { if (timer) clearTimeout(timer); }
+    return fetch(SUPABASE_URL + path, init).then(function (res) {
+      done();
+      return res;
+    }, function (err) {
+      done();
+      throw err;
+    });
+  }
 
   /* Faixa de avisos */
   (function () {
@@ -2526,8 +2752,13 @@
 
   function buildCard(model, catName, opts) {
     opts = opts || {};
-    var name = model.name, detail = model.detail, price = model.price;
+    var name = model.name, detail = model.detail;
+    /* Preço e estoque são lidos do modelo a cada update(): quando o
+       Supabase responde, ele atualiza o modelo e o card se redesenha
+       com os valores do banco (sem banco, valem os embutidos). */
     var variants = model.variants;
+    var userPicked = false;
+    var fixedVariant = typeof opts.variant === "number";
     var grouped = variants.length > 1;
     /* Padrão: primeira cor disponível (se todas esgotadas, a primeira).
        opts.variant fixa a cor inicial (vitrine "Os queridinhos"). */
@@ -2539,15 +2770,6 @@
       selected = opts.variant;
     }
     var photoIdx = 0;
-
-    var priceHtml;
-    if (price) {
-      priceHtml =
-        '<div class="price-full">De <s>' + brl(price) + "</s></div>" +
-        '<div class="price-pix">' + brl(price * 0.95) + "<small>no Pix · 5% OFF</small></div>";
-    } else {
-      priceHtml = '<div class="price-consult">Consulte o valor<small>direto no WhatsApp</small></div>';
-    }
 
     var swatchesHtml = "";
     if (grouped) {
@@ -2563,7 +2785,7 @@
               ' aria-label="Cor ' + v.c + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
               ' title="' + v.c + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
               '<span class="swatch-dot" style="--sw:' + v.s + '" aria-hidden="true"></span>' +
-              (v.stock === 1 ? '<span class="swatch-last-dot" aria-hidden="true"></span>' : "") + "</button>";
+              '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
           }).join("") +
           "</div></div>";
     }
@@ -2587,7 +2809,7 @@
         swatchesHtml +
         '<p class="card-color" aria-live="polite"></p>' +
         '<p class="photo-note" hidden></p>' +
-        '<div class="price">' + priceHtml + "</div>" +
+        '<div class="price"></div>' +
         '<div class="card-actions"></div>' +
       "</div>";
 
@@ -2600,6 +2822,7 @@
     var colorEl = card.querySelector(".card-color");
     var noteEl = card.querySelector(".photo-note");
     var actionsEl = card.querySelector(".card-actions");
+    var priceEl = card.querySelector(".price");
     var swatchBtns = card.querySelectorAll(".swatch");
 
     function variantPhoto(v) {
@@ -2607,6 +2830,7 @@
     }
 
     function update() {
+      var price = model.price;
       var v = variants[selected];
       var soldOut = !v.stock;
       var isPhoto = Array.isArray(v.img);
@@ -2642,8 +2866,23 @@
       if (v.note) { noteEl.textContent = v.note; noteEl.hidden = false; }
       else noteEl.hidden = true;
 
+      /* Preço (e o Pix −5%) sempre do modelo atual: se o banco
+         mudar o preço, o card acompanha no redesenho */
+      priceEl.innerHTML = price
+        ? '<div class="price-full">De <s>' + brl(price) + "</s></div>" +
+          '<div class="price-pix">' + brl(price * 0.95) + "<small>no Pix · 5% OFF</small></div>"
+        : '<div class="price-consult">Consulte o valor<small>direto no WhatsApp</small></div>';
+
       swatchBtns.forEach(function (btn, idx) {
+        var sv = variants[idx];
         btn.setAttribute("aria-pressed", idx === selected ? "true" : "false");
+        btn.classList.toggle("soldout", !sv.stock);
+        btn.setAttribute("aria-label", "Cor " + sv.c +
+          (!sv.stock ? " — esgotada" : sv.stock === 1 ? " — última peça" : ""));
+        btn.title = sv.c +
+          (!sv.stock ? " (esgotada)" : sv.stock === 1 ? " (última peça)" : "");
+        var dot = btn.querySelector(".swatch-last-dot");
+        if (dot) dot.hidden = sv.stock !== 1;
       });
 
       var shareMsg = "Olha essa peça da THG Activewear: " + name + " na cor " + v.c +
@@ -2683,6 +2922,7 @@
 
     swatchBtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
+        userPicked = true;
         selected = parseInt(btn.getAttribute("data-idx"), 10);
         update();
       });
@@ -2711,8 +2951,27 @@
     });
 
     card._selectVariant = function (idx) {
-      if (idx >= 0 && idx < variants.length) { selected = idx; update(); }
+      if (idx >= 0 && idx < variants.length) {
+        userPicked = true;
+        selected = idx;
+        update();
+      }
     };
+    /* Redesenha o card com preço/estoque atuais do modelo (pós-Supabase).
+       Se a cor exibida esgotou no banco e a cliente ainda não escolheu
+       cor nenhuma, pula pra primeira cor disponível. */
+    card._refresh = function () {
+      if (!userPicked && !fixedVariant && !variants[selected].stock) {
+        for (var k = 0; k < variants.length; k++) {
+          if (variants[k].stock > 0) { selected = k; break; }
+        }
+      }
+      update();
+    };
+    ALL_CARDS.push({
+      card: card, model: model,
+      pickVariant: fixedVariant ? opts.variant : null
+    });
     /* Fora do registro da busca: quem aparece em "Os queridinhos"
        já está no catálogo, e a busca não pode mostrar duplicado */
     if (!opts.skipRegistry) {
@@ -3001,6 +3260,43 @@
       checkoutBtn.href = checkoutHref(buildOrder());
     });
   });
+  /* O pedido também é gravado no Supabase (tabela pedidos), em
+     silêncio e sem segurar o WhatsApp: dispara e segue. Se a chave
+     ainda não foi colada ou o insert falhar, a cliente nem percebe
+     — o WhatsApp continua sendo o canal oficial do pedido. */
+  function saveOrderToSupabase() {
+    if (!supabaseEnabled() || !cart.length) return;
+    try {
+      var order = buildOrder();
+      var name = document.getElementById("cart-name").value.trim();
+      var total = order.method === "pix" ? order.totalPix : order.totalCard;
+      supabaseFetch("/rest/v1/pedidos", {
+        method: "POST",
+        timeout: 10000,
+        keepalive: true,
+        headers: {
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          cliente_nome: name || null,
+          cliente_whatsapp: null,
+          itens: order.items.map(function (item) {
+            return {
+              produto: item.name,
+              cor: item.color,
+              quantidade: item.qty,
+              preco_unitario: item.price != null ? item.price : null
+            };
+          }),
+          total: Math.round(total * 100) / 100,
+          forma_pagamento: order.method,
+          status: "novo"
+        })
+      }).catch(function () { /* silencioso de propósito */ });
+    } catch (e) { /* idem: nunca travar o fechamento */ }
+  }
+  checkoutBtn.addEventListener("click", saveOrderToSupabase);
   renderCart();
 
   var vitrines = document.getElementById("vitrines");
@@ -3251,6 +3547,222 @@
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
     }, { passive: true });
   })();
+
+  /* ============================================================
+     Supabase: preço e estoque ao vivo, com fallback total.
+     A página já renderizou com os dados embutidos; se o banco
+     responder bem, os modelos em memória são atualizados e
+     cards, queridinhos, busca, compartilhamento e sacola passam
+     a usar os valores do banco. Qualquer falha (chave ainda não
+     colada, timeout, erro, formato estranho) = site exatamente
+     como hoje, sem erro visível pra cliente.
+     ============================================================ */
+  function allModels() {
+    var list = [];
+    CATS.forEach(function (cat) {
+      cat[2].forEach(function (m) { list.push(m); });
+    });
+    return list;
+  }
+
+  function refreshCardsFromCatalog() {
+    ALL_CARDS.forEach(function (entry) {
+      /* Queridinho cuja cor destaque esgotou sai da vitrine;
+         se voltou ao estoque, reaparece */
+      if (entry.pickVariant !== null) {
+        var pick = entry.model.variants[entry.pickVariant];
+        entry.card.hidden = !pick || !pick.stock;
+      }
+      entry.card._refresh();
+    });
+    /* Sacola: preço, estoque e limite de quantidade acompanham o
+       banco; item que esgotou sai, quantidade é cortada no estoque */
+    if (cart.length) {
+      var models = allModels();
+      cart = cart.filter(function (item) {
+        var model = matchByName(item.name, models, function (m) { return m.name; });
+        if (!model) return true;
+        var variant = matchByName(item.color, model.variants, function (v) { return v.c; });
+        if (!variant) return true;
+        item.price = model.price;
+        item.stock = variant.stock;
+        if (item.qty > item.stock) item.qty = item.stock;
+        return item.stock > 0;
+      });
+      renderCart();
+    }
+  }
+
+  function syncCatalogFromSupabase() {
+    if (!supabaseEnabled()) return; /* chave placeholder: nem tenta */
+    supabaseFetch("/rest/v1/produtos?select=*,variantes(*)&ativo=eq.true")
+      .then(function (res) {
+        if (!res.ok) throw new Error("supabase");
+        return res.json();
+      })
+      .then(function (data) {
+        if (!Array.isArray(data)) return;
+        var models = allModels();
+        var changed = false;
+        data.forEach(function (dbProduct) {
+          if (!dbProduct || typeof dbProduct.nome !== "string") return;
+          if (dbProduct.id != null) {
+            DB_PRODUCTS.push({ id: dbProduct.id, nome: dbProduct.nome });
+          }
+          var model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
+          if (!model) return; /* produto do banco sem card no site: ignora */
+          var preco = Number(dbProduct.preco);
+          if (isFinite(preco) && preco > 0 && preco !== model.price) {
+            model.price = Math.round(preco * 100) / 100;
+            changed = true;
+          }
+          if (Array.isArray(dbProduct.variantes)) {
+            dbProduct.variantes.forEach(function (dbVariant) {
+              if (!dbVariant || typeof dbVariant.cor !== "string") return;
+              var variant = matchByName(dbVariant.cor, model.variants, function (v) { return v.c; });
+              if (!variant) return; /* cor sem card no site: ignora */
+              var estoque = parseInt(dbVariant.estoque, 10);
+              if (isFinite(estoque) && estoque >= 0 && estoque !== variant.stock) {
+                variant.stock = estoque;
+                changed = true;
+              }
+            });
+          }
+        });
+        if (changed) refreshCardsFromCatalog();
+      })
+      .catch(function () { /* fallback: dados embutidos, sem erro visível */ });
+  }
+
+  /* ---------- Avaliações de clientes ----------
+     Aprovadas vêm do Supabase; sem banco ou sem avaliação ainda,
+     fica o convite (nunca depoimento inventado). O envio grava
+     com aprovado=false: só aparece depois da aprovação da loja. */
+  (function () {
+    var listEl = document.getElementById("avaliacoes-lista");
+    var form = document.getElementById("avaliacao-form");
+    if (!listEl || !form) return;
+    var nameInput = document.getElementById("av-nome");
+    var productSelect = document.getElementById("av-produto");
+    var commentInput = document.getElementById("av-comentario");
+    var msgEl = document.getElementById("av-msg");
+    var submitBtn = document.getElementById("av-enviar");
+    var starBtns = Array.prototype.slice.call(form.querySelectorAll(".av-star"));
+    var nota = 0;
+
+    allModels().forEach(function (m) {
+      var opt = document.createElement("option");
+      opt.value = m.name;
+      opt.textContent = m.name;
+      productSelect.appendChild(opt);
+    });
+
+    function paintStars(n) {
+      starBtns.forEach(function (btn, idx) {
+        btn.classList.toggle("on", idx < n);
+        btn.setAttribute("aria-pressed", idx + 1 === nota ? "true" : "false");
+      });
+    }
+    starBtns.forEach(function (btn, idx) {
+      btn.addEventListener("click", function () {
+        nota = idx + 1;
+        paintStars(nota);
+        msgEl.hidden = true;
+      });
+      btn.addEventListener("mouseenter", function () { paintStars(idx + 1); });
+      btn.addEventListener("mouseleave", function () { paintStars(nota); });
+      btn.addEventListener("focus", function () { paintStars(idx + 1); });
+      btn.addEventListener("blur", function () { paintStars(nota); });
+    });
+
+    function showMsg(text, ok) {
+      msgEl.textContent = text;
+      msgEl.className = "av-msg " + (ok ? "ok" : "erro");
+      msgEl.hidden = false;
+    }
+
+    function renderReviews(reviews) {
+      listEl.innerHTML = reviews.map(function (r) {
+        var notaR = Math.max(1, Math.min(5, parseInt(r.nota, 10) || 0));
+        var nome = (r.cliente_nome || "").toString().trim() || "Cliente da THG";
+        var comentario = (r.comentario || "").toString().trim();
+        var produto = r.produtos && r.produtos.nome
+          ? r.produtos.nome.toString().trim() : "";
+        var stars = "";
+        for (var i = 1; i <= 5; i++) {
+          stars += '<span class="' + (i <= notaR ? "on" : "") + '" aria-hidden="true">★</span>';
+        }
+        return '<article class="av-card">' +
+          '<p class="av-stars" role="img" aria-label="Nota ' + notaR + ' de 5">' + stars + "</p>" +
+          (comentario ? '<p class="av-comment">“' + escapeHtml(comentario) + '”</p>' : "") +
+          '<p class="av-author">' + escapeHtml(nome) + "</p>" +
+          (produto ? '<p class="av-product">' + escapeHtml(produto) + "</p>" : "") +
+        "</article>";
+      }).join("");
+    }
+
+    if (supabaseEnabled()) {
+      supabaseFetch("/rest/v1/avaliacoes?select=*,produtos(nome)&aprovado=eq.true&order=criado_em.desc&limit=24")
+        .then(function (res) {
+          if (!res.ok) throw new Error("supabase");
+          return res.json();
+        })
+        .then(function (data) {
+          if (Array.isArray(data) && data.length) renderReviews(data);
+          /* vazio: fica o convite para avaliar */
+        })
+        .catch(function () { /* idem: convite, sem erro visível */ });
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var nome = nameInput.value.trim().slice(0, 60);
+      var comentario = commentInput.value.trim().slice(0, 500);
+      if (!nota) {
+        showMsg("Escolhe uma nota nas estrelinhas pra gente saber o que você achou.", false);
+        starBtns[0].focus();
+        return;
+      }
+      if (!supabaseEnabled()) {
+        showMsg("Não foi possível enviar agora, tenta de novo em instantes.", false);
+        return;
+      }
+      var produtoNome = productSelect.value;
+      var dbProduct = produtoNome
+        ? matchByName(produtoNome, DB_PRODUCTS, function (p) { return p.nome; })
+        : null;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Enviando…";
+      supabaseFetch("/rest/v1/avaliacoes", {
+        method: "POST",
+        timeout: 10000,
+        headers: {
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          produto_id: dbProduct ? dbProduct.id : null,
+          cliente_nome: nome || null,
+          nota: nota,
+          comentario: comentario || null,
+          aprovado: false
+        })
+      }).then(function (res) {
+        if (!res.ok) throw new Error("supabase");
+        form.reset();
+        nota = 0;
+        paintStars(0);
+        showMsg("Obrigada pela avaliação! Ela passa por uma aprovação rapidinha antes de aparecer aqui no site.", true);
+      }).catch(function () {
+        showMsg("Não foi possível enviar agora, tenta de novo em instantes.", false);
+      }).then(function () {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Enviar avaliação";
+      });
+    });
+  })();
+
+  syncCatalogFromSupabase();
 </script>
 </body>
 </html>
