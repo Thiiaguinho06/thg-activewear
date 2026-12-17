@@ -31,6 +31,8 @@
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
 // preço do banco, Pix com 5% de desconto, entrega fixa de R$ 10 no DF.
 
+const crypto = require("crypto");
+
 const DELIVERY_FEE = 10;
 const PIX_DISCOUNT = 0.05;
 const SITE_URL = "https://thgactivewear.com.br";
@@ -116,6 +118,16 @@ function validateAndAggregateItems(raw) {
 // variável na Vercel. Chave e URL nunca contêm espaço.
 function cleanEnv(raw) {
   return String(raw || "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+}
+
+// Token opaco para a cliente consultar SÓ o status do próprio
+// pedido ao voltar do Mercado Pago (/api/status-pedido). É um HMAC
+// do id com a chave de servidor: sem a chave não dá para forjar nem
+// enumerar pedidos vizinhos, e nada precisa ser gravado no banco.
+function statusToken(pedidoId, serviceKey) {
+  return crypto.createHmac("sha256", serviceKey)
+    .update("thg-status-pedido:v1:" + pedidoId)
+    .digest("hex").slice(0, 32);
 }
 
 function supabaseConfig() {
@@ -448,6 +460,7 @@ module.exports = async (req, res) => {
     preference_id: data.id,
     external_reference: externalReference,
     pedido_id: pedidoId,
+    status_token: statusToken(pedidoId, cfg.serviceKey),
     total: total,
   });
 };
