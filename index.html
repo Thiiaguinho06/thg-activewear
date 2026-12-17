@@ -910,6 +910,55 @@
   .cart-fields input:focus{outline:2px solid var(--blush);border-color:var(--rose-deep)}
   .cart-foot .cart-fields{margin-bottom:0}
   .checkout-btn{width:100%;padding:15px 18px;font-size:.92rem}
+  /* Pagamento online (Mercado Pago) + alternativa no WhatsApp */
+  .cart-actions{display:flex;flex-direction:column;gap:10px}
+  .pay-online-btn{border:0}
+  .pay-online-btn:disabled{opacity:.65;cursor:wait;transform:none}
+  .pay-online-note{
+    margin:-2px 0 0;text-align:center;font-size:.78rem;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .pay-online-note svg{width:13px;height:13px;flex:none;color:var(--rose-deep)}
+  .cart-pay-error{
+    margin:0;padding:11px 14px;border-radius:12px;background:var(--rose-soft);
+    color:var(--rose-dark);font-size:.88rem;line-height:1.45;text-align:center;
+  }
+  .cart-pay-error[hidden]{display:none}
+  .cart-actions .cart-continue{margin-top:2px}
+
+  /* ---------- Aviso de retorno do Mercado Pago ---------- */
+  .pay-return{background:var(--rose-soft);border-bottom:1px solid rgba(143,78,89,.35)}
+  .pay-return[hidden]{display:none}
+  .pay-return-in{
+    display:flex;align-items:center;gap:16px;padding:18px 0;position:relative;
+  }
+  .pay-return-icon{
+    flex:none;width:48px;height:48px;border-radius:50%;
+    background:var(--rose-deep);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pay-return-icon svg{width:24px;height:24px}
+  .pay-return.falha .pay-return-icon{background:var(--ink)}
+  .pay-return-text{flex:1;min-width:0}
+  .pay-return-text h2{
+    margin:0 0 3px;font-family:var(--font-label);font-weight:700;
+    font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase;color:var(--rose-dark);
+  }
+  .pay-return-text p{margin:0;color:var(--body-soft);font-size:.96rem;line-height:1.5}
+  .pay-return-btn{flex:none;padding:14px 24px;font-size:.85rem}
+  .pay-return-close{
+    flex:none;border:0;background:transparent;color:var(--muted);
+    width:40px;height:40px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pay-return-close:hover{background:rgba(143,78,89,.14);color:var(--rose-dark)}
+  .pay-return-close svg{width:17px;height:17px}
+  @media (max-width:640px){
+    .pay-return-in{flex-wrap:wrap;gap:12px;padding:16px 0}
+    .pay-return-text{flex:1 1 calc(100% - 104px)}
+    .pay-return-btn{flex:1 1 100%;order:4}
+    .pay-return-close{position:absolute;top:10px;right:-8px}
+  }
   .cart-continue{
     display:block;text-align:center;margin-top:12px;padding:10px;
     font-family:var(--font-label);font-weight:600;font-size:.82rem;
@@ -1865,6 +1914,10 @@
   </div>
 </div>
 
+<!-- Aviso de retorno do pagamento online (Mercado Pago):
+     aparece só quando a página abre com ?pagamento=sucesso|pendente|falha -->
+<div class="pay-return" id="pay-return" hidden></div>
+
 <!-- Cabeçalho com a logo bem no centro -->
 <header>
   <div class="wrap">
@@ -2424,14 +2477,14 @@
         <span>Desconto no total</span>
       </label>
       <label>
-        <input type="radio" name="pay-method" value="debito" aria-label="Pagar no débito, taxa da maquininha por conta da compradora" />
+        <input type="radio" name="pay-method" value="debito" aria-label="Pagar no débito pelo Mercado Pago" />
         <strong>Débito</strong>
-        <span>+ taxa da maquininha</span>
+        <span>Pelo Mercado Pago</span>
       </label>
       <label>
-        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito, taxa da maquininha por conta da compradora" />
+        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com parcelamento" />
         <strong>Crédito</strong>
-        <span>+ taxa da maquininha</span>
+        <span>Parcele no Mercado Pago</span>
       </label>
     </div>
     <dl class="cart-lines" id="cart-lines"></dl>
@@ -2446,8 +2499,17 @@
     </div>
   </div>
   </div>
-  <!-- Rodapé fixo: finalizar no WhatsApp sempre visível -->
+  <!-- Rodapé fixo: pagar online ou finalizar no WhatsApp, sempre visível -->
   <div class="cart-actions" id="cart-actions" hidden>
+    <p class="cart-pay-error" id="cart-pay-error" role="alert" hidden></p>
+    <button type="button" class="btn btn-ink checkout-btn pay-online-btn" id="pay-online-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span id="pay-online-label">Pagar agora</span>
+    </button>
+    <p class="pay-online-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+      Pagamento seguro pelo Mercado Pago
+    </p>
     <a class="btn btn-wa checkout-btn" id="checkout-btn" href="#" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
       Finalizar pedido no WhatsApp
@@ -3069,10 +3131,11 @@
 
   /* ---------- Sacola de compras ----------
      Estado só em memória (sessão). O fechamento monta o pedido em
-     buildOrder() e envia pelo WhatsApp; quando o checkout do
-     Mercado Pago (Pix, débito e crédito) for conectado, basta
-     trocar o destino de checkoutHref() pelo checkout do gateway
-     usando o mesmo objeto de pedido (items, method, totais). */
+     buildOrder() e oferece dois caminhos: "Pagar agora" (checkout
+     do Mercado Pago via /api/criar-pagamento, função serverless na
+     Vercel — nenhum token fica nesta página) ou finalizar pelo
+     WhatsApp, como sempre. Se o pagamento online falhar, a cliente
+     vê um aviso gentil e o WhatsApp continua funcionando. */
   var DELIVERY_FEE = 10;
   var PIX_DISCOUNT = 0.05;
   var cart = []; /* {key,name,color,price,stock,photo,qty} */
@@ -3087,6 +3150,9 @@
   var cartLines = document.getElementById("cart-lines");
   var cartNote = document.getElementById("cart-note");
   var checkoutBtn = document.getElementById("checkout-btn");
+  var payOnlineBtn = document.getElementById("pay-online-btn");
+  var payOnlineLabel = document.getElementById("pay-online-label");
+  var cartPayError = document.getElementById("cart-pay-error");
   var lastFocus = null;
 
   function cartQtyTotal() {
@@ -3126,7 +3192,7 @@
     lines.push("Desconto no Pix (5%): −" + brl(order.discount));
     lines.push("Entrega no DF: " + brl(order.delivery));
     lines.push("Total no Pix: " + brl(order.totalPix));
-    lines.push("Total no débito/crédito: " + brl(order.totalCard) + " (+ taxa da maquininha)");
+    lines.push("Total no débito/crédito: " + brl(order.totalCard));
     if (order.consultCount) {
       lines.push("Obs.: item(ns) com valor a consultar não entraram nos totais.");
     }
@@ -3135,7 +3201,7 @@
     var methodTotal = order.method === "pix" ? order.totalPix : order.totalCard;
     lines.push("Forma de pagamento escolhida: " + methodLabel);
     lines.push("Total a pagar (" + methodLabel + "): " + brl(methodTotal) +
-      (order.method === "pix" ? "" : " + taxa da maquininha"));
+      (order.method === "credito" ? " (parcelamento pelo Mercado Pago)" : ""));
     var name = document.getElementById("cart-name").value.trim();
     var address = document.getElementById("cart-address").value.trim();
     if (name) lines.push("Nome: " + name);
@@ -3144,6 +3210,7 @@
   }
 
   function renderCart() {
+    cartPayError.hidden = true; /* sacola mudou: aviso antigo não vale mais */
     var total = cartQtyTotal();
     cartCountEl.textContent = total;
     cartCountEl.hidden = total === 0;
@@ -3216,8 +3283,10 @@
         brl(isPix ? order.totalPix : order.totalCard) + "</dd></div>";
     cartNote.textContent =
       (isPix
-        ? "No débito ou crédito, o total seria " + brl(order.totalCard) + " + taxa da maquininha. "
-        : "Total sem a taxa da maquininha, que fica por conta da compradora. Pagando no Pix, cai para " + brl(order.totalPix) + ". ") +
+        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) + " — e no crédito dá pra parcelar. "
+        : order.method === "credito"
+          ? "Total no crédito pelo Mercado Pago, com parcelamento. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
+          : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ") +
       "Entrega somente no DF" +
       (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
     checkoutBtn.href = checkoutHref(order);
@@ -3275,43 +3344,264 @@
       checkoutBtn.href = checkoutHref(buildOrder());
     });
   });
-  /* O pedido também é gravado no Supabase (tabela pedidos), em
-     silêncio e sem segurar o WhatsApp: dispara e segue. Se a chave
-     ainda não foi colada ou o insert falhar, a cliente nem percebe
-     — o WhatsApp continua sendo o canal oficial do pedido. */
-  function saveOrderToSupabase() {
-    if (!supabaseEnabled() || !cart.length) return;
-    try {
-      var order = buildOrder();
-      var name = document.getElementById("cart-name").value.trim();
-      var total = order.method === "pix" ? order.totalPix : order.totalCard;
-      supabaseFetch("/rest/v1/pedidos", {
+  /* O pedido também é gravado no Supabase (tabela pedidos, status
+     "novo"). No WhatsApp é em silêncio, sem segurar o fechamento;
+     no "Pagar agora" a gente espera a resposta para pegar o id do
+     pedido. Se a chave ainda não foi colada ou o insert falhar,
+     segue sem id — nunca trava a compra. */
+  function orderItemsPayload(order) {
+    return order.items.map(function (item) {
+      return {
+        produto: item.name,
+        cor: item.color,
+        quantidade: item.qty,
+        preco_unitario: item.price != null ? item.price : null
+      };
+    });
+  }
+  function orderTotal(order) {
+    return order.method === "pix" ? order.totalPix : order.totalCard;
+  }
+  function insertOrderToSupabase(order, name, wantId) {
+    if (!supabaseEnabled() || !order.items.length) return Promise.resolve(null);
+    var payload = {
+      cliente_nome: name || null,
+      cliente_whatsapp: null,
+      itens: orderItemsPayload(order),
+      total: Math.round(orderTotal(order) * 100) / 100,
+      forma_pagamento: order.method,
+      status: "novo"
+    };
+    function post(prefer) {
+      return supabaseFetch("/rest/v1/pedidos", {
         method: "POST",
-        timeout: 10000,
-        keepalive: true,
-        headers: {
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          cliente_nome: name || null,
-          cliente_whatsapp: null,
-          itens: order.items.map(function (item) {
-            return {
-              produto: item.name,
-              cor: item.color,
-              quantidade: item.qty,
-              preco_unitario: item.price != null ? item.price : null
-            };
-          }),
-          total: Math.round(total * 100) / 100,
-          forma_pagamento: order.method,
-          status: "novo"
-        })
-      }).catch(function () { /* silencioso de propósito */ });
-    } catch (e) { /* idem: nunca travar o fechamento */ }
+        timeout: 8000,
+        keepalive: !wantId,
+        headers: { "Content-Type": "application/json", "Prefer": prefer },
+        body: JSON.stringify(payload)
+      });
+    }
+    if (!wantId) {
+      return post("return=minimal").then(
+        function () { return null; },
+        function () { return null; }
+      );
+    }
+    return post("return=representation").then(function (res) {
+      if (!res.ok) {
+        /* Sem permissão de leitura na tabela, o retorno com o id é
+           recusado e nada é gravado: grava de novo sem retorno,
+           só sem o id. */
+        return post("return=minimal").then(
+          function () { return null; },
+          function () { return null; }
+        );
+      }
+      return res.json().then(function (rows) {
+        return (Array.isArray(rows) && rows[0] && rows[0].id != null)
+          ? rows[0].id : null;
+      }, function () { return null; });
+    }, function () { return null; });
+  }
+  function saveOrderToSupabase() {
+    if (!cart.length) return;
+    try {
+      insertOrderToSupabase(
+        buildOrder(),
+        document.getElementById("cart-name").value.trim(),
+        false
+      );
+    } catch (e) { /* silencioso de propósito: nunca travar o WhatsApp */ }
   }
   checkoutBtn.addEventListener("click", saveOrderToSupabase);
+
+  /* ---------- Pagar agora (Mercado Pago Checkout Pro) ----------
+     Grava o pedido no Supabase, guarda um resumo na sessão (para
+     montar a mensagem do WhatsApp na volta) e pede o link de
+     pagamento para /api/criar-pagamento (função serverless; o
+     token do Mercado Pago fica só no servidor). Qualquer falha —
+     inclusive token ainda não configurado — mostra um aviso
+     gentil e mantém o fechamento pelo WhatsApp. */
+  var PAY_SUMMARY_KEY = "thg-pedido-pagamento";
+  var payingOnline = false;
+  function savePaySummary(summary) {
+    try { sessionStorage.setItem(PAY_SUMMARY_KEY, JSON.stringify(summary)); }
+    catch (e) { /* sem resumo, a volta usa a mensagem genérica */ }
+  }
+  function readPaySummary() {
+    try {
+      var raw = sessionStorage.getItem(PAY_SUMMARY_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      return (data && typeof data === "object") ? data : null;
+    } catch (e) { return null; }
+  }
+  function setPayLoading(on) {
+    payingOnline = on;
+    payOnlineBtn.disabled = on;
+    payOnlineLabel.textContent = on ? "Abrindo pagamento seguro…" : "Pagar agora";
+  }
+  function showPayError(message) {
+    cartPayError.textContent = message;
+    cartPayError.hidden = false;
+  }
+  payOnlineBtn.addEventListener("click", function () {
+    if (payingOnline || !cart.length) return;
+    var order = buildOrder();
+    var name = document.getElementById("cart-name").value.trim();
+    var address = document.getElementById("cart-address").value.trim();
+    if (order.consultCount || !(order.subtotal > 0)) {
+      showPayError("Sua sacola tem item com valor a consultar, então esse pedido fecha pelo WhatsApp — é rapidinho.");
+      return;
+    }
+    cartPayError.hidden = true;
+    setPayLoading(true);
+    insertOrderToSupabase(order, name, true).then(function (pedidoId) {
+      var summary = {
+        itens: orderItemsPayload(order),
+        total: Math.round(orderTotal(order) * 100) / 100,
+        forma: order.method,
+        nome: name,
+        bairro: address,
+        pedido_id: pedidoId
+      };
+      savePaySummary(summary);
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl
+        ? setTimeout(function () { ctrl.abort(); }, 15000)
+        : null;
+      var init = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itens: summary.itens,
+          cliente_nome: name,
+          forma_pagamento: order.method,
+          pedido_id: pedidoId
+        })
+      };
+      if (ctrl) init.signal = ctrl.signal;
+      return fetch("/api/criar-pagamento", init).then(function (res) {
+        if (timer) clearTimeout(timer);
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok || !data || !data.init_point) throw new Error("pagamento");
+          if (typeof data.total === "number" && data.total > 0) summary.total = data.total;
+          if (data.external_reference) summary.referencia = data.external_reference;
+          savePaySummary(summary);
+          window.location.href = data.init_point;
+        });
+      }, function (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      });
+    }).catch(function () {
+      setPayLoading(false);
+      showPayError("Não foi possível abrir o pagamento online agora — você pode finalizar pelo WhatsApp.");
+    });
+  });
+
+  /* ---------- Retorno do Mercado Pago ----------
+     As back_urls trazem a cliente de volta com
+     ?pagamento=sucesso|pendente|falha. Mostra a confirmação no
+     topo com o botão de enviar o pedido no WhatsApp já
+     preenchido a partir do resumo guardado na sessão. O texto
+     fala do retorno do Mercado Pago — a confirmação oficial do
+     pagamento é a do banco/webhook. */
+  (function showPayReturn() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); }
+    catch (e) { return; }
+    var status = params.get("pagamento");
+    if (status !== "sucesso" && status !== "pendente" && status !== "falha") return;
+    var box = document.getElementById("pay-return");
+    if (!box) return;
+    var summary = readPaySummary();
+    var referencia = params.get("external_reference") ||
+      (summary && summary.referencia) || "";
+    var methodLabel = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+
+    var lines = [];
+    if (status === "sucesso") {
+      lines.push("Oi! Acabei de pagar meu pedido pelo site da THG Activewear (Mercado Pago):");
+    } else if (status === "pendente") {
+      lines.push("Oi! Fiz um pedido pelo site da THG Activewear e o pagamento está em análise no Mercado Pago:");
+    } else {
+      lines.push("Oi! Tentei pagar pelo site da THG Activewear, mas o pagamento não concluiu. Quero finalizar meu pedido por aqui:");
+    }
+    var hasItems = summary && Array.isArray(summary.itens) && summary.itens.length;
+    if (hasItems) {
+      lines.push("");
+      summary.itens.forEach(function (item) {
+        var line = "• " + item.quantidade + "x " + item.produto + " (" + item.cor + ")";
+        if (typeof item.preco_unitario === "number") {
+          line += " — " + brl(item.preco_unitario * item.quantidade);
+        }
+        lines.push(line);
+      });
+      lines.push("");
+      if (typeof summary.total === "number") {
+        lines.push((status === "sucesso" ? "Total pago online: " : "Total: ") +
+          brl(summary.total) +
+          (methodLabel[summary.forma] ? " (" + methodLabel[summary.forma] + ")" : ""));
+      } else if (methodLabel[summary.forma]) {
+        lines.push("Forma de pagamento: " + methodLabel[summary.forma]);
+      }
+      if (summary.nome) lines.push("Nome: " + summary.nome);
+      if (summary.bairro) lines.push("Bairro/cidade: " + summary.bairro);
+      if (summary.pedido_id != null) lines.push("Pedido nº " + summary.pedido_id);
+    } else if (referencia) {
+      lines.push("");
+      lines.push("Referência do pedido: " + referencia);
+    }
+    var waHref = "https://wa.me/" + WA_NUMBER + "?text=" +
+      encodeURIComponent(lines.join("\n"));
+
+    var content = {
+      sucesso: {
+        title: "Pagamento aprovado",
+        text: "Obrigada pela compra! O Mercado Pago retornou seu pagamento como aprovado. " +
+          "Envie o pedido no WhatsApp pra gente confirmar e combinar a entrega no DF.",
+        btn: "Enviar pedido no WhatsApp",
+        icon: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+      },
+      pendente: {
+        title: "Pagamento em análise",
+        text: "Seu pagamento está em análise no Mercado Pago. Assim que ele for aprovado, " +
+          "confirmamos seu pedido — se quiser, já envie os detalhes no WhatsApp.",
+        btn: "Enviar pedido no WhatsApp",
+        icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
+      },
+      falha: {
+        title: "Pagamento não concluído",
+        text: "Não foi possível concluir o pagamento online. Você pode tentar de novo " +
+          "pela sacola ou finalizar o pedido pelo WhatsApp.",
+        btn: "Finalizar pelo WhatsApp",
+        icon: '<path d="M12 7v6"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>'
+      }
+    }[status];
+
+    box.className = "pay-return" + (status === "falha" ? " falha" : "");
+    box.innerHTML =
+      '<div class="wrap pay-return-in" role="status">' +
+        '<span class="pay-return-icon" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+            content.icon +
+          "</svg>" +
+        "</span>" +
+        '<div class="pay-return-text">' +
+          "<h2>" + content.title + "</h2>" +
+          "<p>" + content.text + "</p>" +
+        "</div>" +
+        '<a class="btn btn-wa pay-return-btn" href="' + waHref +
+          '" target="_blank" rel="noopener">' + WA_ICON + content.btn + "</a>" +
+        '<button type="button" class="pay-return-close" id="pay-return-close" aria-label="Fechar aviso">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+        "</button>" +
+      "</div>";
+    box.hidden = false;
+    document.getElementById("pay-return-close").addEventListener("click", function () {
+      box.hidden = true;
+    });
+  })();
   renderCart();
 
   var vitrines = document.getElementById("vitrines");
