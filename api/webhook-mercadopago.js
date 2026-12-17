@@ -22,8 +22,9 @@
 //                             nas variáveis da Vercel, nunca no site;
 //                             se presente, dispensa o segredo da RPC
 //
-// Por que RPC? A chave anon só tem INSERT em pedidos (de propósito:
-// ninguém pode alterar pedido/estoque pelo navegador). A RPC
+// Por que RPC? Ninguém de fora altera pedido/estoque pelo navegador
+// (insert público em pedidos revogado na auditoria de 2026-12-17;
+// pedido só nasce no servidor, em /api/criar-pagamento). A RPC
 // confirmar_pagamento roda com privilégio do banco (security definer),
 // mas só executa com o segredo certo — ver supabase-pagamento.sql.
 
@@ -66,10 +67,25 @@ function validSignature(req, dataId) {
   }
 }
 
+// Remove espaços/quebras/aspas que podem vir junto ao colar a
+// variável na Vercel. Chave e URL nunca contêm espaço.
+function cleanEnv(raw) {
+  return String(raw || "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+}
+
+// Headers de autenticação do Supabase, nos dois formatos de chave:
+// - legacy (JWT eyJ...): apikey + Authorization Bearer;
+// - nova (sb_secret_.../sb_publishable_...): SÓ apikey. Não é JWT;
+//   mandar em Authorization Bearer faz o gateway recusar (403).
+function supabaseHeaders(key) {
+  if (key.startsWith("sb_")) return { apikey: key };
+  return { apikey: key, Authorization: "Bearer " + key };
+}
+
 async function confirmInSupabase(pedidoId, payment) {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const anonKey = process.env.SUPABASE_ANON_KEY || "";
+  const url = cleanEnv(process.env.SUPABASE_URL).replace(/\/+$/, "");
+  const serviceKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const anonKey = cleanEnv(process.env.SUPABASE_ANON_KEY);
   const key = serviceKey || anonKey;
   if (!url || !key) {
     return { ok: false, erro: "Supabase não configurado nas variáveis da Vercel." };
@@ -77,11 +93,10 @@ async function confirmInSupabase(pedidoId, payment) {
 
   const resp = await fetch(url + "/rest/v1/rpc/confirmar_pagamento", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: key,
-      Authorization: "Bearer " + key,
-    },
+    headers: Object.assign(
+      { "Content-Type": "application/json" },
+      supabaseHeaders(key)
+    ),
     body: JSON.stringify({
       p_pedido_id: Number(pedidoId),
       p_mp_payment_id: String(payment.id),

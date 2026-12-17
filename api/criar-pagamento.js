@@ -15,12 +15,17 @@
 //   MP_ACCESS_TOKEN            -> Access Token da aplicação
 //                                 "THG Activewear" no Mercado Pago.
 //   SUPABASE_URL               -> URL do projeto Supabase.
-//   SUPABASE_SERVICE_ROLE_KEY  -> chave service_role do Supabase,
-//                                 SÓ nas variáveis da Vercel (nunca
-//                                 no site, no config.js nem no repo).
-//                                 É ela que permite gravar o pedido
-//                                 no servidor depois de revogado o
-//                                 insert público em `pedidos`.
+//   SUPABASE_SERVICE_ROLE_KEY  -> chave de servidor do Supabase:
+//                                 service_role legacy (eyJ...) OU
+//                                 Secret key nova (sb_secret_...);
+//                                 o código aceita as duas. SÓ nas
+//                                 variáveis da Vercel (nunca no site,
+//                                 no config.js nem no repo). É ela que
+//                                 permite gravar o pedido no servidor
+//                                 depois de revogado o insert público
+//                                 em `pedidos`. ATENÇÃO: service_role
+//                                 pula RLS, mas NÃO pula GRANT — rodar
+//                                 supabase-service-role.sql uma vez.
 // (SUPABASE_ANON_KEY não é mais usada aqui.)
 //
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
@@ -107,11 +112,37 @@ function validateAndAggregateItems(raw) {
   return Array.from(byKey.values());
 }
 
+// Remove espaços/quebras/aspas que podem vir junto ao colar a
+// variável na Vercel. Chave e URL nunca contêm espaço.
+function cleanEnv(raw) {
+  return String(raw || "").replace(/\s+/g, "").replace(/^["']|["']$/g, "");
+}
+
 function supabaseConfig() {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const url = cleanEnv(process.env.SUPABASE_URL).replace(/\/+$/, "");
+  const serviceKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!url || !serviceKey) return null;
   return { url, serviceKey };
+}
+
+// Headers de autenticação do Supabase, nos dois formatos de chave:
+// - legacy service_role (JWT eyJ...): apikey + Authorization Bearer;
+// - nova Secret key (sb_secret_...): SÓ apikey. Ela não é JWT;
+//   mandar em Authorization Bearer faz o gateway recusar (403).
+function supabaseHeaders(key) {
+  if (key.startsWith("sb_")) return { apikey: key };
+  return { apikey: key, Authorization: "Bearer " + key };
+}
+
+// Resumo do erro do Supabase para o log (status + code/message/hint),
+// sem nunca incluir a chave.
+function supabaseErrorDetail(status, data) {
+  let detail = "HTTP " + status;
+  if (data && typeof data === "object") {
+    const parts = [data.code, data.message, data.hint].filter(Boolean);
+    if (parts.length) detail += " " + parts.join(" | ").slice(0, 300);
+  }
+  return detail;
 }
 
 async function supabaseFetch(cfg, path, options) {
@@ -120,10 +151,7 @@ async function supabaseFetch(cfg, path, options) {
   try {
     const init = Object.assign({}, options || {});
     init.headers = Object.assign(
-      {
-        apikey: cfg.serviceKey,
-        Authorization: "Bearer " + cfg.serviceKey,
-      },
+      supabaseHeaders(cfg.serviceKey),
       init.headers || {}
     );
     if (ctrl) init.signal = ctrl.signal;
@@ -146,7 +174,7 @@ async function validateAgainstCatalog(cfg, items) {
       cfg,
       "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque)&ativo=eq.true"
     );
-    if (!r.ok) throw new Error("catalogo HTTP " + r.status);
+    if (!r.ok) throw new Error("catalogo " + supabaseErrorDetail(r.status, r.data));
     catalog = r.data;
   } catch (e) {
     console.error("Falha ao ler catálogo no Supabase:", e.message);
@@ -232,8 +260,8 @@ async function insertOrder(cfg, { clienteNome, items, total, forma }) {
   });
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!r.ok || !row || row.id == null) {
-    console.error("Falha ao gravar pedido no Supabase: HTTP", r.status,
-      JSON.stringify(r.data).slice(0, 300));
+    console.error("Falha ao gravar pedido no Supabase:",
+      supabaseErrorDetail(r.status, r.data));
     return null;
   }
   return row.id;
