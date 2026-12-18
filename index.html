@@ -2622,6 +2622,178 @@
     .card-detail{min-height:4.5em}
     .card-color{min-height:2.8em}
   }
+
+  /* ============================================================
+     Redesign editorial (referência do dono, sem Bootstrap)
+     Grid editorial limpo no lugar dos trilhos com rolagem
+     lateral, hero em tela cheia, filtros rápidos acima do
+     catálogo, hover trocando a foto no desktop, badges de
+     tecido/compressão e fotos verticais padronizadas em 3/4.
+     Identidade intacta: rosa blush + preto, Archivo Expanded,
+     contorno preto fino nas fotos e alinhamento dos cards
+     (preço/botão na mesma altura, com ou sem bolinha).
+     ============================================================ */
+  :root{--radius:6px}
+
+  /* Hero em tela cheia: foto grande, título forte, respiro */
+  .hero-kicker{display:flex;align-items:center;gap:14px}
+  .hero-kicker::before{
+    content:"";width:38px;height:2px;background:currentColor;flex:none;
+  }
+  @media (min-width:861px){
+    .hero{max-width:none}
+    .hero-slide{
+      grid-template-columns:1.02fr .98fr;
+      min-height:max(600px,min(780px,calc(100svh - 118px)));
+    }
+    .hero-panel{padding:80px clamp(44px,6vw,110px)}
+    .hero-panel h1{font-size:clamp(3.4rem,5.6vw,5.4rem)}
+    .hero-panel .hero-title{font-size:clamp(3.2rem,5vw,4.8rem)}
+    .hero-sub{font-size:1.14rem;max-width:32rem}
+    .hero-photo img{object-position:50% 14%}
+  }
+  @media (max-width:860px){
+    .hero-photo{height:58svh;min-height:400px}
+    .hero-panel{padding:38px 24px 62px}
+  }
+
+  /* Seções com mais respiro e títulos mais fortes */
+  .categorias,.elas,.galeria,.embalagem,.como,.tamanhos,.faq,
+  .queridinhos,.historia,.avaliacoes{padding:96px 0}
+  .destaque{padding:96px 0}
+  .vitrine{padding:72px 0}
+  .section-title{font-size:clamp(2.2rem,3.8vw,3.2rem)}
+  .section-title::before{width:56px;height:5px;margin-bottom:20px}
+  .cat-grid,.galeria-grid,.elas-track{margin-top:46px}
+  .cat-card{aspect-ratio:3/4}
+  .elas-item{aspect-ratio:3/4}
+  @media (max-width:720px){
+    .categorias,.elas,.galeria,.embalagem,.como,.tamanhos,.faq,
+    .queridinhos,.historia,.avaliacoes,.destaque{padding:60px 0}
+    .vitrine{padding:52px 0}
+    .cat-grid,.galeria-grid,.elas-track{margin-top:34px}
+  }
+
+  /* Vitrine em grade editorial: 4 colunas no desktop,
+     3 no tablet e 2 no celular — sem rolagem lateral */
+  .rail{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:40px 22px;overflow:visible;padding:0;
+  }
+  .rail .card{flex:none}
+  .rail-wrap{margin-top:40px}
+  .rail-arrow{display:none!important}
+  .vitrine[hidden],.promo-banner[hidden]{display:none!important}
+  @media (max-width:1080px){
+    .rail{grid-template-columns:repeat(3,1fr);gap:36px 18px}
+  }
+  @media (max-width:720px){
+    .rail{grid-template-columns:repeat(2,1fr);gap:30px 14px}
+    .rail-wrap{margin-top:32px}
+  }
+
+  /* Foto do card em proporção vertical padronizada (3/4) */
+  .card-photo{aspect-ratio:3/4}
+
+  /* Hover no desktop: segunda foto (costas/detalhe) por cima,
+     com transição suave. No celular, fica o botão atual. */
+  .card-photo-alt{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:50% 26%;
+    opacity:0;transition:opacity .45s ease;pointer-events:none;
+  }
+  .card-photo.show-alt .card-photo-alt{opacity:1}
+  @media (hover:none){.card-photo-alt{display:none}}
+  @media (prefers-reduced-motion:reduce){.card-photo-alt{transition:none}}
+
+  /* Badges empilhados no canto da foto: última peça + tecido */
+  .card-badges{
+    position:absolute;top:12px;left:12px;z-index:3;
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  }
+  .card-badges .stock-badge{position:static}
+  .fabric-badge{
+    background:var(--ink);color:var(--blush);border:1px solid var(--ink);
+    font-size:.7rem;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;padding:6px 10px;border-radius:4px;
+  }
+  .fabric-badge[hidden]{display:none}
+  @media (max-width:720px){
+    .card-badges{top:9px;left:9px}
+    .fabric-badge{font-size:.62rem;padding:5px 8px;letter-spacing:.04em}
+  }
+
+  /* Filtros rápidos acima do catálogo */
+  .filtros{background:var(--bg-pink);color:var(--ink);padding:84px 0 8px}
+  .filtros-head{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+  }
+  .filtros-count{
+    flex:none;margin:0;font-weight:700;font-size:.9rem;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--rose-dark);
+    padding-bottom:6px;
+  }
+  .filtros-toggle{display:none}
+  .filtros-panel{
+    margin-top:36px;background:#fff;border:1px solid var(--ink);
+    border-radius:var(--radius);padding:22px 24px;
+    display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px 32px;
+  }
+  .filtros-group{display:flex;flex-direction:column;gap:9px}
+  .filtros-label{
+    font-size:.72rem;font-weight:700;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--muted);
+  }
+  .filtros-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .filtro-chip{
+    border:1px solid var(--ink);background:transparent;color:var(--ink);
+    border-radius:999px;padding:10px 17px;min-height:44px;
+    font-size:.85rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    transition:background .18s ease,color .18s ease;
+  }
+  .filtro-chip:hover{background:var(--bg-pink-soft)}
+  .filtro-chip[aria-pressed="true"]{background:var(--ink);color:var(--blush)}
+  .filtros-panel select{
+    font:inherit;font-size:.94rem;font-weight:600;color:var(--ink);
+    background:#fff;border:1px solid var(--ink);border-radius:999px;
+    min-height:44px;padding:10px 38px 10px 17px;max-width:100%;
+  }
+  .filtros-clear{
+    border:0;background:transparent;color:var(--rose-deep);
+    font-size:.88rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:12px 4px;min-height:44px;text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .filtros-clear:hover{color:var(--rose-dark)}
+  .filtros-clear[hidden]{display:none}
+  .filtros-empty{
+    margin:28px 0 0;padding:26px 28px;background:#fff;
+    border:1.5px dashed rgba(143,78,89,.55);border-radius:var(--radius);
+    line-height:1.65;color:var(--body-soft);max-width:640px;
+  }
+  .filtros-empty[hidden]{display:none}
+  .filtros-empty button{
+    border:0;background:transparent;padding:0;color:var(--rose-deep);
+    font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;
+  }
+  @media (max-width:860px){
+    .filtros{padding:60px 0 4px}
+    .filtros-head{flex-direction:column;align-items:flex-start;gap:10px}
+    .filtros-count{padding-bottom:0}
+    .filtros-toggle{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      width:100%;margin-top:28px;background:var(--ink);color:var(--blush);
+      border:1px solid var(--ink);border-radius:var(--radius);
+      padding:15px 20px;min-height:54px;
+      font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    }
+    .filtros-toggle .filtros-toggle-icon{font-size:1.25rem;line-height:1}
+    .filtros-panel{display:none;margin-top:14px;padding:20px 18px;gap:20px}
+    .filtros-panel.open{display:flex;flex-direction:column;align-items:stretch}
+    .filtros-panel select{width:100%}
+    .filtros-clear{align-self:flex-start}
+  }
+  @media (prefers-reduced-motion:reduce){.filtro-chip{transition:none}}
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
@@ -2896,6 +3068,59 @@
           <span class="cat-label"><strong>Conjuntos com short</strong><span>Ver peças →</span></span>
         </a>
       </div>
+    </div>
+  </section>
+
+  <!-- Filtros rápidos do catálogo: filtram os cards das vitrines
+       abaixo (categoria, cor, faixa de preço e só em estoque).
+       No celular, o painel fica recolhido atrás do botão Filtros. -->
+  <section class="filtros" id="catalogo" aria-labelledby="filtros-title">
+    <div class="wrap">
+      <div class="filtros-head">
+        <div>
+          <h2 class="section-title" id="filtros-title">Catálogo <span class="accent">completo</span></h2>
+          <p class="section-sub">Filtre por categoria, cor e preço pra achar sua peça rapidinho — o preço no Pix já vem com 5% OFF.</p>
+        </div>
+        <p class="filtros-count" id="filtros-count" aria-live="polite"></p>
+      </div>
+      <button type="button" class="filtros-toggle" id="filtros-toggle" aria-expanded="false" aria-controls="filtros-panel">
+        Filtros <span class="filtros-toggle-icon" aria-hidden="true">+</span>
+      </button>
+      <div class="filtros-panel" id="filtros-panel">
+        <div class="filtros-group">
+          <span class="filtros-label" id="filtros-cat-label">Categoria</span>
+          <div class="filtros-chips" id="filtros-categorias" role="group" aria-labelledby="filtros-cat-label">
+            <button type="button" class="filtro-chip" data-cat="" aria-pressed="true">Todas</button>
+            <button type="button" class="filtro-chip" data-cat="Macacões" aria-pressed="false">Macacões</button>
+            <button type="button" class="filtro-chip" data-cat="Macaquinhos" aria-pressed="false">Macaquinhos</button>
+            <button type="button" class="filtro-chip" data-cat="Conjuntos com legging" aria-pressed="false">Conj. legging</button>
+            <button type="button" class="filtro-chip" data-cat="Conjuntos com short" aria-pressed="false">Conj. short</button>
+          </div>
+        </div>
+        <label class="filtros-group">
+          <span class="filtros-label">Cor</span>
+          <select id="filtros-cor">
+            <option value="">Todas as cores</option>
+          </select>
+        </label>
+        <label class="filtros-group">
+          <span class="filtros-label">Faixa de preço</span>
+          <select id="filtros-preco">
+            <option value="">Todos os preços</option>
+            <option value="ate120">Até R$ 120</option>
+            <option value="121a150">R$ 121 a R$ 150</option>
+            <option value="acima150">Acima de R$ 150</option>
+          </select>
+        </label>
+        <div class="filtros-group">
+          <span class="filtros-label" id="filtros-estoque-label">Disponibilidade</span>
+          <div class="filtros-chips">
+            <button type="button" class="filtro-chip" id="filtros-estoque" aria-pressed="false" aria-labelledby="filtros-estoque-label filtros-estoque">Só em estoque</button>
+          </div>
+        </div>
+        <button type="button" class="filtros-clear" id="filtros-clear" hidden>Limpar filtros</button>
+      </div>
+      <p class="filtros-empty" id="filtros-empty" hidden>Nenhuma peça com esses filtros por aqui. <button type="button" id="filtros-empty-clear">Limpar os filtros</button> pra ver o catálogo todo — ou chama no WhatsApp que a gente te ajuda a achar.</p>
     </div>
   </section>
 
@@ -3674,10 +3899,16 @@
     card.id = slugify(name) + (opts.idSuffix || "");
     card.innerHTML =
       '<div class="card-photo">' +
+        '<div class="card-badges">' +
+          '<span class="stock-badge last" hidden><span class="pulse" aria-hidden="true"></span>Última peça!</span>' +
+          '<span class="fabric-badge" hidden></span>' +
+        "</div>" +
         '<span class="soldout-badge" hidden>Esgotado</span>' +
-        '<span class="stock-badge last" hidden><span class="pulse" aria-hidden="true"></span>Última peça!</span>' +
         '<span class="real-badge" hidden>Foto real</span>' +
         '<img alt="" loading="' + (opts.eager ? "eager" : "lazy") + '" decoding="async" />' +
+        /* Segunda foto (costas/detalhe): aparece no hover do desktop;
+           no celular quem troca a foto continua sendo o botão */
+        '<img class="card-photo-alt" alt="" aria-hidden="true" loading="lazy" decoding="async" />' +
         '<button type="button" class="photo-toggle" hidden></button>' +
       "</div>" +
       '<div class="card-body">' +
@@ -3695,8 +3926,10 @@
 
     var photoWrap = card.querySelector(".card-photo");
     var photoEl = card.querySelector(".card-photo img");
+    var altEl = card.querySelector(".card-photo-alt");
     var soldBadge = card.querySelector(".soldout-badge");
     var stockBadge = card.querySelector(".stock-badge");
+    var fabricBadge = card.querySelector(".fabric-badge");
     var realBadge = card.querySelector(".real-badge");
     var toggleBtn = card.querySelector(".photo-toggle");
     var colorEl = card.querySelector(".card-color");
@@ -3731,6 +3964,17 @@
       soldBadge.hidden = !soldOut;
       stockBadge.hidden = v.stock !== 1;
       realBadge.hidden = !isReal;
+      /* Hover recomeça do zero a cada cor: sem segunda foto velha */
+      altEl.removeAttribute("src");
+      /* Badge de tecido/compressão tirado da descrição da peça */
+      var d = detail.toLowerCase();
+      var fabric = d.indexOf("alta compressão") !== -1 ? "Alta compressão"
+        : d.indexOf("compressão") !== -1 ? "Compressão"
+        : d.indexOf("canelad") !== -1 ? "Canelado"
+        : d.indexOf("aveludada") !== -1 ? "Aveludada"
+        : d.indexOf("energize") !== -1 ? "Energize" : "";
+      fabricBadge.textContent = fabric;
+      fabricBadge.hidden = !fabric;
       if (isPhoto && v.img[1]) {
         toggleBtn.hidden = false;
         toggleBtn.textContent = v.img[2];
@@ -3819,9 +4063,30 @@
     }
     toggleBtn.addEventListener("mouseenter", preloadNext);
     toggleBtn.addEventListener("focus", preloadNext);
+    /* Desktop com mouse: passar por cima da foto mostra a segunda
+       foto (costas/detalhe); tirar o mouse volta pra frente. Só
+       quando a foto da frente está exibida — se a cliente já
+       trocou pelo botão, o hover não atropela a escolha dela. */
+    var hoverFine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    photoWrap.addEventListener("mouseenter", function () {
+      if (!hoverFine.matches || photoIdx !== 0) return;
+      var v = variants[selected];
+      if (!Array.isArray(v.img) || !v.img[1]) return;
+      var src = ASSET_BASE + v.img[1];
+      if (altEl.getAttribute("src") !== src) {
+        altEl.classList.remove("img-failed");
+        delete altEl.dataset.retried;
+        altEl.src = src;
+      }
+      photoWrap.classList.add("show-alt");
+    });
+    photoWrap.addEventListener("mouseleave", function () {
+      photoWrap.classList.remove("show-alt");
+    });
     toggleBtn.addEventListener("click", function () {
       var v = variants[selected];
       if (!Array.isArray(v.img) || !v.img[1]) return;
+      photoWrap.classList.remove("show-alt");
       var files = v.img[3] ? [v.img[0], v.img[1], v.img[3]] : [v.img[0], v.img[1]];
       photoIdx = (photoIdx + 1) % files.length;
       photoEl.classList.remove("img-failed");
@@ -4955,6 +5220,136 @@
     });
   })();
 
+  /* ---------- Filtros rápidos do catálogo ----------
+     Filtram os cards das vitrines (CARD_REGISTRY) por categoria,
+     cor, faixa de preço e disponibilidade, lendo preço/estoque
+     atuais do modelo — se o Supabase atualizar, o filtro
+     acompanha (refreshCardsFromCatalog chama __thgApplyFilters).
+     Os queridinhos ficam de fora: são a vitrine de destaques.
+     Seção que fica sem peça some; o banner do Pix também some
+     enquanto algum filtro está ativo, pra não quebrar o fluxo. */
+  (function () {
+    var panel = document.getElementById("filtros-panel");
+    if (!panel) return;
+    var countEl = document.getElementById("filtros-count");
+    var emptyEl = document.getElementById("filtros-empty");
+    var clearBtn = document.getElementById("filtros-clear");
+    var corSel = document.getElementById("filtros-cor");
+    var precoSel = document.getElementById("filtros-preco");
+    var estoqueBtn = document.getElementById("filtros-estoque");
+    var catBtns = panel.querySelectorAll("#filtros-categorias .filtro-chip");
+    var state = { cat: "", cor: "", preco: "", estoque: false };
+
+    /* Cores do seletor vêm do próprio catálogo, sem repetir */
+    var seen = {};
+    CATS.forEach(function (cat) {
+      cat[2].forEach(function (model) {
+        model.variants.forEach(function (v) {
+          var key = normalizeText(v.c);
+          if (seen[key]) return;
+          seen[key] = true;
+          var opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = v.c;
+          corSel.appendChild(opt);
+        });
+      });
+    });
+
+    function matches(entry) {
+      var m = entry.model;
+      if (state.cat && entry.catName !== state.cat) return false;
+      if (state.preco) {
+        if (!m.price) return false;
+        if (state.preco === "ate120" && m.price > 120) return false;
+        if (state.preco === "121a150" && (m.price <= 120 || m.price > 150)) return false;
+        if (state.preco === "acima150" && m.price <= 150) return false;
+      }
+      var vars = m.variants;
+      if (state.cor) {
+        vars = vars.filter(function (v) { return normalizeText(v.c) === state.cor; });
+        if (!vars.length) return false;
+      }
+      if (state.estoque && !vars.some(function (v) { return v.stock > 0; })) return false;
+      return true;
+    }
+
+    function isActive() {
+      return !!(state.cat || state.cor || state.preco || state.estoque);
+    }
+
+    function apply() {
+      var visible = 0;
+      CARD_REGISTRY.forEach(function (entry) {
+        var ok = matches(entry);
+        entry.card.hidden = !ok;
+        if (ok) visible++;
+      });
+      document.querySelectorAll("#vitrines .vitrine").forEach(function (sec) {
+        var any = Array.prototype.some.call(
+          sec.querySelectorAll(".card"), function (c) { return !c.hidden; });
+        sec.hidden = !any;
+      });
+      var promo = document.querySelector(".promo-banner");
+      if (promo) promo.hidden = isActive();
+      countEl.textContent = visible + (visible === 1 ? " peça" : " peças") +
+        (isActive() ? " com esses filtros" : " no catálogo");
+      emptyEl.hidden = visible !== 0;
+      clearBtn.hidden = !isActive();
+    }
+
+    function syncUi() {
+      catBtns.forEach(function (btn) {
+        btn.setAttribute("aria-pressed",
+          btn.getAttribute("data-cat") === state.cat ? "true" : "false");
+      });
+      corSel.value = state.cor;
+      precoSel.value = state.preco;
+      estoqueBtn.setAttribute("aria-pressed", state.estoque ? "true" : "false");
+    }
+
+    function reset() {
+      state = { cat: "", cor: "", preco: "", estoque: false };
+      syncUi();
+      apply();
+    }
+
+    catBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.cat = btn.getAttribute("data-cat");
+        syncUi();
+        apply();
+      });
+    });
+    corSel.addEventListener("change", function () {
+      state.cor = corSel.value;
+      apply();
+    });
+    precoSel.addEventListener("change", function () {
+      state.preco = precoSel.value;
+      apply();
+    });
+    estoqueBtn.addEventListener("click", function () {
+      state.estoque = !state.estoque;
+      syncUi();
+      apply();
+    });
+    clearBtn.addEventListener("click", reset);
+    document.getElementById("filtros-empty-clear").addEventListener("click", reset);
+
+    /* Celular: painel recolhido atrás do botão Filtros */
+    var toggle = document.getElementById("filtros-toggle");
+    toggle.addEventListener("click", function () {
+      var open = panel.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.querySelector(".filtros-toggle-icon").textContent = open ? "−" : "+";
+    });
+
+    window.__thgApplyFilters = apply;
+    window.__thgResetFilters = reset;
+    apply();
+  })();
+
   /* ---------- Busca de peça ---------- */
   (function () {
     var form = document.getElementById("search-form");
@@ -4992,6 +5387,9 @@
     }
     function closePanel() { panel.hidden = true; }
     function goTo(entry, query) {
+      /* Peça escondida pelos filtros rápidos: limpa os filtros
+         antes de rolar, senão a busca apontaria pro vazio */
+      if (entry.card.hidden && window.__thgResetFilters) window.__thgResetFilters();
       /* Se a busca citou uma cor, já deixa aquela cor selecionada no card */
       var q = normalizeText(query || "");
       entry.model.variants.forEach(function (v, idx) {
@@ -5197,6 +5595,9 @@
       }
       entry.card._refresh();
     });
+    /* Filtros rápidos leem preço/estoque do modelo: reaplica com
+       os valores novos do banco, sem a cliente mexer em nada */
+    if (window.__thgApplyFilters) window.__thgApplyFilters();
     /* Sacola: preço, estoque e limite de quantidade acompanham o
        banco; item que esgotou sai, quantidade é cortada no estoque */
     if (cart.length) {
