@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Painel THG Activewear</title>
+<link rel="icon" href="assets/favicon-64.png">
+<style>
+:root{--blush:#e3bcbf;--blush-soft:#fdf3f5;--ink:#111;--wine:#8f1d2c;--muted:#6f6367;--line:#ecd3d7;--ok:#1e7d46;--bad:#b42318;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--blush-soft);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:.8rem 1rem;display:flex;align-items:center;gap:.7rem}
+header .brand{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.95rem}
+header .brand small{display:block;font-weight:500;letter-spacing:0;text-transform:none;color:var(--blush);font-size:.75rem}
+header button{margin-left:auto}
+main{max-width:760px;margin:0 auto;padding:1rem .9rem 4rem}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:.55rem 1rem;background:var(--ink);color:#fff;font-weight:700}
+button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.ghost{background:transparent;color:#fff;border:1px solid #555}
+button:disabled{opacity:.5;cursor:wait}
+input,select{font:inherit;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.7rem;background:#fff;width:100%}
+label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.7rem 0 .3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:.8rem 0;box-shadow:0 2px 10px rgba(143,29,44,.05)}
+.card h3{margin:.1rem 0 .3rem;font-size:1.02rem}.meta{color:var(--muted);font-size:.85rem}
+.row{display:flex;gap:.6rem;align-items:center}.row>*{flex:1}.row .shrink{flex:0 0 auto}
+.tabs{display:flex;gap:.5rem;margin:1rem 0}.tabs button{flex:1;background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--wine);color:#fff;border-color:var(--wine)}
+.badge{display:inline-block;padding:.15rem .55rem;border-radius:999px;background:var(--blush);font-size:.75rem;font-weight:800}
+.badge.off{background:#eee;color:var(--muted)}.badge.pago{background:#d9f2e3;color:var(--ok)}
+.badge.cancelado,.badge.pagamento_recusado{background:#fdecec;color:var(--bad)}
+.variant{display:flex;gap:.5rem;align-items:center;padding:.55rem 0;border-top:1px dashed var(--line)}
+.variant .cor{flex:1;font-weight:600}.variant input{width:4.6rem;text-align:center;flex:0 0 auto}
+.variant button{padding:.45rem .8rem}.stock-zero{color:var(--bad);font-weight:800}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1.2rem;background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center;z-index:9}
+#toast.show{opacity:1}#toast.err{background:var(--bad)}
+.error{background:#fdecec;color:var(--bad);border-radius:.7rem;padding:.7rem .9rem;font-weight:600;margin:.7rem 0}
+.hidden{display:none!important}.items{margin:.5rem 0;padding-left:1.1rem}.stars{color:var(--wine);letter-spacing:.1em}
+.switch{display:flex;align-items:center;gap:.5rem;font-weight:700}.switch input{width:auto;transform:scale(1.25)}
+.note{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">THG Activewear<small>Painel da loja</small></div>
+  <button id="logout" class="ghost hidden" type="button">Sair</button>
+</header>
+<main>
+  <section id="login-view" class="card">
+    <h3>Entrar</h3>
+    <p class="meta">Acesso só do dono da loja.</p>
+    <div id="login-error" class="error hidden" role="alert"></div>
+    <form id="login-form">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Senha</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p><button id="login-btn" type="submit" style="width:100%">Entrar</button></p>
+    </form>
+  </section>
+
+  <section id="panel-view" class="hidden">
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="produtos" aria-selected="true">Produtos</button>
+      <button type="button" data-tab="pedidos" aria-selected="false">Pedidos</button>
+      <button type="button" data-tab="avaliacoes" aria-selected="false">Avaliações</button>
+    </div>
+    <div id="panel-error" class="error hidden" role="alert"></div>
+
+    <div id="tab-produtos">
+      <input id="search" type="search" placeholder="Buscar peça ou cor…" aria-label="Buscar peça ou cor">
+      <div id="products"></div>
+    </div>
+    <div id="tab-pedidos" class="hidden">
+      <p class="note">Mudar o status aqui não baixa nem devolve estoque — quem faz isso é a confirmação de pagamento do Mercado Pago.</p>
+      <div id="orders"></div>
+    </div>
+    <div id="tab-avaliacoes" class="hidden">
+      <div class="row">
+        <button type="button" id="reviews-pending" class="secondary">Pendentes</button>
+        <button type="button" id="reviews-approved" class="secondary">Aprovadas</button>
+      </div>
+      <div id="reviews"></div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
