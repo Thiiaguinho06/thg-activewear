@@ -3276,6 +3276,116 @@
     .search-box{max-width:none;padding-left:16px}
     .search-box input{min-height:42px}
   }
+
+  /* ============================================================
+     Correção 18/12 (noite): hero arredondado e contido, foto
+     nítida, animação sem corte e cabeçalho enxuto.
+     - O hero deixa de ser tela cheia quadrada: vira um cartão
+       flutuante arredondado (28px), alinhado à largura do
+       cabeçalho (máx. 1440px), com respiro rosa em volta, como
+       na referência. Com isso a coluna da foto fica em no
+       máximo ~660px — abaixo dos 900px naturais das fotos HD
+       (1179px na primeira) — e o object-fit:cover passa a
+       REDUZIR a foto em vez de ampliar além do natural, que
+       era o que borrava as modelos em tela larga.
+     - A animação de encontro (escrita da esquerda, modelo da
+       direita) espera a transição do carrossel assentar antes
+       de começar e usa deslocamento menor que o padding do
+       painel: nada cruza a borda nem aparece cortado no meio
+       do caminho, e o estado final é o natural, 100% visível.
+     - Cards, selos e botões ganham cantos bem arredondados;
+       a foto do card segue sólida, sem vidro nem filtro.
+     - Cabeçalho flutuante de vidro continua fixo, só mais
+       enxuto, proporcional ao hero.
+     ============================================================ */
+  :root{--radius:20px;--radius-btn:999px}
+
+  /* Hero-cartão flutuante arredondado */
+  .hero{
+    width:min(1440px,calc(100% - 28px));
+    margin:14px auto 6px;
+    border-radius:28px;
+    overflow:hidden;
+    box-shadow:0 18px 44px rgba(110,56,66,.18);
+  }
+  .hero-photo{border-left:0;border-bottom:0}
+  @media (min-width:861px){
+    .hero-slide{
+      grid-template-columns:1.08fr .92fr;
+      min-height:min(660px,max(540px,calc(100svh - 200px)));
+    }
+    /* Padding lateral sempre maior que o deslocamento da
+       animação (56px): o texto nunca encosta na borda */
+    .hero-panel{padding:60px clamp(68px,5.5vw,96px)}
+    .hero-panel h1{font-size:clamp(3.2rem,4.8vw,4.9rem)}
+    .hero-panel .hero-title{font-size:clamp(3rem,4.4vw,4.4rem)}
+  }
+
+  /* Encontro no meio, sem corte: começa depois que o slide
+     assenta (a transição da trilha dura .65s, quase toda no
+     início), deslocamento contido e fim no estado natural */
+  .hero{--hero-shift:56px}
+  @keyframes hero-text-in{
+    from{opacity:0;transform:translateX(calc(var(--hero-shift) * -1))}
+    to{opacity:1;transform:translateX(0)}
+  }
+  @keyframes hero-photo-in{
+    from{opacity:0;transform:translateX(var(--hero-shift))}
+    to{opacity:1;transform:translateX(0)}
+  }
+  .hero-slide.active .hero-panel > *{
+    animation:hero-text-in .85s cubic-bezier(.22,.61,.21,1) .32s backwards;
+  }
+  .hero-slide.active .hero-panel > :nth-child(2){animation-delay:.41s}
+  .hero-slide.active .hero-panel > :nth-child(3){animation-delay:.50s}
+  .hero-slide.active .hero-panel > :nth-child(4){animation-delay:.59s}
+  .hero-slide.active .hero-panel > :nth-child(5){animation-delay:.68s}
+  .hero-slide.active .hero-photo img{
+    animation:hero-photo-in .9s cubic-bezier(.22,.61,.21,1) .32s backwards;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero-slide.active .hero-panel > *,
+    .hero-slide.active .hero-photo img{animation:none}
+  }
+
+  /* Cards e botões arredondados (foto sólida, cor real) */
+  .card-photo{
+    border-radius:22px;overflow:hidden;
+    border:1px solid rgba(17,17,17,.5);
+  }
+  .cat-card,.elas-item,.galeria-item{border-radius:22px;overflow:hidden}
+  .stock-badge,.real-badge,.fabric-badge,.soldout-badge{border-radius:999px}
+  .photo-toggle,.add-cart,.btn,.header-wa{border-radius:999px}
+  .btn{padding:15px 34px}
+
+  /* Cabeçalho flutuante fixo, mais enxuto e proporcional */
+  header{border-radius:24px}
+  .header-top{padding:4px 0 0}
+  .brand img{height:44px}
+  nav.main a{padding:6px 2px}
+  .search-row{padding:4px 0 10px}
+  .search-box input{min-height:36px}
+  @media (min-width:1024px){
+    nav.main{padding:2px 0 6px}
+    .search-row{width:284px;padding:4px 0 10px}
+    section{scroll-margin-top:124px}
+    .card{scroll-margin-top:132px}
+  }
+  @media (max-width:860px){
+    .hero{
+      --hero-shift:30px;
+      width:calc(100% - 16px);margin-top:10px;border-radius:24px;
+    }
+    .hero-photo{height:52svh;min-height:340px}
+    .hero-panel{padding:34px 26px 58px}
+  }
+  @media (max-width:760px){
+    .brand img{height:42px}
+    .header-top{padding:4px 0 0}
+    nav.main a{padding:5px 1px}
+    .search-row{padding:6px 0 10px}
+    .search-box input{min-height:38px}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
