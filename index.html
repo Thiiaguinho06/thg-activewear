@@ -3386,6 +3386,153 @@
     .search-row{padding:6px 0 10px}
     .search-box input{min-height:38px}
   }
+
+  /* ============================================================
+     Padronização de bordas arredondadas (pedido do dono,
+     18/12 noite): um sistema único de raios no site inteiro,
+     sem exceção — nada de uns cards redondos e outros retos.
+       --radius-card:  24px  todo cartão/painel
+       --radius-media: 22px  foto/vídeo dentro de cartão
+       --radius-inner: 16px  bloco interno (aviso, opção)
+       --radius-pill:  999px botão, selo, campo de uma linha
+     Hero (28px) e cabeçalho de vidro (24px) mantidos; as
+     faixas pretas de destaque/banner/rodapé viram cartões
+     flutuantes com o mesmo respiro do hero. Foto de produto
+     segue sólida, com contorno preto fino e cor real.
+     ============================================================ */
+  :root{
+    --radius-card:24px;
+    --radius-media:22px;
+    --radius-inner:16px;
+    --radius-pill:999px;
+    --radius:24px;
+    --radius-btn:999px;
+  }
+
+  /* Benefícios: cada selo vira cartão branco arredondado,
+     sem as divisórias retas entre eles */
+  .beneficios{padding:30px 0 4px}
+  .benef-grid{gap:18px}
+  .benef{
+    background:#fff;border:1px solid var(--ink);
+    border-radius:var(--radius-card);padding:26px 24px;
+  }
+  .benef + .benef{border-left:1px solid var(--ink)}
+  @media (max-width:1020px){
+    .benef:nth-child(3){border-left:1px solid var(--ink)}
+    .benef:nth-child(n+3){border-top:1px solid var(--ink)}
+  }
+  @media (max-width:720px){
+    .beneficios{padding:24px 0 2px}
+    .benef-grid{gap:12px}
+    .benef{padding:20px 18px}
+  }
+
+  /* Card de produto unificado: foto + corpo num cartão só,
+     branco, contorno preto fino, nenhum canto reto vazando.
+     A foto é recortada pelo raio do cartão (overflow hidden)
+     e separada do corpo pelo mesmo fio preto de 1px. */
+  .card{
+    background:#fff;border:1px solid var(--ink);
+    border-radius:var(--radius-card);overflow:hidden;box-shadow:none;
+  }
+  .card-photo{
+    border:0;border-bottom:1px solid var(--ink);
+    border-radius:0;overflow:hidden;background:var(--bg-pink-soft);
+  }
+  .card-body{padding:18px 18px 20px}
+  @media (max-width:720px){
+    .card-body{padding:14px 14px 16px}
+    /* Corpo do cartão estreitou a linha: fonte menor para
+       "Pedir direto / Compartilhar" caber sem corte */
+    .card-cta.direct,.share-btn{font-size:.58rem}
+  }
+  .photo-note,.card-stock.last{border-radius:var(--radius-inner)}
+  .soldout-badge{border-radius:var(--radius-pill)}
+
+  /* Mídia e cartões de foto: mesmo raio, recorte pelo cartão */
+  .cat-card,.elas-item,.galeria-item{
+    border-radius:var(--radius-card);overflow:hidden;
+  }
+  .historia-photo img,.embalagem-item img{
+    border-radius:var(--radius-card);
+  }
+  .destaque-video{
+    border-radius:var(--radius-card);overflow:hidden;
+  }
+  .lightbox-figure img{border-radius:var(--radius-card)}
+  .av-photo-preview img{border-radius:var(--radius-inner)}
+  .cart-item img{border-radius:var(--radius-inner)}
+
+  /* Faixas pretas viram cartões flutuantes, respiro do hero */
+  .destaque,.promo-banner,footer{
+    width:min(1440px,calc(100% - 28px));
+    margin:14px auto;border-radius:28px;overflow:hidden;
+  }
+  @media (max-width:860px){
+    .destaque,.promo-banner,footer{
+      width:calc(100% - 16px);margin:10px auto;border-radius:24px;
+    }
+  }
+
+  /* Painéis e cartões de texto: todos no mesmo raio */
+  .filtros-panel,.filtros-empty,.notice,.step,.size-card,
+  .av-card,.av-form,.av-empty,.freight-box{
+    border-radius:var(--radius-card);
+  }
+  .av-card{overflow:hidden}
+  .search-results{border-radius:var(--radius-card)}
+  .search-item{border-radius:var(--radius-inner)}
+  .search-item img{border-radius:12px}
+
+  /* FAQ: cada pergunta é um cartão, não uma linha reta */
+  .faq-list{gap:12px}
+  .faq-item,.faq-item:last-child{
+    background:#fff;border:1px solid var(--ink);
+    border-radius:var(--radius-card);overflow:hidden;
+  }
+  .faq-item[open]{background:var(--bg-pink-soft);border-color:var(--ink)}
+  .faq-item summary{padding:20px 22px}
+  .faq-answer{padding:0 22px 22px}
+
+  /* Nossa história: itens da lista também em cartões */
+  .historia-list{display:grid;gap:12px}
+  .historia-list li,.historia-list li:last-child{
+    background:#fff;border:1px solid var(--ink);
+    border-radius:var(--radius-card);padding:18px 20px;
+  }
+
+  /* Sacola: cantos esquerdos arredondados como cartão
+     flutuante; dentro, blocos internos no raio interno */
+  .cart-drawer{border-radius:28px 0 0 28px;overflow:hidden}
+  .pay-choice label,.freight-option,.cart-pay-error,
+  .av-msg,.av-edit-note{border-radius:var(--radius-inner)}
+
+  /* Botões, selos e pílulas: tudo 999px, sem exceção */
+  .btn,.add-cart,.card-cta,.share-btn,.header-wa,.photo-toggle,
+  .filtro-chip,.filtros-toggle,.freight-calc,.pay-return-btn,
+  .av-photo-actions button,.av-photo-fallback button,
+  .av-copy-link button,.av-new-review,.embalagem-detalhes li,
+  .hero-meta li,.pay-pills span,.destaque-badge,.qty,
+  .card-photo .stock-badge,.card-photo .fabric-badge,
+  .card-photo .real-badge,.stock-badge,.real-badge,
+  .fabric-badge,.swatch .swatch-last,.cart-count,
+  .search-box,.section-title::before{
+    border-radius:var(--radius-pill);
+  }
+  .av-star{border-radius:var(--radius-pill)}
+
+  /* Campos: uma linha em pílula; área de texto no raio interno */
+  .cart-fields input,.freight-row input,.av-field input,
+  .av-field select,.filtros-panel select,.av-copy-link input{
+    border-radius:var(--radius-pill);padding-inline:18px;
+  }
+  .av-field textarea{
+    border-radius:var(--radius-inner);padding:14px 16px;
+  }
+  .av-field input[type="file"]::file-selector-button{
+    border-radius:var(--radius-pill);
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
