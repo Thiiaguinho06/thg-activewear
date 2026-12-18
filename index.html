@@ -2342,12 +2342,14 @@
   }
   body{background:var(--bg-pink)}
 
-  /* Cabeçalho no mesmo rosa, fechado por uma única linha preta
-     fina embaixo. Sem bordas internas no menu nem na busca:
-     eram elas que apareciam como riscos soltos/colados perto
-     da busca (dois segmentos com vão no meio, sanduichando a
-     caixa entre a linha de cima e a de fechamento). */
-  header{background:var(--bg-pink);border-bottom:1px solid var(--ink)}
+  /* Cabeçalho no mesmo rosa do fundo, sem linha embaixo:
+     o rosa flui contínuo do cabeçalho pro hero, sem o corte
+     preto atravessando a tela. Sem bordas internas no menu
+     nem na busca também — eram elas que apareciam como riscos
+     soltos/colados perto da busca. Ao rolar, o cabeçalho
+     fixo segue legível pelo fundo rosa opaco; onde a seção
+     muda de tom, é o tom que separa, não uma linha. */
+  header{background:var(--bg-pink);border-bottom:0;box-shadow:none}
   nav.main{border-top:0}
   .search-row{border-top:0}
   /* Desktop: busca na mesma linha do menu, com respiro igual
@@ -2369,16 +2371,22 @@
   .vitrine.alt,.elas,.embalagem,.tamanhos,.historia{
     background:var(--bg-pink-alt);color:var(--ink);
   }
+  /* Benefícios sem a linha de largura total embaixo: a faixa
+     e a vitrine seguinte dividem o mesmo rosa, contínuo.
+     As divisórias internas entre os itens ficam. */
+  .beneficios{border-bottom:0}
   /* Categorias no blush cheio da logo */
   .categorias{background:var(--blush);color:var(--ink)}
   .categorias .section-sub{color:var(--body-soft)}
 
-  /* Hero: painel rosé acompanha o fundo novo; foto separada
-     do painel por linha preta fina, sem moldura pesada */
-  .hero{background:var(--bg-pink);border-bottom:1px solid var(--ink)}
+  /* Hero sem moldura: nada de linha embaixo nem nas laterais
+     cortando o rosa — o painel se separa do fundo só pelo tom
+     (blush/alt/preto) e a foto mantém o contorno preto fino
+     de 1px encostado no painel, como as demais fotos. */
+  .hero{background:var(--bg-pink);border-bottom:0}
   .hero-panel.rose{background:var(--bg-pink-alt)}
   @media (min-width:861px){
-    .hero{border-inline:1px solid var(--ink)}
+    .hero{border-inline:0}
     .hero-photo{border-left:1px solid var(--ink)}
   }
   @media (max-width:860px){
@@ -2386,8 +2394,11 @@
   }
   .hero-arrow{border:1px solid var(--ink);box-shadow:none}
 
-  /* Banner promocional entre as vitrines, no mesmo traço */
-  .promo-banner{border-block:1px solid var(--ink)}
+  /* Banner promocional entre as vitrines, sem linhas de
+     largura total em cima/embaixo: o painel preto e a foto
+     (com o contorno fino encostado no painel) já separam
+     o banner das seções rosas vizinhas. */
+  .promo-banner{border-block:0}
   @media (min-width:861px){.promo-photo{border-right:1px solid var(--ink)}}
   @media (max-width:860px){.promo-photo{border-bottom:1px solid var(--ink)}}
 
