@@ -3721,30 +3721,62 @@
      menu param abaixo da barra (scroll-margin já ajustado).
      ============================================================ */
   body{overflow-x:clip}
+  /* Transparência EXTREMA (pedido do dono, 18/12 20h21:
+     "nada" — a barra seguia parecendo rosa sólida). Vidro
+     sobre o rosa uniforme da página sempre parece sólido,
+     então duas coisas mudam juntas: (1) a tinta cai para
+     quase nada (branco .14/.10) com blur menor (18px),
+     para a cor e a forma de trás aparecerem em vez de
+     virar mancha uniforme; borda branca .9 e sombra
+     marcada desenham o vidro. (2) O hero sobe para trás
+     da barra (margin-top negativa): já no carregamento a
+     foto e o painel do hero ficam atrás do vidro, e a
+     transparência fica inegável. O painel ganha respiro
+     extra no topo e o hero cresce o mesmo tanto, então
+     título/botões não ficam escondidos atrás da barra. */
   header{
     position:sticky;top:10px;z-index:80;
-    background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.26));
-    -webkit-backdrop-filter:blur(22px) saturate(1.9);
-    backdrop-filter:blur(22px) saturate(1.9);
-    border:1px solid rgba(255,255,255,.8);
-    box-shadow:0 14px 36px rgba(110,56,66,.30),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.4);
+    background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.10));
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);
+    backdrop-filter:blur(18px) saturate(1.6);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 18px 44px rgba(110,56,66,.38),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.55);
+  }
+  /* Hero atrás do vidro já no topo: sobe 72px sob a barra
+     (desktop/tablet) — a foto da modelo e o painel aparecem
+     borrados através dela. Painel com +72px de respiro no
+     topo e hero +72px de altura: nada do conteúdo some. */
+  .hero{margin-top:-72px}
+  @media (min-width:861px){
+    .hero-slide{min-height:min(732px,max(612px,calc(100svh - 128px)))}
+    .hero-panel{padding-top:132px}
+  }
+  /* Celular: a foto vem primeiro no hero, então o topo dela
+     (árvores/céu) fica atrás do vidro sem cobrir rosto nem
+     texto; sobreposição menor, barra segue legível */
+  @media (max-width:860px){
+    .hero{margin-top:-64px}
   }
   /* Fio de luz atrás do texto: logo, menu (com "PIX −5%"),
      @thg_activewear e busca legíveis sobre fundo claro e
      escuro, sem precisar engrossar a tinta do vidro */
   header .side-link,header nav.main a,header .search-box input{
-    text-shadow:0 1px 12px rgba(255,248,248,.8),0 0 2px rgba(255,248,248,.65);
+    text-shadow:0 1px 14px rgba(255,248,248,.95),0 0 3px rgba(255,248,248,.9),0 1px 2px rgba(255,248,248,.8);
   }
+  header .brand img{filter:drop-shadow(0 1px 10px rgba(255,248,248,.9))}
   /* Busca em pílula de vidro translúcido dentro da barra;
      ao focar clareia um pouco para digitar bem */
   .search-box{
-    background:rgba(255,255,255,.30);
-    -webkit-backdrop-filter:blur(22px) saturate(1.9);
-    backdrop-filter:blur(22px) saturate(1.9);
-    border:1px solid rgba(255,255,255,.85);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 20px rgba(110,56,66,.22);
+    background:rgba(255,255,255,.18);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);
+    backdrop-filter:blur(18px) saturate(1.6);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 20px rgba(110,56,66,.28);
   }
-  .search-box:focus-within{background:rgba(255,255,255,.55)}
+  .search-box:focus-within{background:rgba(255,255,255,.45)}
+  /* Sacola no mesmo vidro quase sem tinta da barra */
+  .cart-btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.9)}
+  .cart-btn:hover{background:rgba(255,255,255,.45)}
   @media (max-width:760px){
     header{top:8px}
   }
