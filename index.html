@@ -3706,9 +3706,13 @@
      Vidro de verdade na barra (pedido do dono, 18/12 20h03:
      "Se tivesse o efeito de glass na barra, deixaria de
      boas" — ela pode acompanhar a rolagem, desde que o
-     vidro apareça). A tinta quase sólida (.94/.90) da versão
-     anterior escondia o efeito; agora é translúcida
-     (.52/.44) com blur forte e saturação: ao rolar sobre
+     vidro apareça). Transparência visível até no topo
+     (pedido do dono, 18/12 20h10: "xuxu?, vejo
+     transparenca" — tinta rosa sobre fundo rosa sumia).
+     Agora a tinta é clara/neutra e bem transparente
+     (branco .34/.26, busca .30) com blur 22px e
+     saturação 1.9: o rosa da página e as fotos aparecem
+     borrados através da barra já no topo e, ao rolar sobre
      foto colorida, texto ou a seção escura da Virgínia, o
      fundo aparece borrado através da barra, como nas
      prévias do teste de mesa. Legibilidade vem do fio de
@@ -3719,11 +3723,11 @@
   body{overflow-x:clip}
   header{
     position:sticky;top:10px;z-index:80;
-    background:linear-gradient(180deg,rgba(255,244,246,.52),rgba(248,226,229,.44));
-    -webkit-backdrop-filter:blur(20px) saturate(1.8);
-    backdrop-filter:blur(20px) saturate(1.8);
-    border:1px solid rgba(255,255,255,.7);
-    box-shadow:0 14px 36px rgba(110,56,66,.28),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.35);
+    background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.26));
+    -webkit-backdrop-filter:blur(22px) saturate(1.9);
+    backdrop-filter:blur(22px) saturate(1.9);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 14px 36px rgba(110,56,66,.30),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.4);
   }
   /* Fio de luz atrás do texto: logo, menu (com "PIX −5%"),
      @thg_activewear e busca legíveis sobre fundo claro e
@@ -3734,13 +3738,13 @@
   /* Busca em pílula de vidro translúcido dentro da barra;
      ao focar clareia um pouco para digitar bem */
   .search-box{
-    background:rgba(255,255,255,.38);
-    -webkit-backdrop-filter:blur(20px) saturate(1.8);
-    backdrop-filter:blur(20px) saturate(1.8);
-    border:1px solid rgba(255,255,255,.8);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 20px rgba(110,56,66,.20);
+    background:rgba(255,255,255,.30);
+    -webkit-backdrop-filter:blur(22px) saturate(1.9);
+    backdrop-filter:blur(22px) saturate(1.9);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 20px rgba(110,56,66,.22);
   }
-  .search-box:focus-within{background:rgba(255,255,255,.62)}
+  .search-box:focus-within{background:rgba(255,255,255,.55)}
   @media (max-width:760px){
     header{top:8px}
   }
