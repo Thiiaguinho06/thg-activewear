@@ -2794,6 +2794,59 @@
     .filtros-clear{align-self:flex-start}
   }
   @media (prefers-reduced-motion:reduce){.filtro-chip{transition:none}}
+
+  /* ============================================================
+     Selos dos cards pequenos e sem encavalar (correção visual)
+     Última peça, tecido e "Foto real" empilhados no canto
+     superior esquerdo, fonte de 10–11px e padding enxuto, para
+     a foto respirar. O "Foto real" entra na pilha logo abaixo
+     dos selos visíveis (a posição acompanha quantos estão
+     acesos); o botão de trocar a foto fica compacto, sozinho
+     no canto inferior direito. No celular vão no máximo dois
+     selos por card: com "Última peça" aceso, o de tecido sai
+     (prioridade: última peça > foto real > tecido).
+     ============================================================ */
+  .card-badges{top:10px;left:10px;gap:5px;max-width:calc(100% - 20px)}
+  .card-photo .stock-badge,
+  .card-photo .fabric-badge,
+  .card-photo .real-badge{
+    font-size:11px;line-height:1.25;letter-spacing:.05em;
+    padding:4px 7px;white-space:nowrap;max-width:100%;
+  }
+  .card-photo .stock-badge.last{gap:5px}
+  .card-photo .stock-badge .pulse{width:6px;height:6px}
+  .card-photo .real-badge{
+    top:10px;left:10px;right:auto;bottom:auto;z-index:3;
+  }
+  /* Um selo aceso acima: "Foto real" desce um degrau;
+     os dois acesos: desce dois (altura do selo + respiro) */
+  .card-photo:has(>.card-badges>:not([hidden])) .real-badge{top:39px}
+  .card-photo:has(>.card-badges>.stock-badge:not([hidden])):has(>.card-badges>.fabric-badge:not([hidden])) .real-badge{top:68px}
+  .card-photo .photo-toggle{
+    right:10px;bottom:10px;z-index:3;
+    font-size:12px;line-height:1.25;font-weight:600;
+    padding:7px 10px;min-height:36px;white-space:nowrap;
+    max-width:calc(100% - 20px);
+  }
+  @media (max-width:720px){
+    .card-badges{top:8px;left:8px;gap:4px;max-width:calc(100% - 16px)}
+    .card-photo .stock-badge,
+    .card-photo .fabric-badge,
+    .card-photo .real-badge{
+      font-size:10px;letter-spacing:.04em;padding:3px 6px;
+    }
+    .card-photo .real-badge{top:8px;left:8px}
+    .card-photo:has(>.card-badges>:not([hidden])) .real-badge{top:33px}
+    /* No máximo dois selos: última peça acesa esconde o tecido,
+       e o "Foto real" fica sempre no segundo degrau */
+    .card-photo:has(>.card-badges>.stock-badge:not([hidden])) .fabric-badge{display:none}
+    .card-photo:has(>.card-badges>.stock-badge:not([hidden])):has(>.card-badges>.fabric-badge:not([hidden])) .real-badge{top:33px}
+    .card-photo .photo-toggle{
+      right:8px;bottom:8px;
+      font-size:11px;padding:7px 9px;min-height:36px;
+      max-width:calc(100% - 16px);
+    }
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
