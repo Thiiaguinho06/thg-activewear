@@ -3537,7 +3537,8 @@
   /* ============================================================
      Hero em fade (pedido do dono, 18/12 noite): em vez de o
      slide "passar" deslizando pro lado, um dissolve no outro
-     no mesmo lugar — crossfade de .7s, sem deslocamento do
+     no mesmo lugar — crossfade suave de 1,3s (pedido do dono:
+     o de .7s estava rápido demais), sem deslocamento do
      trilho. Os slides ficam empilhados na mesma célula do
      grid: a altura do hero é a do slide mais alto e não muda
      na troca (sem layout shift, sem rolagem horizontal).
@@ -3545,18 +3546,19 @@
      do fade: deslocamento menor que o padding do painel
      (nada encosta na borda nem corta) e só transform — quem
      faz a opacidade é o fade do slide, sem somar os dois.
-     Setas, bolinhas, autoplay de 6s e pausa no hover/foco
+     Setas, bolinhas, autoplay de 7s (espaçado para não
+     atropelar o fade) e pausa no hover/foco
      seguem como estavam; o JS só parou de mover o trilho.
      ============================================================ */
   .hero-track{display:grid;transition:none}
   .hero-slide{
     grid-area:1/1;min-width:0;position:relative;
     opacity:0;visibility:hidden;pointer-events:none;
-    transition:opacity .7s ease,visibility 0s linear .7s;
+    transition:opacity 1.3s cubic-bezier(.45,0,.25,1),visibility 0s linear 1.3s;
   }
   .hero-slide.active{
     opacity:1;visibility:visible;pointer-events:auto;z-index:1;
-    transition:opacity .7s ease,visibility 0s;
+    transition:opacity 1.3s cubic-bezier(.45,0,.25,1),visibility 0s;
   }
   /* Encontro sutil pós-fade: escrita da esquerda, modelo da
      direita, começando quando o fade já assentou */
@@ -3570,14 +3572,14 @@
     to{transform:translateX(0)}
   }
   .hero-slide.active .hero-panel > *{
-    animation:hero-text-in .75s cubic-bezier(.22,.61,.21,1) .45s backwards;
+    animation:hero-text-in .75s cubic-bezier(.22,.61,.21,1) .85s backwards;
   }
-  .hero-slide.active .hero-panel > :nth-child(2){animation-delay:.53s}
-  .hero-slide.active .hero-panel > :nth-child(3){animation-delay:.61s}
-  .hero-slide.active .hero-panel > :nth-child(4){animation-delay:.69s}
-  .hero-slide.active .hero-panel > :nth-child(5){animation-delay:.77s}
+  .hero-slide.active .hero-panel > :nth-child(2){animation-delay:.93s}
+  .hero-slide.active .hero-panel > :nth-child(3){animation-delay:1.01s}
+  .hero-slide.active .hero-panel > :nth-child(4){animation-delay:1.09s}
+  .hero-slide.active .hero-panel > :nth-child(5){animation-delay:1.17s}
   .hero-slide.active .hero-photo img{
-    animation:hero-photo-in .8s cubic-bezier(.22,.61,.21,1) .45s backwards;
+    animation:hero-photo-in .8s cubic-bezier(.22,.61,.21,1) .9s backwards;
   }
   @media (max-width:860px){
     .hero{--hero-shift:20px}
@@ -3589,6 +3591,107 @@
     .hero-slide.active{transition:opacity .01s linear,visibility 0s}
     .hero-slide.active .hero-panel > *,
     .hero-slide.active .hero-photo img{animation:none}
+  }
+
+  /* Texto sem sobreposição no crossfade lento: o fundo e a
+     foto dissolvem nos 1,3s inteiros, mas a escrita antiga
+     sai nos primeiros .55s e a nova entra logo em seguida
+     (.30s + stagger) — nunca dois textos legíveis um sobre
+     o outro e nunca o painel vazio, sem piscar. O fundo do painel
+     não desvanece junto: quem cruza é só a tinta do texto. */
+  .hero-panel > *{transition:opacity .55s ease}
+  .hero-slide:not(.active) .hero-panel > *{opacity:0}
+  .hero-slide.active .hero-panel > *{
+    opacity:1;transition:opacity .85s ease .30s;
+  }
+  .hero-slide.active .hero-panel > :nth-child(2){transition-delay:.36s}
+  .hero-slide.active .hero-panel > :nth-child(3){transition-delay:.42s}
+  .hero-slide.active .hero-panel > :nth-child(4){transition-delay:.48s}
+  .hero-slide.active .hero-panel > :nth-child(5){transition-delay:.54s}
+  @media (prefers-reduced-motion:reduce){
+    .hero-panel > *{transition:none}
+  }
+
+  /* ============================================================
+     Seções inteiras arredondadas (pedido do dono, 18/12 19h47:
+     "os queridinhos está reto, compre por categoria está reto,
+     catálogo completo está reto, macaquinhos/conjunto legging/
+     conjunto short está reto").
+     Não é só o card interno: cada SEÇÃO principal vira um
+     cartão flutuante arredondado, no mesmo padrão do hero e
+     do cabeçalho de vidro — largura máx. 1440px, margem
+     lateral de 14px, raio de 28px e respiro vertical único
+     de 18px entre um cartão e outro. Atrás, o rosa blush da
+     página aparece nas bordas; o fundo de cada seção segue o
+     tom que já tinha (rosa claro, rosa um tom mais fundo,
+     blush nas categorias, preto no destaque/banner/rodapé).
+     O contorno preto fino de 1px + sombra suave é o que
+     desenha o cartão nas seções cujo rosa é igual ao fundo
+     da página — mesmo traço dos cards internos, que mantêm
+     o sistema de raios 24/22/16/pílula, fundo sólido e cor
+     real da foto. Nenhum bloco grande encosta reto nas
+     laterais da tela: faixa de avisos e aviso de pagamento
+     também flutuam. No celular a margem cai para 8px e o
+     raio para 24px (igual ao hero), sem rolagem horizontal.
+     ============================================================ */
+  :root{
+    --radius-section:28px;
+    --section-gap:18px;
+    --section-width:min(1440px,calc(100% - 28px));
+  }
+  .beneficios,.queridinhos,.destaque,.categorias,.filtros,
+  .vitrine,.promo-banner,.elas,.galeria,.embalagem,.como,
+  .tamanhos,.faq,.historia,.avaliacoes,footer{
+    width:var(--section-width);
+    margin:var(--section-gap) auto;
+    border:1px solid var(--ink);
+    border-radius:var(--radius-section);
+    overflow:hidden;
+    box-shadow:0 14px 36px rgba(110,56,66,.14);
+  }
+  /* Hero já é cartão flutuante: só entra no mesmo respiro */
+  .hero{margin-bottom:var(--section-gap)}
+  /* Benefícios e filtros eram faixas contínuas com a seção
+     seguinte (padding de baixo quase zero); como cartões
+     próprios, ganham fechamento embaixo */
+  .beneficios{padding:34px 0 34px}
+  .filtros{padding:72px 0 56px}
+  /* Faixa de avisos preta vira pílula flutuante alinhada ao
+     cabeçalho; o aviso de retorno do pagamento, cartão igual
+     às seções */
+  .topbar{
+    width:var(--section-width);
+    margin:10px auto 0;
+    border-radius:var(--radius-pill);
+    overflow:hidden;
+  }
+  .pay-return{
+    width:var(--section-width);
+    margin:var(--section-gap) auto 0;
+    border:1px solid rgba(143,78,89,.35);
+    border-radius:var(--radius-section);
+    overflow:hidden;
+  }
+  @media (max-width:860px){
+    :root{
+      --radius-section:24px;
+      --section-gap:14px;
+      --section-width:calc(100% - 16px);
+    }
+    .beneficios{padding:26px 0 26px}
+    .filtros{padding:52px 0 42px}
+    /* Aviso em uma linha só dentro da pílula */
+    .topbar .wrap{width:calc(100% - 20px)}
+    .topbar-msg{font-size:.64rem;letter-spacing:.13em;white-space:nowrap}
+    /* Conteúdo com respiro de verdade dentro do cartão:
+       20px da borda arredondada, sem encostar no canto */
+    .beneficios .wrap,.queridinhos .wrap,.destaque .wrap,
+    .categorias .wrap,.filtros .wrap,.vitrine .wrap,
+    .elas .wrap,.galeria .wrap,.embalagem .wrap,.como .wrap,
+    .tamanhos .wrap,.faq .wrap,.historia .wrap,
+    .avaliacoes .wrap,footer .wrap{
+      width:calc(100% - 40px);
+    }
   }
 </style>
 <script>
@@ -4710,7 +4813,7 @@
     function restart() {
       if (REDUCED) return;
       clearInterval(timer);
-      timer = setInterval(function () { go(i + 1); }, 6000);
+      timer = setInterval(function () { go(i + 1); }, 7000);
     }
     document.getElementById("hero-prev").addEventListener("click", function () { go(i - 1); restart(); });
     document.getElementById("hero-next").addEventListener("click", function () { go(i + 1); restart(); });
