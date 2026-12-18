@@ -2534,6 +2534,51 @@
   /* Sacola continua branca para leitura do checkout,
      fechada pelo mesmo contorno preto */
   .cart-drawer{border-left:1px solid var(--ink)}
+
+  /* ============================================================
+     Cards compactos: preço logo abaixo da cor
+     Antes o preço ficava grudado no rodapé do card
+     (margin-top:auto) e o trilho esticava todos os cards até
+     a altura do mais alto — quem tinha aviso de cor
+     ilustrativa ou descrição mais longa empurrava os vizinhos
+     e abria um vão rosa gigante entre as bolinhas de cor e o
+     botão da sacola, principalmente no celular.
+     Agora cada card tem a altura natural do conteúdo (sem
+     esticar no trilho nem na grade dos queridinhos), o preço
+     vem logo abaixo do nome da cor com respiro pequeno e o
+     botão acompanha. O alinhamento entre vizinhos fica pelo
+     topo (fotos na mesma linha) e, no celular, pela reserva
+     de duas linhas para nome e descrição, que é o que a
+     maioria das peças já ocupa nessa largura.
+     ============================================================ */
+  .rail{align-items:flex-start}
+  .queridinhos-grid{align-items:start}
+  .price{margin-top:9px;padding-top:0}
+  .color-picker{margin-top:8px}
+  .card-color{margin-top:5px}
+  .photo-note{margin-top:7px;padding:7px 9px}
+  .card-actions{margin-top:11px}
+  .card-actions-row{margin-top:4px}
+  @media (max-width:720px){
+    /* "no Pix · 5% OFF" sempre na linha de baixo do valor:
+       altura do preço igual em todos os cards */
+    .price-pix small{display:block;width:100%}
+    /* Botão da sacola com a mesma altura tendo o texto em
+       uma linha (Esgotado) ou duas (Adicionar à sacola) */
+    .add-cart{min-height:56px;line-height:1.2}
+    /* Pedir direto / Compartilhar / Indisponível sem cortar
+       nem encavalar na largura de meio celular */
+    .card-cta.direct,.share-btn{
+      font-size:.63rem;letter-spacing:0;padding-inline:2px;min-width:0;
+    }
+    /* Setas do trilho centradas na foto (que é proporcional
+       à largura do card), sem cair sobre o nome da peça */
+    .rail-arrow{top:calc((100vw - 46px)*.325)}
+  }
+  @media (max-width:600px){
+    .card-name{min-height:2.48em}
+    .card-detail{min-height:3em}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
