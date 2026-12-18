@@ -2579,6 +2579,49 @@
     .card-name{min-height:2.48em}
     .card-detail{min-height:3em}
   }
+
+  /* ============================================================
+     Cards alinhados entre vizinhos
+     Cada linha do card reserva a altura da sua versão mais
+     alta, então foto, nome, descrição, bolinhas, cor, preço e
+     botão caem na mesma altura nos cards lado a lado — sem
+     voltar o vão gigante: o preço continua logo abaixo da cor
+     e nada fica grudado no rodapé. Peça de cor única ganha a
+     bolinha dela (buildCard) e o aviso de cor ilustrativa foi
+     para depois das ações, onde não empurra preço nem botão.
+     ============================================================ */
+  .card-name{min-height:1.24em}
+  /* Descrição: duas linhas reservadas (a mais longa no desktop) */
+  .card-detail{min-height:3em}
+  /* Linha das bolinhas com altura fixa, cor única ou várias */
+  .color-picker{height:34px;display:flex;align-items:center}
+  /* Nome da cor + disponibilidade: uma linha reservada */
+  .card-color{min-height:1.4em}
+  .photo-note{margin-top:10px}
+  /* Larguras em que o card estreita e o nome quebra em duas
+     linhas (trilho de 3/4 colunas e queridinhos de 4) */
+  @media (min-width:721px) and (max-width:1290px){
+    .rail .card-name{min-height:2.48em}
+  }
+  @media (min-width:1081px) and (max-width:1290px){
+    .queridinhos-grid .card-name{min-height:2.48em}
+  }
+  /* Cor longa ("Verde-água com branco · última peça") quebra
+     em duas linhas no trilho estreito */
+  @media (min-width:721px) and (max-width:1000px){
+    .rail .card-color{min-height:2.8em}
+  }
+  @media (max-width:720px){
+    .color-picker{height:32px}
+  }
+  @media (max-width:600px){
+    /* No celular o card tem meia tela: nome em duas linhas,
+       a descrição mais longa (Ana Clara, Virgínia) em três e
+       a cor longa em duas — reserva igual para todos */
+    .card-name{min-height:2.48em}
+    .card-detail{min-height:4.5em}
+    .card-color{min-height:2.8em}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
@@ -3594,7 +3637,6 @@
     var variants = model.variants;
     var userPicked = false;
     var fixedVariant = typeof opts.variant === "number";
-    var grouped = variants.length > 1;
     /* Padrão: primeira cor disponível (se todas esgotadas, a primeira).
        opts.variant fixa a cor inicial (vitrine "Os queridinhos"). */
     var selected = 0;
@@ -3606,24 +3648,24 @@
     }
     var photoIdx = 0;
 
-    var swatchesHtml = "";
-    if (grouped) {
-      /* Só bolinhas numa linha: o nome da cor selecionada aparece
-         em texto pequeno logo abaixo (card-color); última peça é
-         um pontinho discreto no canto da bolinha, sem selo. */
-      swatchesHtml =
-        '<div class="color-picker">' +
-          '<div class="swatches" role="group" aria-label="Escolha a cor">' +
-          variants.map(function (v, idx) {
-            return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
-              ' data-idx="' + idx + '" aria-pressed="false"' +
-              ' aria-label="Cor ' + v.c + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
-              ' title="' + v.c + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
-              '<span class="swatch-dot" style="--sw:' + v.s + '" aria-hidden="true"></span>' +
-              '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
-          }).join("") +
-          "</div></div>";
-    }
+    /* Só bolinhas numa linha: o nome da cor selecionada aparece
+       em texto pequeno logo abaixo (card-color); última peça é
+       um pontinho discreto no canto da bolinha, sem selo.
+       Peça de cor única mostra a bolinha dela também: assim a
+       linha das cores tem a mesma altura em todos os cards e
+       preço/botão alinham entre vizinhos. */
+    var swatchesHtml =
+      '<div class="color-picker">' +
+        '<div class="swatches" role="group" aria-label="Escolha a cor">' +
+        variants.map(function (v, idx) {
+          return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
+            ' data-idx="' + idx + '" aria-pressed="false"' +
+            ' aria-label="Cor ' + v.c + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
+            ' title="' + v.c + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
+            '<span class="swatch-dot" style="--sw:' + v.s + '" aria-hidden="true"></span>' +
+            '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
+        }).join("") +
+        "</div></div>";
 
     var card = document.createElement("article");
     card.className = "card";
@@ -3643,9 +3685,12 @@
         '<p class="card-detail">' + detail + "</p>" +
         swatchesHtml +
         '<p class="card-color" aria-live="polite"></p>' +
-        '<p class="photo-note" hidden></p>' +
         '<div class="price"></div>' +
         '<div class="card-actions"></div>' +
+        /* Aviso de cor ilustrativa por último: aparece só em
+           algumas cores e, aqui embaixo, não empurra preço nem
+           botão — os vizinhos continuam alinhados. */
+        '<p class="photo-note" hidden></p>' +
       "</div>";
 
     var photoWrap = card.querySelector(".card-photo");
