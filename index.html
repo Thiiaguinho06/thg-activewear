@@ -3167,6 +3167,115 @@
     .search-box,.cart-btn,.qty,.pay-choice label,
     .cart-fields input,.cart-actions .btn-wa{background:#fff}
   }
+
+  /* ---------- Hero: escrita e modelo se encontram no meio ----------
+     Ao carregar e a cada troca de slide (a classe .active que o
+     carrossel já alterna em go()), o texto entra deslizando da
+     esquerda e a foto da modelo entra da direita, encontrando-se
+     no centro. Só transform/opacity (sem layout shift), uma vez
+     por slide, sem loop; o hero já tem overflow:hidden, então
+     nada gera rolagem horizontal. fill-mode backwards segura o
+     estado inicial só durante o atraso do stagger — ao terminar,
+     os elementos voltam ao estado natural e o clique/hover dos
+     botões segue intacto. Setas e bolinhas ficam fora dos slides
+     e não são afetadas. */
+  .hero{--hero-shift:60px}
+  .hero-photo{overflow:hidden}
+  /* Enquanto a foto desliza, a faixa que ela ainda não cobre fica
+     na cor do painel vizinho, sem emenda clara no meio */
+  .hero-slide:has(.hero-panel.blush) .hero-photo{background:var(--blush)}
+  .hero-slide:has(.hero-panel.rose) .hero-photo{background:var(--bg-pink-alt,var(--rose-soft))}
+  .hero-slide:has(.hero-panel.dark) .hero-photo{background:var(--ink)}
+  @keyframes hero-text-in{
+    from{opacity:0;transform:translateX(calc(var(--hero-shift) * -1))}
+    to{opacity:1;transform:translateX(0)}
+  }
+  @keyframes hero-photo-in{
+    from{opacity:0;transform:translateX(var(--hero-shift))}
+    to{opacity:1;transform:translateX(0)}
+  }
+  .hero-slide.active .hero-panel > *{
+    animation:hero-text-in .9s cubic-bezier(.22,.61,.21,1) backwards;
+  }
+  /* Stagger leve: chamada, título, subtítulo, botão(ões), selos */
+  .hero-slide.active .hero-panel > :nth-child(2){animation-delay:.09s}
+  .hero-slide.active .hero-panel > :nth-child(3){animation-delay:.18s}
+  .hero-slide.active .hero-panel > :nth-child(4){animation-delay:.27s}
+  .hero-slide.active .hero-panel > :nth-child(5){animation-delay:.36s}
+  .hero-slide.active .hero-photo img{
+    animation:hero-photo-in .95s cubic-bezier(.22,.61,.21,1) .05s backwards;
+  }
+  /* Celular: foto em cima, texto embaixo — mesmo espírito
+     (texto da esquerda, modelo da direita), distância menor */
+  @media (max-width:860px){
+    .hero{--hero-shift:36px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero-slide.active .hero-panel > *,
+    .hero-slide.active .hero-photo img{animation:none}
+  }
+
+  /* ---------- Cabeçalho flutuante: respiro e busca em pílula ----------
+     A barra de vidro ganha padding interno de verdade (o conteúdo
+     não encosta nas bordas arredondadas) e a busca vira pílula
+     totalmente arredondada, com margem em volta. O menu pode
+     quebrar de linha em vez de transbordar por baixo da busca —
+     nenhum item fica cortado, o "PIX −5%" aparece por inteiro. */
+  header .wrap{width:calc(100% - 56px);max-width:1360px}
+  .header-top{padding:10px 0 2px}
+  nav.main{gap:2px 20px;padding:2px 0 0}
+  nav.main a{padding:9px 2px;white-space:nowrap}
+  .search-row{padding:6px 0 14px}
+  .search-box{
+    border-radius:999px;
+    padding:4px 6px 4px 18px;
+  }
+  .search-box input{min-height:40px}
+  .search-clear{width:34px;height:34px}
+  /* Desktop: menu à esquerda, pílula de busca à direita, com
+     respiro entre os dois e alinhados pelo centro */
+  @media (min-width:1024px){
+    header .wrap{column-gap:32px}
+    nav.main{
+      flex-wrap:wrap;justify-content:flex-start;align-content:center;
+      gap:0 18px;padding:4px 0 10px;
+    }
+    nav.main a{font-size:.88rem;letter-spacing:.03em}
+    .search-row{
+      width:300px;padding:8px 0 14px;border-top:0;
+      align-self:center;
+    }
+    section{scroll-margin-top:140px}
+    .card{scroll-margin-top:148px}
+  }
+  @media (min-width:1024px) and (max-width:1279px){
+    nav.main{gap:0 14px}
+    nav.main a{font-size:.84rem;letter-spacing:.02em}
+    .search-row{width:262px}
+  }
+  /* Tablet: menu centralizado e pílula centralizada abaixo,
+     cada um na sua linha, sem sobreposição */
+  @media (min-width:761px) and (max-width:1023px){
+    nav.main{justify-content:center;gap:0 18px}
+    .search-row{padding:8px 0 14px}
+    .search-box{max-width:560px}
+    section{scroll-margin-top:178px}
+    .card{scroll-margin-top:186px}
+  }
+  /* Celular: respiro lateral menor, logo central, menu em duas
+     linhas centralizado e pílula de busca inteira abaixo */
+  @media (max-width:760px){
+    header .wrap{width:calc(100% - 36px)}
+    .header-top{padding:8px 0 0}
+    nav.main{
+      justify-content:center;flex-wrap:wrap;
+      gap:0 14px;margin-inline:0;padding:4px 0 0;
+    }
+    nav.main a{font-size:.78rem;letter-spacing:.02em;padding:7px 1px}
+    .search-row{padding:8px 0 14px}
+    .search-box{max-width:none;padding-left:16px}
+    .search-box input{min-height:42px}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
@@ -5495,11 +5604,7 @@
         savePaySummary(summary);
         /* Respondeu init_point, redireciona — sem exceção. */
         redirectingToPay = true;
-        try {
-          window.location.href = data.init_point;
-        } catch (e) {
-          window.location.assign(data.init_point);
-        }
+        window.location.assign(data.init_point);
       });
     }, function (err) {
       if (timer) clearTimeout(timer);
