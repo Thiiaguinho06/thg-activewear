@@ -11,5 +11,6 @@
 // funciona com os dados embutidos, sem chamar o banco.
 window.THG_CONFIG = {
   SUPABASE_URL: "https://ctzvzzbfvkszdgtiatiz.supabase.co",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAG2kPB3-DEdI9GEx",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0enZ6emJmdmtzemRndGlhdGl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzA4NTMsImV4cCI6MjExMzEwNjg1M30.6xX9Ra0Hki2Tmn_mhTChl2mDIyoB2T4WphFlUL-6ohw"
 };

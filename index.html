@@ -962,7 +962,7 @@
   .elas{padding:58px 0 62px;background:var(--rose-soft);color:var(--ink)}
   .elas .section-sub{color:var(--body-soft)}
   .elas-hint{display:none}
-  .elas-track{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;max-width:980px;margin-inline:auto}
+  .elas-track{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px;max-width:980px;margin-inline:auto}
   .elas-item{
     position:relative;margin:0;border-radius:18px;overflow:hidden;
     aspect-ratio:3/4.3;background:#fff;box-shadow:0 10px 24px rgba(143,78,89,.20);
@@ -2318,7 +2318,15 @@
   }
   .av-card{
     border:1px solid var(--line);border-radius:var(--radius);
-    padding:22px;background:#fff;
+    padding:22px;background:#fff;overflow:hidden;
+  }
+  /* Foto da cliente na avaliação: ocupa a largura
+     inteira do card, sem esticar, com o contorno preto fino */
+  .av-photo{
+    display:block;width:calc(100% + 44px);max-width:none;
+    margin:-22px -22px 16px;aspect-ratio:4/5;object-fit:cover;
+    object-position:50% 20%;background:var(--bg-pink-soft);
+    border-bottom:1px solid var(--ink);
   }
   .av-stars{
     margin:0 0 12px;font-size:1.15rem;letter-spacing:.18em;
@@ -2379,6 +2387,90 @@
   .av-msg.ok{background:#e7f4ec;color:#14532d}
   .av-msg.erro{background:#fdecec;color:#8f1d2c}
   .av-msg[hidden]{display:none}
+  /* Foto opcional da avaliação: campo, prévia e ações */
+  .av-field input[type="file"]{cursor:pointer}
+  .av-field input[type="file"]::file-selector-button{
+    font:inherit;font-weight:700;cursor:pointer;
+    margin-right:12px;padding:8px 14px;border-radius:999px;
+    border:1px solid var(--ink);background:#fff;color:var(--ink);
+  }
+  .av-photo-help{
+    margin:8px 0 0;font-size:.85rem;line-height:1.55;color:var(--muted);
+  }
+  .av-photo-preview{margin-top:12px}
+  .av-photo-preview[hidden]{display:none}
+  .av-photo-preview img{
+    display:block;width:100%;aspect-ratio:4/5;object-fit:cover;
+    object-position:50% 20%;border:1px solid var(--ink);
+    border-radius:12px;background:var(--bg-pink-soft);
+  }
+  .av-photo-actions{display:flex;gap:10px;margin-top:10px}
+  .av-photo-actions button,.av-photo-fallback button{
+    font:inherit;font-weight:700;cursor:pointer;min-height:44px;
+    padding:10px 16px;border-radius:999px;
+    border:1px solid var(--ink);background:#fff;color:var(--ink);
+  }
+  .av-photo-actions button{flex:1}
+  .av-photo-actions button:hover,.av-photo-fallback button:hover{
+    background:var(--bg-pink-soft);
+  }
+  .av-photo-actions button:focus-visible,
+  .av-photo-fallback button:focus-visible{
+    outline:2px solid var(--blush);outline-offset:2px;
+    border-color:var(--rose-deep);
+  }
+  .av-photo-actions button[disabled],
+  .av-photo-fallback button[disabled]{opacity:.6;cursor:wait}
+  /* Saída gentil quando o upload da foto falha */
+  .av-photo-fallback{margin:0 0 18px}
+  .av-photo-fallback[hidden]{display:none}
+  .av-photo-fallback button{width:100%}
+  /* Modo edição (link da cliente) e copiar link pra depois */
+  .av-edit-note{
+    margin:0 0 22px;padding:13px 16px;border-radius:10px;
+    background:var(--bg-pink-soft);border:1px solid rgba(17,17,17,.35);
+    line-height:1.55;font-size:.95rem;color:var(--body-soft);
+  }
+  .av-edit-note[hidden]{display:none}
+  .av-copy-link{margin-top:12px}
+  .av-copy-link[hidden]{display:none}
+  .av-copy-link button{
+    font:inherit;font-weight:700;cursor:pointer;width:100%;min-height:44px;
+    padding:10px 16px;border-radius:999px;
+    border:1px solid var(--ink);background:#fff;color:var(--ink);
+  }
+  .av-copy-link button:hover{background:var(--bg-pink-soft)}
+  .av-copy-link button:focus-visible{
+    outline:2px solid var(--blush);outline-offset:2px;
+    border-color:var(--rose-deep);
+  }
+  .av-copy-link input{
+    font:inherit;font-size:.85rem;width:100%;margin-top:10px;
+    padding:11px 12px;background:#fff;color:var(--ink);
+    border:1.5px solid rgba(17,17,17,.4);border-radius:10px;
+  }
+  .av-copy-link input[hidden]{display:none}
+  .av-new-review{
+    display:block;margin:14px auto 0;padding:8px 10px;min-height:44px;
+    font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;
+    border:0;background:transparent;color:var(--rose-dark);
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .av-new-review[hidden]{display:none}
+  .av-new-review:focus-visible{
+    outline:2px solid var(--blush);outline-offset:2px;border-radius:6px;
+  }
+  /* Turnstile: sem site key o container fica vazio e nem
+     aparece; com o widget, entra no ritmo do formulário */
+  .av-turnstile{margin:0 0 18px}
+  .av-turnstile:empty{display:none}
+  .av-turnstile iframe{max-width:100%}
+  /* Anti-spam: campo fora da tela que humano nunca preenche */
+  .av-form{position:relative}
+  .av-honeypot{
+    position:absolute;left:-9999px;top:auto;
+    width:1px;height:1px;overflow:hidden;opacity:0;
+  }
   .av-submit{width:100%}
   .av-submit[disabled]{opacity:.6;cursor:wait}
   .av-form-note{
@@ -3210,6 +3302,10 @@
           <img data-photo="elas-preto-trio-v2.jpg" alt="Três clientes com looks pretos no parque" loading="lazy" />
           <figcaption>Looks pretos que vão do treino ao dia a dia</figcaption>
         </figure>
+        <figure class="elas-item">
+          <img data-photo="elas-preto-academia-v2.jpg" alt="Cliente de macaquinho preto regata com blusa vermelha amarrada na cintura, selfie no espelho do vestiário da academia" loading="lazy" />
+          <figcaption>Pretinho básico que combina com tudo</figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -3422,7 +3518,7 @@
       </div>
     </div>
   </section>
-  <!-- Avaliações de clientes: as aprovadas vêm do Supabase;
+  <!-- Avaliações de clientes: a lista vem do Supabase;
        sem banco (ou sem avaliação ainda), fica o convite -->
   <section class="avaliacoes" id="avaliacoes" aria-labelledby="avaliacoes-title">
     <div class="wrap">
@@ -3436,8 +3532,12 @@
           </div>
         </div>
         <form class="av-form" id="avaliacao-form" novalidate>
-          <h3>Conta pra gente</h3>
-          <p class="av-form-sub">Leva menos de um minuto — e a gente lê todas.</p>
+          <h3 id="av-form-title">Conta pra gente</h3>
+          <p class="av-form-sub" id="av-form-sub">Leva menos de um minuto — e a gente lê todas.</p>
+          <p class="av-edit-note" id="av-edit-note" hidden>Você está editando a sua avaliação. Ao salvar, a alteração aparece no site na hora.</p>
+          <div class="av-honeypot" aria-hidden="true">
+            <label>Site<input type="text" id="av-website" name="website" autocomplete="off" tabindex="-1" /></label>
+          </div>
           <label class="av-field">
             <span>Seu nome</span>
             <input type="text" id="av-nome" autocomplete="name" maxlength="60" placeholder="Como te chamamos?" />
@@ -3462,9 +3562,30 @@
             <span>Seu comentário</span>
             <textarea id="av-comentario" rows="4" maxlength="500" placeholder="O que você achou da peça? Vestiu bem, o tecido é bom…"></textarea>
           </label>
+          <div class="av-field">
+            <span id="av-foto-label">Foto vestindo a peça (opcional)</span>
+            <input type="file" id="av-foto" accept="image/*" aria-labelledby="av-foto-label" aria-describedby="av-foto-help" />
+            <p class="av-photo-help" id="av-foto-help">Se quiser, manda uma foto sua vestindo a peça — ela aparece junto com a avaliação, na hora.</p>
+            <div class="av-photo-preview" id="av-foto-preview" hidden>
+              <img id="av-foto-preview-img" alt="Prévia da foto escolhida para a avaliação" />
+              <div class="av-photo-actions">
+                <button type="button" id="av-foto-trocar">Trocar foto</button>
+                <button type="button" id="av-foto-remover">Remover foto</button>
+              </div>
+            </div>
+          </div>
+          <div class="av-turnstile" id="av-turnstile"></div>
           <p class="av-msg" id="av-msg" role="status" aria-live="polite" hidden></p>
+          <div class="av-photo-fallback" id="av-foto-fallback" hidden>
+            <button type="button" id="av-enviar-sem-foto">Enviar sem foto</button>
+          </div>
           <button type="submit" class="btn btn-ink av-submit" id="av-enviar">Enviar avaliação</button>
-          <p class="av-form-note">A avaliação aparece no site depois de uma aprovação rapidinha da nossa equipe.</p>
+          <div class="av-copy-link" id="av-copy-link" hidden>
+            <button type="button" id="av-copy-link-btn">Copiar link pra editar depois</button>
+            <input type="text" id="av-copy-link-url" readonly hidden aria-label="Link pra editar sua avaliação depois" />
+          </div>
+          <button type="button" class="av-new-review" id="av-nova-avaliacao" hidden>Escrever nova avaliação</button>
+          <p class="av-form-note" id="av-form-note">Sua avaliação aparece no site na hora.</p>
         </form>
       </div>
     </div>
@@ -3645,6 +3766,153 @@
   const SUPABASE_ANON_KEY = (typeof THG_CONFIG.SUPABASE_ANON_KEY === "string" && THG_CONFIG.SUPABASE_ANON_KEY.trim())
     ? THG_CONFIG.SUPABASE_ANON_KEY.trim()
     : "COLAR_AQUI_A_CHAVE_PUBLICA";
+
+  /* ============================================================
+     CLOUDFLARE TURNSTILE — verificação anti-robô das avaliações
+     A site key (pública) vem do config.js, em
+     window.THG_CONFIG.TURNSTILE_SITE_KEY. Enquanto ela estiver
+     vazia, ausente ou for texto de exemplo, NADA é carregado:
+     nem script, nem widget — o formulário de avaliação segue
+     com as proteções que já tinha (honeypot + form_ts +
+     servidor), sem quebrar antes de as chaves existirem. Com a
+     chave preenchida, o script oficial entra async/defer, o
+     widget managed roda discreto (interaction-only) e o token
+     vai no corpo do POST/PATCH pra /api/avaliacoes. Quem
+     confere o token é o servidor, com a secret key — ela nunca
+     mora nesta página.
+     ============================================================ */
+  var TURNSTILE_SITE_KEY = (function () {
+    var raw = (typeof THG_CONFIG.TURNSTILE_SITE_KEY === "string")
+      ? THG_CONFIG.TURNSTILE_SITE_KEY.trim() : "";
+    if (!raw) return "";
+    if (/colar|placeholder|sua[_-]|xxx|exemplo|example|trocar|inserir|your[_-]/i.test(raw)) return "";
+    return raw;
+  })();
+
+  var THG_TURNSTILE = (function () {
+    var container = null;
+    var widgetId = null;
+    var token = "";
+    var scriptState = "idle"; /* idle | loading | ready | failed */
+    var waiters = [];
+
+    function enabled() { return !!TURNSTILE_SITE_KEY; }
+    function hasToken() { return !!token; }
+
+    function settleWaiters(err, value) {
+      var pending = waiters;
+      waiters = [];
+      pending.forEach(function (w) {
+        clearTimeout(w.timer);
+        if (err) w.reject(err); else w.resolve(value);
+      });
+    }
+    function waitError() {
+      var err = new Error("turnstile");
+      err.turnstileWait = true;
+      return err;
+    }
+    function onToken(value) {
+      token = value || "";
+      if (token) settleWaiters(null, token);
+    }
+    function onChallengeGone() { token = ""; }
+
+    function render() {
+      if (!enabled() || !container || widgetId !== null) return;
+      if (!window.turnstile || typeof window.turnstile.render !== "function") return;
+      var options = {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: "light",
+        language: "pt-BR",
+        appearance: "interaction-only",
+        callback: onToken,
+        "expired-callback": onChallengeGone,
+        "timeout-callback": onChallengeGone,
+        "error-callback": function () {
+          token = "";
+          settleWaiters(waitError());
+        }
+      };
+      try {
+        widgetId = window.turnstile.render(container, options);
+      } catch (e) {
+        /* Sem suporte a interaction-only: renderiza do jeito
+           padrão, sem quebrar o formulário */
+        try {
+          delete options.appearance;
+          widgetId = window.turnstile.render(container, options);
+        } catch (e2) {
+          widgetId = null;
+          settleWaiters(waitError());
+        }
+      }
+    }
+
+    function load() {
+      if (!enabled() || scriptState === "loading" || scriptState === "ready") return;
+      scriptState = "loading";
+      var script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = function () {
+        scriptState = "ready";
+        render();
+      };
+      script.onerror = function () {
+        scriptState = "failed";
+        if (script.parentNode) script.parentNode.removeChild(script);
+        settleWaiters(waitError());
+      };
+      document.head.appendChild(script);
+    }
+
+    function init(el) {
+      container = el || null;
+      if (!enabled()) return;
+      load();
+      render(); /* caso o script já esteja na página */
+    }
+
+    /* Token pra enviar: sem site key resolve vazio na hora e o
+       envio segue como sempre; com site key, só resolve com
+       token de verdade — espera o desafio terminar (executando
+       de novo se ele já tiver expirado) e, se demorar demais,
+       rejeita pra interface pedir um instante, sem enviar nada */
+    function getToken() {
+      if (!enabled()) return Promise.resolve("");
+      if (token) return Promise.resolve(token);
+      load(); /* tenta de novo se a primeira carga falhou */
+      render();
+      if (widgetId !== null && window.turnstile &&
+          typeof window.turnstile.execute === "function") {
+        try { window.turnstile.execute(widgetId); } catch (e) { /* segue esperando o callback */ }
+      }
+      if (token) return Promise.resolve(token);
+      return new Promise(function (resolve, reject) {
+        var waiter = { resolve: resolve, reject: reject, timer: null };
+        waiter.timer = setTimeout(function () {
+          waiters = waiters.filter(function (w) { return w !== waiter; });
+          reject(waitError());
+        }, 60000); /* tempo de sobra se o desafio pedir interação */
+        waiters.push(waiter);
+      });
+    }
+
+    /* Token é de uso único: depois de enviar, e também depois
+       de qualquer erro, limpa e pede um desafio novo */
+    function reset() {
+      token = "";
+      if (!enabled()) return;
+      if (widgetId !== null && window.turnstile &&
+          typeof window.turnstile.reset === "function") {
+        try { window.turnstile.reset(widgetId); } catch (e) { /* próximo envio espera um token novo */ }
+      }
+    }
+
+    return { enabled: enabled, hasToken: hasToken, init: init, getToken: getToken, reset: reset };
+  })();
 
   var WA_NUMBER = "5561998663323";
   var WA_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>';
@@ -5723,26 +5991,65 @@
   }
 
   /* ---------- Avaliações de clientes ----------
-     Aprovadas vêm do Supabase; sem banco ou sem avaliação ainda,
-     fica o convite (nunca depoimento inventado). O envio grava
-     com aprovado=false: só aparece depois da aprovação da loja. */
+     A lista vem do Supabase; sem banco ou sem avaliação ainda,
+     fica o convite (nunca depoimento inventado). Criar e editar
+     passa pelo servidor (/api/avaliacoes) e a avaliação entra
+     no site na hora, sem aprovação prévia. Ao criar, o servidor
+     devolve um edit_token que só
+     a cliente tem (link de edição + localStorage dela) — é com
+     ele que ela edita depois, sem cadastro. A foto é opcional:
+     comprimida no navegador e guardada no bucket "avaliacoes"
+     do Storage; a avaliação guarda só a foto_url pública. */
   (function () {
     var listEl = document.getElementById("avaliacoes-lista");
     var form = document.getElementById("avaliacao-form");
     if (!listEl || !form) return;
+    var formTitle = document.getElementById("av-form-title");
+    var formSub = document.getElementById("av-form-sub");
+    var editNote = document.getElementById("av-edit-note");
+    var formNote = document.getElementById("av-form-note");
+    var honeypotInput = document.getElementById("av-website");
     var nameInput = document.getElementById("av-nome");
     var productSelect = document.getElementById("av-produto");
     var commentInput = document.getElementById("av-comentario");
+    var photoInput = document.getElementById("av-foto");
+    var photoPreview = document.getElementById("av-foto-preview");
+    var photoPreviewImg = document.getElementById("av-foto-preview-img");
+    var photoSwapBtn = document.getElementById("av-foto-trocar");
+    var photoRemoveBtn = document.getElementById("av-foto-remover");
+    var photoFallback = document.getElementById("av-foto-fallback");
+    var sendWithoutPhotoBtn = document.getElementById("av-enviar-sem-foto");
+    var copyLinkWrap = document.getElementById("av-copy-link");
+    var copyLinkBtn = document.getElementById("av-copy-link-btn");
+    var copyLinkUrl = document.getElementById("av-copy-link-url");
+    var newReviewBtn = document.getElementById("av-nova-avaliacao");
     var msgEl = document.getElementById("av-msg");
     var submitBtn = document.getElementById("av-enviar");
     var starBtns = Array.prototype.slice.call(form.querySelectorAll(".av-star"));
     var nota = 0;
+    var selectedPhoto = null; /* File novo escolhido (ou null) */
+    var photoPreviewUrl = null; /* object URL da prévia do File novo */
+    var currentPhotoUrl = null; /* foto já salva (modo edição) */
+    var photoRemoved = false; /* cliente removeu a foto salva */
+    var editState = null; /* {id, token, produto_id} em modo edição */
+    var productTouched = false; /* cliente mexeu no select da peça */
+    var productRetryTimer = null;
+    var editLink = null; /* link de edição pra copiar */
+    var sending = false;
+    var formShownAt = Date.now(); /* anti-spam: quando o formulário foi preparado */
+    var MAX_PHOTO_BYTES = 10 * 1024 * 1024; /* ~10 MB antes de comprimir */
+    var EDIT_STORAGE_KEY = "thg-avaliacao-editar";
+    /* Sem site key no config.js, isto não carrega nada */
+    THG_TURNSTILE.init(document.getElementById("av-turnstile"));
 
     allModels().forEach(function (m) {
       var opt = document.createElement("option");
       opt.value = m.name;
       opt.textContent = m.name;
       productSelect.appendChild(opt);
+    });
+    productSelect.addEventListener("change", function () {
+      productTouched = true;
     });
 
     function paintStars(n) {
@@ -5769,6 +6076,465 @@
       msgEl.hidden = false;
     }
 
+    /* ----- Link de edição: guardar, copiar, limpar ----- */
+    function normalizeId(id) {
+      if (typeof id === "number") return id;
+      var texto = String(id == null ? "" : id).trim();
+      return /^\d+$/.test(texto) ? Number(texto) : texto;
+    }
+    function buildEditLink(id, token) {
+      return "https://www.thgactivewear.com.br/#avaliacoes-editar=" +
+        encodeURIComponent(id) + "&" + encodeURIComponent(token);
+    }
+    function readStoredEdit() {
+      try {
+        var raw = window.localStorage.getItem(EDIT_STORAGE_KEY);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.id != null && parsed.token) {
+          return { id: normalizeId(parsed.id), token: String(parsed.token) };
+        }
+      } catch (e) { /* localStorage indisponível: segue sem */ }
+      return null;
+    }
+    function storeEdit(id, token) {
+      try {
+        window.localStorage.setItem(EDIT_STORAGE_KEY,
+          JSON.stringify({ id: normalizeId(id), token: String(token) }));
+      } catch (e) { /* idem: o link copiado continua valendo */ }
+    }
+    function clearStoredEdit() {
+      try {
+        window.localStorage.removeItem(EDIT_STORAGE_KEY);
+      } catch (e) { /* nada a fazer */ }
+    }
+    function showCopyLink(id, token) {
+      editLink = buildEditLink(id, token);
+      if (copyLinkUrl) {
+        copyLinkUrl.value = editLink;
+        copyLinkUrl.hidden = true;
+      }
+      if (copyLinkBtn) copyLinkBtn.textContent = "Copiar link pra editar depois";
+      if (copyLinkWrap) copyLinkWrap.hidden = false;
+    }
+    function hideCopyLink() {
+      editLink = null;
+      if (copyLinkWrap) copyLinkWrap.hidden = true;
+      if (copyLinkUrl) {
+        copyLinkUrl.value = "";
+        copyLinkUrl.hidden = true;
+      }
+    }
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener("click", function () {
+        if (!editLink) return;
+        function mostrarLink() {
+          if (copyLinkUrl) {
+            copyLinkUrl.value = editLink;
+            copyLinkUrl.hidden = false;
+            copyLinkUrl.focus();
+            if (copyLinkUrl.select) copyLinkUrl.select();
+          }
+          showMsg("Guarda esse link: é com ele que você edita sua avaliação depois.", true);
+        }
+        var clipboard = window.navigator && window.navigator.clipboard;
+        if (clipboard && clipboard.writeText) {
+          clipboard.writeText(editLink).then(function () {
+            copyLinkBtn.textContent = "Link copiado!";
+            setTimeout(function () {
+              if (editLink) copyLinkBtn.textContent = "Copiar link pra editar depois";
+            }, 2500);
+          }).catch(mostrarLink);
+        } else {
+          mostrarLink();
+        }
+      });
+    }
+
+    /* ----- Foto opcional: escolha, prévia e validação ----- */
+    function photoError(file) {
+      if (!file) return null;
+      if (!file.type || file.type.indexOf("image/") !== 0) {
+        return "Esse arquivo não é uma imagem. Escolhe uma foto da galeria, tá?";
+      }
+      if (file.size > MAX_PHOTO_BYTES) {
+        return "Essa foto é muito grande (mais de 10 MB). Escolhe uma foto menor, tá?";
+      }
+      if (!file.size) {
+        return "Não consegui ler essa foto. Escolhe outra imagem, tá?";
+      }
+      return null;
+    }
+
+    function refreshPhotoPreview() {
+      var src = selectedPhoto ? photoPreviewUrl
+        : (!photoRemoved && currentPhotoUrl) ? currentPhotoUrl : null;
+      if (src) {
+        if (photoPreviewImg) photoPreviewImg.src = src;
+        if (photoPreview) photoPreview.hidden = false;
+      } else {
+        if (photoPreviewImg) photoPreviewImg.removeAttribute("src");
+        if (photoPreview) photoPreview.hidden = true;
+      }
+    }
+    function dropSelectedPhoto() {
+      selectedPhoto = null;
+      if (photoPreviewUrl) {
+        URL.revokeObjectURL(photoPreviewUrl);
+        photoPreviewUrl = null;
+      }
+      if (photoInput) photoInput.value = "";
+    }
+    function clearPhotoState() {
+      dropSelectedPhoto();
+      currentPhotoUrl = null;
+      photoRemoved = false;
+      if (photoFallback) photoFallback.hidden = true;
+      refreshPhotoPreview();
+    }
+
+    if (photoInput) {
+      photoInput.addEventListener("change", function () {
+        var file = photoInput.files && photoInput.files[0];
+        if (!file) return; /* cancelou: mantém a foto anterior, se houver */
+        var erro = photoError(file);
+        if (erro) {
+          /* Arquivo inválido não entra; a foto anterior (se houver)
+             continua valendo e o resto do formulário fica intacto */
+          photoInput.value = "";
+          showMsg(erro, false);
+          return;
+        }
+        dropSelectedPhoto();
+        selectedPhoto = file;
+        photoRemoved = false;
+        photoPreviewUrl = URL.createObjectURL(file);
+        refreshPhotoPreview();
+        if (photoFallback) photoFallback.hidden = true;
+        msgEl.hidden = true;
+      });
+    }
+    if (photoSwapBtn && photoInput) {
+      photoSwapBtn.addEventListener("click", function () {
+        photoInput.click();
+      });
+    }
+    if (photoRemoveBtn) {
+      photoRemoveBtn.addEventListener("click", function () {
+        dropSelectedPhoto();
+        photoRemoved = true; /* no salvar, foto_url vai null */
+        refreshPhotoPreview();
+        if (photoFallback) photoFallback.hidden = true;
+        msgEl.hidden = true;
+        if (photoInput) photoInput.focus();
+      });
+    }
+
+    /* Só foto do bucket "avaliacoes" do Supabase configurado pode
+       aparecer: qualquer outra URL (externa, com caminho ou
+       caracteres estranhos) é ignorada e nunca entra no HTML */
+    function validReviewPhotoUrl(url) {
+      if (!SUPABASE_URL || typeof url !== "string") return null;
+      var prefix = SUPABASE_URL + "/storage/v1/object/public/avaliacoes/";
+      if (url.indexOf(prefix) !== 0) return null;
+      var nome = url.slice(prefix.length);
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(nome)) return null;
+      if (nome.indexOf("..") !== -1) return null;
+      return url;
+    }
+
+    /* Comprime no navegador: lado maior de no máximo 1200px,
+       JPEG 0.82, respeitando a orientação EXIF da foto */
+    function loadPhotoBitmap(file) {
+      if (window.createImageBitmap) {
+        var comOrientacao;
+        try {
+          comOrientacao = window.createImageBitmap(file, { imageOrientation: "from-image" });
+        } catch (e) {
+          comOrientacao = null;
+        }
+        if (comOrientacao && comOrientacao.then) {
+          return comOrientacao.catch(function () {
+            return window.createImageBitmap(file);
+          });
+        }
+        return window.createImageBitmap(file);
+      }
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error("foto"));
+        };
+        img.src = url;
+      });
+    }
+
+    function compressPhoto(file) {
+      return loadPhotoBitmap(file).then(function (bitmap) {
+        var largura = bitmap.width || bitmap.naturalWidth || 0;
+        var altura = bitmap.height || bitmap.naturalHeight || 0;
+        if (!largura || !altura) throw new Error("foto");
+        var escala = Math.min(1, 1200 / Math.max(largura, altura));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(largura * escala));
+        canvas.height = Math.max(1, Math.round(altura * escala));
+        var ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("foto");
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        if (bitmap.close) bitmap.close();
+        return new Promise(function (resolve, reject) {
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (blob) resolve(blob);
+              else reject(new Error("foto"));
+            }, "image/jpeg", 0.82);
+          } else {
+            reject(new Error("foto"));
+          }
+        });
+      });
+    }
+
+    function randomPhotoName() {
+      var bytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (var i = 0; i < bytes.length; i++) {
+          bytes[i] = Math.floor(Math.random() * 256);
+        }
+      }
+      var hex = "";
+      for (var j = 0; j < bytes.length; j++) {
+        hex += ("0" + bytes[j].toString(16)).slice(-2);
+      }
+      return "av-" + hex + ".jpg";
+    }
+
+    /* Sobe a foto comprimida pro Storage e devolve a URL pública.
+       A chave é a pública do config.js (supabaseFetch já manda
+       apikey + Authorization); nenhum segredo mora nesta página */
+    function uploadPhoto(file) {
+      if (!supabaseEnabled()) return Promise.reject(new Error("upload"));
+      return compressPhoto(file).then(function (blob) {
+        var nome = randomPhotoName();
+        return supabaseFetch("/storage/v1/object/avaliacoes/" + nome, {
+          method: "POST",
+          timeout: 20000,
+          headers: {
+            "Content-Type": "image/jpeg",
+            "x-upsert": "false"
+          },
+          body: blob
+        }).then(function (res) {
+          if (!res.ok) throw new Error("upload");
+          return SUPABASE_URL + "/storage/v1/object/public/avaliacoes/" + nome;
+        });
+      });
+    }
+
+    /* ----- Servidor da loja: criar, buscar e editar ----- */
+    function apiAvaliacoes(path, options) {
+      options = options || {};
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl
+        ? setTimeout(function () { ctrl.abort(); }, 10000)
+        : null;
+      var init = { method: options.method || "GET", headers: {} };
+      if (options.body) {
+        init.headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(options.body);
+      }
+      if (ctrl) init.signal = ctrl.signal;
+      function done() { if (timer) clearTimeout(timer); }
+      return fetch(path, init).then(function (res) {
+        done();
+        var parse = (res && typeof res.json === "function")
+          ? res.json().catch(function () { return {}; })
+          : Promise.resolve({});
+        return parse.then(function (data) {
+          if (!res.ok) {
+            var err = new Error("avaliacoes");
+            err.status = res.status;
+            throw err;
+          }
+          return data || {};
+        });
+      }, function (err) {
+        done();
+        throw err;
+      });
+    }
+
+    /* Peça escolhida: no modo edição, enquanto a cliente não
+       mexer no select, vale o produto_id que veio do servidor
+       (o catálogo do banco pode ainda não ter carregado) */
+    function currentProdutoId() {
+      if (editState && !productTouched) return editState.produto_id;
+      var produtoNome = productSelect.value;
+      var dbProduct = produtoNome
+        ? matchByName(produtoNome, DB_PRODUCTS, function (p) { return p.nome; })
+        : null;
+      return dbProduct ? dbProduct.id : null;
+    }
+    function applyProductSelection(produtoId) {
+      if (produtoId == null) {
+        productSelect.value = "";
+        return true;
+      }
+      var dbProduct = null;
+      DB_PRODUCTS.forEach(function (p) {
+        if (String(p.id) === String(produtoId)) dbProduct = p;
+      });
+      if (!dbProduct) return false; /* catálogo ainda não chegou */
+      var model = matchByName(dbProduct.nome, allModels(), function (m) { return m.name; });
+      productSelect.value = model ? model.name : "";
+      return true;
+    }
+    function scheduleProductRetry() {
+      var tentativas = 0;
+      if (productRetryTimer) clearInterval(productRetryTimer);
+      productRetryTimer = setInterval(function () {
+        tentativas++;
+        if (!editState || tentativas > 20 ||
+            applyProductSelection(editState.produto_id)) {
+          clearInterval(productRetryTimer);
+          productRetryTimer = null;
+        }
+      }, 500);
+    }
+
+    function setFormMode(editing) {
+      if (formTitle) formTitle.textContent = editing ? "Editar sua avaliação" : "Conta pra gente";
+      if (formSub) {
+        formSub.textContent = editing
+          ? "Ajusta o que quiser e salva — a gente lê de novo."
+          : "Leva menos de um minuto — e a gente lê todas.";
+      }
+      if (editNote) editNote.hidden = !editing;
+      if (newReviewBtn) newReviewBtn.hidden = !editing;
+      if (formNote) {
+        formNote.textContent = editing
+          ? "Ao salvar, a alteração aparece no site na hora."
+          : "Sua avaliação aparece no site na hora.";
+      }
+      if (!sending) {
+        submitBtn.textContent = editing ? "Salvar alterações" : "Enviar avaliação";
+      }
+    }
+    function resetFormFields() {
+      formShownAt = Date.now();
+      form.reset();
+      nota = 0;
+      paintStars(0);
+      productTouched = false;
+      clearPhotoState();
+    }
+    function exitEditMode(clearStored, preserveFields) {
+      editState = null;
+      if (productRetryTimer) {
+        clearInterval(productRetryTimer);
+        productRetryTimer = null;
+      }
+      if (clearStored) clearStoredEdit();
+      hideCopyLink();
+      setFormMode(false);
+      if (!preserveFields) {
+        resetFormFields();
+        msgEl.hidden = true;
+      }
+    }
+    function clearEditHash() {
+      try {
+        window.history.replaceState(null, "",
+          window.location.pathname + window.location.search);
+      } catch (e) {
+        window.location.hash = "";
+      }
+    }
+    if (newReviewBtn) {
+      newReviewBtn.addEventListener("click", function () {
+        exitEditMode(true, false);
+        clearEditHash();
+        nameInput.focus();
+      });
+    }
+
+    function enterEditMode(data, id, token, fromHash) {
+      formShownAt = Date.now();
+      editState = {
+        id: normalizeId(data.id != null ? data.id : id),
+        token: String(token),
+        produto_id: data.produto_id != null ? data.produto_id : null
+      };
+      storeEdit(editState.id, editState.token);
+      nameInput.value = (data.cliente_nome || "").toString().slice(0, 60);
+      commentInput.value = (data.comentario || "").toString().slice(0, 500);
+      var notaSalva = parseInt(data.nota, 10);
+      nota = (notaSalva >= 1 && notaSalva <= 5) ? notaSalva : 0;
+      paintStars(nota);
+      productTouched = false;
+      productSelect.value = "";
+      if (!applyProductSelection(editState.produto_id)) scheduleProductRetry();
+      dropSelectedPhoto();
+      photoRemoved = false;
+      currentPhotoUrl = validReviewPhotoUrl(data.foto_url);
+      if (photoFallback) photoFallback.hidden = true;
+      refreshPhotoPreview();
+      setFormMode(true);
+      showCopyLink(editState.id, editState.token);
+      msgEl.hidden = true;
+      if (fromHash) {
+        var section = document.getElementById("avaliacoes");
+        if (section && section.scrollIntoView) section.scrollIntoView();
+      }
+    }
+
+    function parseEditHash() {
+      var hash = window.location.hash || "";
+      var prefix = "#avaliacoes-editar=";
+      if (hash.indexOf(prefix) !== 0) return null;
+      var parts = hash.slice(prefix.length).split("&");
+      if (parts.length < 2) return null;
+      try {
+        var id = decodeURIComponent(parts[0]);
+        var token = decodeURIComponent(parts.slice(1).join("&"));
+        if (!id || !token) return null;
+        return { id: normalizeId(id), token: token };
+      } catch (e) {
+        return null;
+      }
+    }
+    function loadEdit(cred, fromHash) {
+      apiAvaliacoes("/api/avaliacoes?id=" + encodeURIComponent(cred.id) +
+        "&token=" + encodeURIComponent(cred.token))
+        .then(function (data) {
+          if (data && typeof data === "object") {
+            enterEditMode(data, cred.id, cred.token, fromHash);
+          }
+        })
+        .catch(function (err) {
+          /* Token inválido (404) ou servidor fora: formulário
+             normal de nova avaliação, sem erro assustador. Só
+             limpa o guardado quando ele é o que falhou */
+          if (err && err.status === 404) {
+            var stored = readStoredEdit();
+            if (!fromHash || (stored &&
+                String(stored.id) === String(cred.id) &&
+                stored.token === cred.token)) {
+              clearStoredEdit();
+            }
+            if (editState) exitEditMode(false, true);
+          }
+        });
+    }
+
     function renderReviews(reviews) {
       listEl.innerHTML = reviews.map(function (r) {
         var notaR = Math.max(1, Math.min(5, parseInt(r.nota, 10) || 0));
@@ -5780,7 +6546,12 @@
         for (var i = 1; i <= 5; i++) {
           stars += '<span class="' + (i <= notaR ? "on" : "") + '" aria-hidden="true">★</span>';
         }
+        var fotoUrl = validReviewPhotoUrl(r.foto_url);
         return '<article class="av-card">' +
+          (fotoUrl
+            ? '<img class="av-photo" src="' + escapeHtml(fotoUrl) +
+              '" alt="Foto da cliente vestindo a peça" loading="lazy" decoding="async" />'
+            : "") +
           '<p class="av-stars" role="img" aria-label="Nota ' + notaR + ' de 5">' + stars + "</p>" +
           (comentario ? '<p class="av-comment">“' + escapeHtml(comentario) + '”</p>' : "") +
           '<p class="av-author">' + escapeHtml(nome) + "</p>" +
@@ -5789,7 +6560,11 @@
       }).join("");
     }
 
-    if (supabaseEnabled()) {
+    /* Lista pública: busca e re-renderiza. Chamada ao carregar e
+       de novo depois de enviar/salvar, pra cliente ver a
+       avaliação dela (com foto) na hora, sem recarregar */
+    function refreshReviews() {
+      if (!supabaseEnabled()) return;
       supabaseFetch("/rest/v1/avaliacoes?select=*,produtos(nome)&aprovado=eq.true&order=criado_em.desc&limit=24")
         .then(function (res) {
           if (!res.ok) throw new Error("supabase");
@@ -5801,55 +6576,198 @@
         })
         .catch(function () { /* idem: convite, sem erro visível */ });
     }
+    refreshReviews();
 
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var nome = nameInput.value.trim().slice(0, 60);
-      var comentario = commentInput.value.trim().slice(0, 500);
+    function setSending(on, label) {
+      sending = on;
+      submitBtn.disabled = on;
+      submitBtn.textContent = on
+        ? (label || (editState ? "Salvando…" : "Enviando…"))
+        : (editState ? "Salvar alterações" : "Enviar avaliação");
+      if (photoSwapBtn) photoSwapBtn.disabled = on;
+      if (photoRemoveBtn) photoRemoveBtn.disabled = on;
+      if (sendWithoutPhotoBtn) sendWithoutPhotoBtn.disabled = on;
+      if (newReviewBtn) newReviewBtn.disabled = on;
+    }
+
+    /* Cria (POST) ou salva a edição (PATCH) no servidor.
+       Nova sem foto vai sem foto_url; edição sempre manda
+       foto_url (nova, atual ou null quando removida) */
+    function apiSaveReview(snapshot, fotoUrl, turnstileToken) {
+      var payload;
+      if (editState) {
+        payload = {
+          id: editState.id,
+          token: editState.token,
+          cliente_nome: snapshot.nome || null,
+          produto_id: snapshot.produto_id,
+          nota: snapshot.nota,
+          comentario: snapshot.comentario || null,
+          foto_url: fotoUrl || null,
+          website: snapshot.website,
+          form_ts: snapshot.form_ts
+        };
+        if (THG_TURNSTILE.enabled()) payload.turnstile_token = turnstileToken || "";
+        return apiAvaliacoes("/api/avaliacoes", { method: "PATCH", body: payload });
+      }
+      payload = {
+        cliente_nome: snapshot.nome || null,
+        produto_id: snapshot.produto_id,
+        nota: snapshot.nota,
+        comentario: snapshot.comentario || null,
+        website: snapshot.website,
+        form_ts: snapshot.form_ts
+      };
+      if (fotoUrl) payload.foto_url = fotoUrl;
+      if (THG_TURNSTILE.enabled()) payload.turnstile_token = turnstileToken || "";
+      return apiAvaliacoes("/api/avaliacoes", { method: "POST", body: payload });
+    }
+
+    /* Envia a avaliação; com foto nova, sobe a foto antes. Se
+       algo da foto falhar (compressão, upload ou o servidor),
+       nada se perde: nome, nota, comentário e a foto escolhida
+       continuam no formulário, e a cliente pode tentar de novo
+       ou enviar sem a foto nova */
+    function sendReview(withNewPhoto) {
+      if (sending) return;
       if (!nota) {
         showMsg("Escolhe uma nota nas estrelinhas pra gente saber o que você achou.", false);
         starBtns[0].focus();
         return;
       }
-      if (!supabaseEnabled()) {
-        showMsg("Não foi possível enviar agora, tenta de novo em instantes.", false);
-        return;
+      var file = withNewPhoto ? selectedPhoto : null;
+      if (file) {
+        var erro = photoError(file);
+        if (erro) {
+          showMsg(erro, false);
+          return;
+        }
       }
-      var produtoNome = productSelect.value;
-      var dbProduct = produtoNome
-        ? matchByName(produtoNome, DB_PRODUCTS, function (p) { return p.nome; })
-        : null;
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Enviando…";
-      supabaseFetch("/rest/v1/avaliacoes", {
-        method: "POST",
-        timeout: 10000,
-        headers: {
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          produto_id: dbProduct ? dbProduct.id : null,
-          cliente_nome: nome || null,
-          nota: nota,
-          comentario: comentario || null,
-          aprovado: false
-        })
-      }).then(function (res) {
-        if (!res.ok) throw new Error("supabase");
-        form.reset();
-        nota = 0;
-        paintStars(0);
-        showMsg("Obrigada pela avaliação! Ela passa por uma aprovação rapidinha antes de aparecer aqui no site.", true);
-      }).catch(function () {
-        showMsg("Não foi possível enviar agora, tenta de novo em instantes.", false);
-      }).then(function () {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Enviar avaliação";
+      var snapshot = {
+        nome: nameInput.value.trim().slice(0, 60),
+        comentario: commentInput.value.trim().slice(0, 500),
+        produto_id: currentProdutoId(),
+        nota: nota,
+        website: honeypotInput ? honeypotInput.value : "",
+        form_ts: formShownAt
+      };
+      var existingFotoUrl = (!photoRemoved && currentPhotoUrl)
+        ? currentPhotoUrl : null;
+      var editing = !!editState;
+      if (photoFallback) photoFallback.hidden = true;
+      var waitingTurnstile = THG_TURNSTILE.enabled() && !THG_TURNSTILE.hasToken();
+      setSending(true, waitingTurnstile ? "Verificando…"
+        : (file ? "Enviando foto…" : null));
+      /* Com site key, nada é enviado sem token: espera o
+         desafio terminar antes da foto e do servidor */
+      var chain = THG_TURNSTILE.getToken().then(function (turnstileToken) {
+        if (file) {
+          submitBtn.textContent = "Enviando foto…";
+          return uploadPhoto(file).then(function (fotoUrl) {
+            submitBtn.textContent = editing ? "Salvando…" : "Enviando…";
+            return apiSaveReview(snapshot, fotoUrl, turnstileToken).then(function (data) {
+              return { data: data, fotoUrl: fotoUrl };
+            });
+          });
+        }
+        submitBtn.textContent = editing ? "Salvando…" : "Enviando…";
+        return apiSaveReview(snapshot, existingFotoUrl, turnstileToken).then(function (data) {
+          return { data: data, fotoUrl: existingFotoUrl };
+        });
       });
+      chain.then(function (result) {
+        THG_TURNSTILE.reset(); /* token usado: pede um novo */
+        if (editing && editState) {
+          editState.produto_id = snapshot.produto_id;
+          currentPhotoUrl = result.fotoUrl || null;
+          dropSelectedPhoto();
+          photoRemoved = false;
+          productTouched = false;
+          refreshPhotoPreview();
+          showCopyLink(editState.id, editState.token);
+          showMsg("Alterações salvas! Sua avaliação já está atualizada no site 💖", true);
+          refreshReviews();
+        } else {
+          var data = result.data || {};
+          resetFormFields();
+          if (data.id != null && data.edit_token) {
+            storeEdit(data.id, data.edit_token);
+            showCopyLink(data.id, data.edit_token);
+          } else {
+            hideCopyLink();
+          }
+          showMsg("Obrigada! Sua avaliação já está no site 💖", true);
+          refreshReviews();
+        }
+      }).catch(function (err) {
+        THG_TURNSTILE.reset(); /* token é de uso único, mesmo no erro */
+        if (err && err.turnstileWait) {
+          /* Desafio ainda não terminou (ou o script não
+             carregou): nada foi enviado e tudo continua aqui */
+          showMsg("Só um instante — a verificação de segurança ainda não terminou. Se aparecer uma caixinha de verificação aqui no formulário, conclui ela e tenta enviar de novo; seu texto continua aqui.", false);
+          return;
+        }
+        if (editing && editState && err && err.status === 404) {
+          /* Token não vale mais: volta pro formulário de nova
+             avaliação mantendo tudo que ela escreveu */
+          clearStoredEdit();
+          exitEditMode(false, true);
+          showMsg("Não encontramos essa avaliação pra editar, mas seu texto continua aqui — você pode enviar como uma nova avaliação.", false);
+          return;
+        }
+        if (err && (err.status === 400 || err.status === 403 || err.status === 429)) {
+          /* Anti-spam do servidor: mensagem genérica, sem
+             revelar a regra, mantendo tudo preenchido */
+          showMsg("Não foi possível enviar agora. Confere o texto e tenta de novo em instantes.", false);
+          return;
+        }
+        if (file) {
+          showMsg("Não conseguimos enviar a foto agora, mas sua avaliação não se perdeu: seu nome, sua nota e seu comentário continuam aqui. Você pode tentar enviar de novo ou mandar sem a foto nova.", false);
+          if (sendWithoutPhotoBtn) {
+            sendWithoutPhotoBtn.textContent = editing
+              ? (existingFotoUrl ? "Salvar mantendo a foto atual" : "Salvar sem foto")
+              : "Enviar sem foto";
+          }
+          if (photoFallback) photoFallback.hidden = false;
+        } else {
+          showMsg(editing
+            ? "Não conseguimos salvar agora, tenta de novo em instantes — seu texto continua aqui."
+            : "Não foi possível enviar agora, tenta de novo em instantes.", false);
+        }
+      }).then(function () {
+        setSending(false);
+      });
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      sendReview(!!selectedPhoto);
+    });
+    if (sendWithoutPhotoBtn) {
+      sendWithoutPhotoBtn.addEventListener("click", function () {
+        sendReview(false);
+      });
+    }
+
+    /* Ao carregar: link de edição na URL manda; senão, o que
+       ficou guardado neste aparelho. Token inválido cai no
+       formulário normal, sem erro assustador */
+    var hashCred = parseEditHash();
+    if (hashCred) {
+      loadEdit(hashCred, true);
+    } else {
+      var storedCred = readStoredEdit();
+      if (storedCred) loadEdit(storedCred, false);
+    }
+    window.addEventListener("hashchange", function () {
+      var cred = parseEditHash();
+      if (cred && !(editState &&
+          String(editState.id) === String(cred.id) &&
+          editState.token === cred.token)) {
+        loadEdit(cred, true);
+      }
     });
   })();
-
   syncCatalogFromSupabase();
 </script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
