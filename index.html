@@ -3693,6 +3693,39 @@
       width:calc(100% - 40px);
     }
   }
+
+  /* ============================================================
+     Barra de navegação FIXA (pedido do dono, 18/12 19h56:
+     "ficou top!, só deixa fixo a barra de navegação / já que
+     não tem efeito glass").
+     Causa de não grudar: overflow-x:hidden no body cria um
+     contêiner de rolagem e quebra o position:sticky do
+     cabeçalho. overflow-x:clip corta o vazamento lateral sem
+     criar contêiner — a barra flutuante arredondada gruda no
+     topo (10px desktop / 8px celular) a página inteira.
+     Como o vidro é sutil sobre o rosa, a tinta da barra sobe
+     para blush quase sólido (.92/.88) com blur leve: ao rolar
+     sobre foto, texto ou seção escura, nada vaza por trás e
+     logo/menu/busca seguem 100% legíveis. Âncoras do menu
+     param abaixo da barra (scroll-margin já ajustado).
+     ============================================================ */
+  body{overflow-x:clip}
+  header{
+    position:sticky;top:10px;z-index:80;
+    background:linear-gradient(180deg,rgba(252,243,244,.94),rgba(248,231,232,.90));
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    backdrop-filter:blur(14px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 14px 36px rgba(110,56,66,.26),inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .search-box{background:rgba(255,255,255,.78)}
+  .search-box:focus-within{background:rgba(255,255,255,.95)}
+  @media (max-width:760px){
+    header{top:8px}
+  }
+  /* Sem fallback para overflow:hidden: ele quebraria o sticky
+     de novo; navegadores antigos sem clip simplesmente não
+     cortam, e as larguras calc() já evitam rolagem lateral. */
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
