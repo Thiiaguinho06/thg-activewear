@@ -2342,10 +2342,20 @@
   }
   body{background:var(--bg-pink)}
 
-  /* Cabeçalho no mesmo rosa, fechado por linha preta fina */
+  /* Cabeçalho no mesmo rosa, fechado por uma única linha preta
+     fina embaixo. Sem bordas internas no menu nem na busca:
+     eram elas que apareciam como riscos soltos/colados perto
+     da busca (dois segmentos com vão no meio, sanduichando a
+     caixa entre a linha de cima e a de fechamento). */
   header{background:var(--bg-pink);border-bottom:1px solid var(--ink)}
-  nav.main{border-top-color:rgba(17,17,17,.14)}
-  .search-row{border-top-color:rgba(17,17,17,.14)}
+  nav.main{border-top:0}
+  .search-row{border-top:0}
+  /* Desktop: busca na mesma linha do menu, com respiro igual
+     em cima e embaixo — o centro da caixa cai no mesmo eixo
+     do texto do menu, sem desalinhar nem colar na linha final. */
+  @media (min-width:1024px){
+    .search-row{padding:8px 0}
+  }
   .search-box{background:#fff;border:1px solid rgba(17,17,17,.55)}
   .search-box:focus-within{background:#fff;border-color:var(--ink)}
   .search-results{border:1px solid var(--ink)}
