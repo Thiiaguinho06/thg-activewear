@@ -2939,6 +2939,167 @@
       max-width:calc(100% - 16px);
     }
   }
+
+  /* ============================================================
+     Efeito glass (vidro fosco) — só na navegação
+     Aprovado no teste de mesa de 18/12/2026: o vidro fica no
+     cabeçalho fixo, na busca, no botão secundário e nos selos
+     do hero e na sacola. Cards de produto intactos: fundo
+     sólido, contorno preto e cor real da foto, sem filtro.
+     Poucos elementos com backdrop-filter (cabeçalho, botão e
+     selos do hero, sacola) para não pesar no celular; a busca
+     mora dentro do cabeçalho e herda o desfoque dele, ganhando
+     só a tinta e a borda de vidro. Sem suporte a
+     backdrop-filter — ou com transparência reduzida no
+     sistema — tudo volta ao rosa blush sólido, com o texto
+     preto legível sobre foto clara ou escura.
+     ============================================================ */
+  :root{
+    --glass-bg:rgba(246,227,228,.55);
+    --glass-bg-strong:rgba(250,238,239,.72);
+    --glass-border:rgba(255,255,255,.65);
+    --glass-shadow:0 8px 32px rgba(143,78,89,.22);
+  }
+  .glass{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);
+    backdrop-filter:blur(16px) saturate(1.5);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow);
+  }
+  .glass-strong{
+    background:var(--glass-bg-strong);
+    -webkit-backdrop-filter:blur(20px) saturate(1.6);
+    backdrop-filter:blur(20px) saturate(1.6);
+    border:1px solid var(--glass-border);
+    box-shadow:0 18px 48px rgba(17,17,17,.28);
+  }
+
+  /* Cabeçalho fixo em vidro fosco: ao rolar sobre foto ou
+     seção escura, o conteúdo atrás desfoca sob a tinta rosa;
+     logo, menu e sacola seguem em preto legível. A borda de
+     baixo é a linha clara do vidro, sem o corte preto. */
+  header{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);
+    backdrop-filter:blur(16px) saturate(1.5);
+    border-bottom:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow);
+  }
+  /* Botão da sacola em círculo de vidro, como no teste */
+  .cart-btn{
+    background:rgba(255,255,255,.45);
+    border:1px solid rgba(255,255,255,.7);
+  }
+  .cart-btn:hover{background:rgba(255,255,255,.75)}
+
+  /* Barra de busca em vidro (o desfoque é o do cabeçalho) */
+  .search-box{
+    background:rgba(255,255,255,.45);
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:0 4px 18px rgba(143,78,89,.16);
+  }
+  .search-box:focus-within{
+    background:rgba(255,255,255,.72);border-color:var(--ink);
+    box-shadow:0 0 0 3px rgba(255,255,255,.55);
+  }
+  .search-box input::placeholder{color:#5b4046}
+  .search-clear{background:rgba(255,255,255,.6)}
+  .search-clear:hover{background:#fff}
+
+  /* Hero: principal continua sólido preto; o secundário vira
+     vidro e os selos de confiança viram pílulas de vidro */
+  .hero-actions .btn-outline{
+    background:var(--glass-bg);color:var(--ink);
+    border:1px solid var(--glass-border);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);
+    backdrop-filter:blur(16px) saturate(1.5);
+    box-shadow:var(--glass-shadow);
+  }
+  .hero-actions .btn-outline:hover{
+    background:var(--glass-bg-strong);border-color:rgba(255,255,255,.9);
+  }
+  .hero-meta{border-top:0;gap:8px}
+  .hero-meta li{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);
+    backdrop-filter:blur(16px) saturate(1.5);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow);
+    border-radius:999px;padding:9px 16px;
+  }
+  .hero-meta li + li::before{display:none}
+
+  /* Sacola em vidro mais opaco: a grade atrás aparece
+     desfocada, os textos e preços seguem legíveis */
+  .cart-drawer{
+    background:var(--glass-bg-strong);
+    -webkit-backdrop-filter:blur(20px) saturate(1.6);
+    backdrop-filter:blur(20px) saturate(1.6);
+    border-left:1px solid var(--glass-border);
+    box-shadow:0 18px 48px rgba(17,17,17,.28);
+  }
+  .cart-head{border-bottom-color:rgba(143,78,89,.3)}
+  .cart-close{
+    background:rgba(255,255,255,.55);
+    border:1px solid rgba(255,255,255,.8);
+  }
+  .cart-close:hover{background:#fff}
+  .cart-item{border-bottom-color:rgba(143,78,89,.28)}
+  /* Seletor de quantidade em pílula de vidro */
+  .qty{
+    background:rgba(255,255,255,.55);
+    border:1px solid rgba(255,255,255,.8);
+  }
+  .qty button{background:transparent}
+  .qty button:hover:not(:disabled){background:rgba(255,255,255,.85)}
+  /* Rodapés da sacola transparentes: quem aparece é o vidro */
+  .cart-foot{background:transparent;border-top-color:rgba(143,78,89,.3)}
+  .cart-actions{
+    background:transparent;border-top-color:rgba(143,78,89,.3);
+    box-shadow:0 -10px 24px rgba(143,78,89,.14);
+  }
+  .pay-choice label{
+    background:rgba(255,255,255,.45);
+    border-color:rgba(255,255,255,.8);
+  }
+  .pay-choice label:has(input:checked){
+    background:rgba(255,255,255,.78);border-color:var(--rose-deep);
+  }
+  .cart-fields input{
+    background:rgba(255,255,255,.65);
+    border-color:rgba(255,255,255,.85);
+  }
+  .cart-fields input:focus{background:#fff}
+  /* "Pagar agora" sólido preto (btn-ink, sem mudança);
+     WhatsApp vira o secundário de vidro, verde no texto */
+  .cart-actions .btn-wa{
+    background:rgba(255,255,255,.5);color:var(--wa);
+    border:1px solid rgba(21,115,71,.5);
+    box-shadow:0 4px 18px rgba(143,78,89,.16);
+  }
+  .cart-actions .btn-wa:hover{
+    background:rgba(255,255,255,.82);filter:none;
+    border-color:var(--wa);
+  }
+
+  /* Sem backdrop-filter: rosa blush sólido em tudo que era
+     vidro, na mesma tinta — nada fica transparente demais */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    header,.hero-actions .btn-outline,.hero-meta li{background:var(--bg-pink)}
+    .cart-drawer{background:#faeeef}
+    .search-box{background:#fff}
+  }
+  /* Quem pede menos transparência no sistema vê o sólido */
+  @media (prefers-reduced-transparency:reduce){
+    header,.hero-actions .btn-outline,.hero-meta li,.cart-drawer{
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+    }
+    header,.hero-actions .btn-outline,.hero-meta li{background:var(--bg-pink)}
+    .cart-drawer{background:#faeeef}
+    .search-box,.cart-btn,.qty,.pay-choice label,
+    .cart-fields input,.cart-actions .btn-wa{background:#fff}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
