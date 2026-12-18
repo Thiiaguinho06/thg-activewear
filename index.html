@@ -3799,6 +3799,62 @@
   /* Sem fallback para overflow:hidden: ele quebraria o sticky
      de novo; navegadores antigos sem clip simplesmente não
      cortam, e as larguras calc() já evitam rolagem lateral. */
+
+  /* ============================================================
+     Barra enxuta no CELULAR (pedido do dono, 18/12 20h33,
+     print no iPhone: "Da pra enxugar mais essa barra no
+     cell fica muito grande" — ocupava ~1/3 da tela, ~186px:
+     logo/ícones grandes, menu em 3 linhas e busca alta).
+     O glass ele aprovou ("Ta lindo no cell"): transparência
+     e blur intactos, só a altura cai para ~120px:
+       linha 1: 40px (logo 34px, alvos de toque de 40px)
+       menu:    UMA linha com rolagem horizontal suave, sem
+                barra de rolagem visível — todos os itens
+                acessíveis deslizando o dedo
+       busca:   pílula baixa de ~40px
+     A sobreposição do hero e o scroll-margin das âncoras
+     acompanham a nova altura menor. Desktop intacto.
+     ============================================================ */
+  @media (max-width:760px){
+    header{border-radius:20px}
+    header .wrap{width:calc(100% - 20px)}
+    /* Linha 1 enxuta */
+    .header-top{padding:2px 0 0}
+    .brand img{height:34px}
+    .header-side{gap:6px}
+    .side-link{min-height:40px;padding:4px}
+    .side-link svg{width:20px;height:20px}
+    .cart-btn{width:40px;height:40px}
+    .cart-btn svg{width:21px;height:21px}
+    .header-wa{min-height:40px;padding:8px 11px}
+    .header-wa svg{width:18px;height:18px}
+    /* Menu em uma linha só, deslizando na horizontal */
+    nav.main{
+      flex-wrap:nowrap;justify-content:flex-start;
+      overflow-x:auto;overflow-y:hidden;
+      gap:0 14px;margin-inline:-6px;padding:2px 6px 4px;
+      scrollbar-width:none;-webkit-overflow-scrolling:touch;
+      overscroll-behavior-x:contain;
+    }
+    nav.main::-webkit-scrollbar{display:none}
+    nav.main a{
+      flex:none;white-space:nowrap;
+      font-size:.74rem;letter-spacing:.02em;line-height:1.25;
+      padding:4px 1px;
+    }
+    /* Busca em pílula baixa */
+    .search-row{padding:2px 0 8px}
+    .search-box{padding:1px 3px 1px 12px;gap:6px}
+    .search-box>svg{width:17px;height:17px}
+    .search-box input{min-height:36px;font-size:.9rem}
+    .search-clear{width:30px;height:30px}
+    /* Hero sobe menos sob a barra menor: o topo da foto
+       continua atrás do vidro, sem cobrir rosto nem título */
+    .hero{margin-top:-40px}
+    /* Âncoras param abaixo da barra enxuta (~120px + topo) */
+    section{scroll-margin-top:140px}
+    .card{scroll-margin-top:148px}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
