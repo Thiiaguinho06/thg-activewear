@@ -28,6 +28,13 @@
     var n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 9999 ? n : null;
   }
+  // Foto de avaliação só vale se for do bucket da própria loja.
+  function validReviewPhotoUrl(url, base) {
+    var prefix = String(base || "").replace(/\/+$/, "") +
+      "/storage/v1/object/public/avaliacoes/";
+    return typeof url === "string" && url.length <= 300 &&
+      url.indexOf(prefix) === 0 ? url : null;
+  }
 
   // Cliente da API do painel. fetch/storage injetáveis para teste.
   function createClient(opts) {
@@ -149,11 +156,27 @@
         if (STATUSES.indexOf(status) === -1) throw new Error("Status inválido.");
         return patchOne("pedidos", id, { status: status });
       },
-      listReviews: function (approved) {
-        return rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,aprovado,criado_em,produtos(nome)&aprovado=eq." +
-          (approved ? "true" : "false") + "&order=criado_em.desc&limit=100");
+      listReviews: async function (approved) {
+        var filter = "&aprovado=eq." + (approved ? "true" : "false") +
+          "&order=criado_em.desc&limit=100";
+        try {
+          return await rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,foto_url,aprovado,criado_em,produtos(nome)" + filter);
+        } catch (e) {
+          // Coluna foto_url ainda não existe (SQL da foto não rodado):
+          // lista sem foto em vez de quebrar o painel.
+          return rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,aprovado,criado_em,produtos(nome)" + filter);
+        }
       },
       approveReview: function (id) { return patchOne("avaliacoes", id, { aprovado: true }); },
+      hideReview: function (id) { return patchOne("avaliacoes", id, { aprovado: false }); },
+      removeReviewPhoto: function (id) {
+        return patchOne("avaliacoes", id, { foto_url: null });
+      },
+      updateReviewComment: function (id, comentario) {
+        var text = String(comentario == null ? "" : comentario).trim();
+        if (text.length > 500) throw new Error("Comentário muito longo (máx. 500 letras).");
+        return patchOne("avaliacoes", id, { comentario: text || null });
+      },
       rejectReview: async function (id) {
         if (!isId(id)) throw new Error("Registro inválido.");
         var data = await rest("/avaliacoes?id=eq." + Number(id), { method: "DELETE" });
@@ -165,7 +188,10 @@
     };
   }
 
-  var api = { createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL };
+  var api = {
+    createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL,
+    validReviewPhotoUrl: validReviewPhotoUrl
+  };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   // ---------- Interface (só no navegador) ----------
@@ -175,7 +201,7 @@
     fetch: window.fetch.bind(window), storage: window.localStorage
   });
   var $ = function (id) { return document.getElementById(id); };
-  var products = [], orders = [], reviews = [], reviewsApproved = false;
+  var products = [], orders = [], reviews = [], reviewsApproved = true;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -251,16 +277,26 @@
   function renderReviews() {
     $("reviews").innerHTML = reviews.map(function (r) {
       var nome = r.produtos && r.produtos.nome ? r.produtos.nome : "Peça";
+      var foto = validReviewPhotoUrl(r.foto_url, cfg.SUPABASE_URL);
       return '<article class="card"><div class="row"><h3>' + esc(nome) + '</h3>' +
         '<span class="stars shrink">' + "★".repeat(Math.max(0, Math.min(5, Number(r.nota) || 0))) + "</span></div>" +
         '<p class="meta">' + esc(r.cliente_nome || "Cliente") + "</p>" +
-        "<p>" + esc(r.comentario || "") + "</p>" +
+        (foto
+          ? '<img class="review-photo" src="' + esc(foto) + '" alt="Foto enviada pela cliente" loading="lazy">' +
+            '<p><button type="button" class="secondary" data-review-remove-photo="' + r.id + '">Remover foto</button></p>'
+          : "") +
+        '<label for="review-comment-' + r.id + '">Comentário (dá pra editar antes de aprovar)</label>' +
+        '<textarea id="review-comment-' + r.id + '" rows="3" maxlength="500">' +
+        esc(r.comentario || "") + "</textarea>" +
+        '<p><button type="button" class="secondary" data-review-save-comment="' + r.id + '">Salvar texto</button></p>' +
         (r.aprovado
-          ? '<p><span class="badge pago">Aprovada</span></p>'
-          : '<div class="row"><button type="button" data-review-approve="' + r.id + '">Aprovar</button>' +
-            '<button type="button" class="secondary" data-review-reject="' + r.id + '">Reprovar</button></div>') +
+          ? '<div class="row"><span class="badge pago shrink">No site</span>' +
+            '<button type="button" class="secondary" data-review-hide="' + r.id + '">Ocultar do site</button>' +
+            '<button type="button" class="secondary" data-review-reject="' + r.id + '">Apagar</button></div>'
+          : '<div class="row"><button type="button" data-review-approve="' + r.id + '">Mostrar no site</button>' +
+            '<button type="button" class="secondary" data-review-reject="' + r.id + '">Apagar</button></div>') +
         "</article>";
-    }).join("") || '<p class="meta">' + (reviewsApproved ? "Nenhuma avaliação aprovada." : "Nenhuma avaliação pendente. 🎉") + "</p>";
+    }).join("") || '<p class="meta">' + (reviewsApproved ? "Nenhuma avaliação no site ainda." : "Nenhuma avaliação oculta. 🎉") + "</p>";
   }
 
   async function loadAll() {
@@ -349,12 +385,25 @@
         var up = await act(function () { return client.setStock(vid, $("stock-" + vid).value); }, "Estoque salvo ✔");
         if (v2) v2.estoque = up.estoque;
         renderProducts();
+      } else if (t.dataset.reviewRemovePhoto) {
+        if (!window.confirm("Remover a foto desta avaliação? O texto continua.")) return;
+        await act(function () { return client.removeReviewPhoto(t.dataset.reviewRemovePhoto); }, "Foto removida ✔");
+        reviews = await client.listReviews(reviewsApproved); renderReviews();
+      } else if (t.dataset.reviewSaveComment) {
+        var rid = t.dataset.reviewSaveComment;
+        await act(function () {
+          return client.updateReviewComment(rid, $("review-comment-" + rid).value);
+        }, "Texto salvo ✔");
+        reviews = await client.listReviews(reviewsApproved); renderReviews();
       } else if (t.dataset.reviewApprove) {
-        await act(function () { return client.approveReview(t.dataset.reviewApprove); }, "Avaliação aprovada ✔");
+        await act(function () { return client.approveReview(t.dataset.reviewApprove); }, "Avaliação no site ✔");
+        reviews = await client.listReviews(reviewsApproved); renderReviews();
+      } else if (t.dataset.reviewHide) {
+        await act(function () { return client.hideReview(t.dataset.reviewHide); }, "Avaliação oculta do site");
         reviews = await client.listReviews(reviewsApproved); renderReviews();
       } else if (t.dataset.reviewReject) {
-        if (!window.confirm("Reprovar apaga esta avaliação. Continuar?")) return;
-        await act(function () { return client.rejectReview(t.dataset.reviewReject); }, "Avaliação reprovada");
+        if (!window.confirm("Apagar esta avaliação de vez? Continuar?")) return;
+        await act(function () { return client.rejectReview(t.dataset.reviewReject); }, "Avaliação apagada");
         reviews = await client.listReviews(reviewsApproved); renderReviews();
       }
     });
