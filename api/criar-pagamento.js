@@ -30,8 +30,22 @@
 //
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
 // preço do banco, Pix com 5% de desconto, entrega fixa de R$ 10 no DF.
+//
+// Frete Brasil todo (Melhor Envio): MONTADO, MAS ESCONDIDO/DESLIGADO.
+// Só entra em cena com FRETE_ATIVO === "true" (+ MELHOR_ENVIO_TOKEN e
+// FRETE_CEP_ORIGEM, ver api/frete.js) E quando a cliente envia
+// frete: { cep_destino, servico_id }. Nesse caso o servidor RE-COTA
+// no Melhor Envio e usa o preço do serviço escolhido — preço de
+// frete vindo do navegador é ignorado, igual ao preço das peças — e
+// esse valor substitui os R$ 10 fixos. Cotação falhou ou serviço não
+// existe mais: FAIL-CLOSED, erro gentil, nenhum pedido/preferência
+// criado (nunca cobra R$ 10 escondido nem preço chutado). Com o
+// frete desligado ou ausente, o comportamento é IDÊNTICO ao de hoje:
+// entrega fixa de R$ 10 no DF, sem chamar o Melhor Envio e sem gravar
+// as colunas de frete (que só nascem ao rodar supabase-frete.sql).
 
 const crypto = require("crypto");
+const freteInternals = require("./frete")._internals;
 
 const DELIVERY_FEE = 10;
 const PIX_DISCOUNT = 0.05;
@@ -245,30 +259,56 @@ async function validateAgainstCatalog(cfg, items) {
   return { items: validated };
 }
 
-function computeTotals(items, forma) {
+// Desconto do Pix é só sobre as peças, nunca sobre o frete/entrega.
+function computeTotals(items, forma, deliveryFee) {
   const subtotal = round2(items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
   const discount = forma === "pix" ? round2(subtotal * PIX_DISCOUNT) : 0;
-  const total = round2(subtotal - discount + DELIVERY_FEE);
+  const total = round2(subtotal - discount + deliveryFee);
   return { subtotal, discount, total };
 }
 
+// Extrai o pedido de frete do corpo: formato principal
+// frete: { cep_destino, servico_id } (contrato com o front); os
+// mesmos campos soltos no corpo também são aceitos. Qualquer preço
+// enviado junto é ignorado de propósito. Devolve null se não veio
+// frete nenhum, ou { cep_destino, servico_id } ainda sem validar.
+function extractFreteRequest(body) {
+  const src = body && typeof body.frete === "object" && body.frete !== null
+    ? body.frete
+    : body;
+  if (!src || (src.cep_destino == null && src.servico_id == null)) return null;
+  return { cep_destino: src.cep_destino, servico_id: src.servico_id };
+}
+
 // Grava o pedido no servidor (service_role). Itens/total/status são
-// os montados aqui — nada disso vem do navegador.
-async function insertOrder(cfg, { clienteNome, items, total, forma }) {
+// os montados aqui — nada disso vem do navegador. As colunas de
+// frete só entram no insert quando o frete está ativo e cotado
+// (supabase-frete.sql já rodado na ativação); com o frete desligado
+// o insert é exatamente o de hoje, sem depender dessas colunas.
+async function insertOrder(cfg, { clienteNome, items, total, forma, frete }) {
+  const payload = {
+    cliente_nome: clienteNome || null,
+    cliente_whatsapp: null,
+    itens: items,
+    total: total,
+    forma_pagamento: forma,
+    status: "novo",
+  };
+  if (frete) {
+    payload.frete_valor = frete.preco;
+    payload.frete_servico_id = frete.servico_id;
+    payload.frete_servico_nome = frete.nome;
+    payload.frete_empresa = frete.empresa;
+    payload.frete_cep_destino = frete.cep_destino;
+    payload.frete_prazo_dias = frete.prazo_dias;
+  }
   const r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Prefer: "return=representation",
     },
-    body: JSON.stringify({
-      cliente_nome: clienteNome || null,
-      cliente_whatsapp: null,
-      itens: items,
-      total: total,
-      forma_pagamento: forma,
-      status: "novo",
-    }),
+    body: JSON.stringify(payload),
   });
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!r.ok || !row || row.id == null) {
@@ -324,10 +364,72 @@ module.exports = async (req, res) => {
     return sendJson(res, checked.status, { erro: checked.error, codigo: checked.codigo || null });
   }
   const items = checked.items;
-  const { subtotal, discount, total } = computeTotals(items, forma);
+
+  // Frete (escondido/desligado por padrão): só é considerado com
+  // FRETE_ATIVO === "true" e quando a cliente escolheu um serviço.
+  // Desligado ou ausente = entrega fixa de R$ 10 no DF, idêntico a
+  // hoje, sem chamar o Melhor Envio. Ativo e presente = RE-COTA no
+  // servidor e usa o preço de lá; qualquer falha é fail-closed
+  // ANTES de gravar o pedido ou criar a preferência.
+  let frete = null;
+  let deliveryFee = DELIVERY_FEE;
+  const freteRequest = freteInternals.freteAtivo() ? extractFreteRequest(body) : null;
+  if (freteRequest) {
+    const freteCfg = freteInternals.freteConfig();
+    const cepDestino = freteInternals.validarCep(freteRequest.cep_destino);
+    const servicoId = Number(freteRequest.servico_id);
+    if (!freteCfg) {
+      console.error("Frete ativo, mas MELHOR_ENVIO_TOKEN/FRETE_CEP_ORIGEM ausentes.");
+      return sendJson(res, 503, {
+        erro: "Não foi possível calcular o frete agora. Tente de novo ou finalize pelo WhatsApp.",
+        codigo: "frete_indisponivel",
+      });
+    }
+    if (!cepDestino || !Number.isInteger(servicoId) || servicoId < 1) {
+      return sendJson(res, 400, {
+        erro: "Confira o CEP e a opção de frete e tente de novo.",
+        codigo: "frete_invalido",
+      });
+    }
+    // Itens já validados contra o catálogo (preço do banco vira o
+    // valor segurado). validarItens aplica os tetos do frete.
+    const itensFrete = freteInternals.validarItens(
+      items.map((i) => ({
+        nome: i.produto,
+        cor: i.cor,
+        quantidade: i.quantidade,
+        preco_unitario: i.preco_unitario,
+      })),
+      true
+    );
+    if (!itensFrete) {
+      return sendJson(res, 400, {
+        erro: "Não foi possível calcular o frete para esses itens. Finalize pelo WhatsApp.",
+        codigo: "frete_invalido",
+      });
+    }
+    const cotacao = await freteInternals.cotarFrete(freteCfg, cepDestino, itensFrete);
+    if (cotacao.erro) {
+      return sendJson(res, 503, {
+        erro: "Não foi possível calcular o frete agora. Tente de novo ou finalize pelo WhatsApp.",
+        codigo: "frete_indisponivel",
+      });
+    }
+    const escolhida = cotacao.opcoes.find((o) => o.servico_id === servicoId);
+    if (!escolhida) {
+      return sendJson(res, 400, {
+        erro: "Essa opção de frete não está mais disponível. Calcule o frete de novo.",
+        codigo: "frete_servico_invalido",
+      });
+    }
+    frete = Object.assign({}, escolhida, { cep_destino: cepDestino });
+    deliveryFee = escolhida.preco;
+  }
+
+  const { subtotal, discount, total } = computeTotals(items, forma, deliveryFee);
 
   // Pedido criado no servidor, com itens/total/status daqui.
-  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma });
+  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma, frete });
   if (pedidoId == null) {
     return sendJson(res, 503, {
       erro: "Não foi possível registrar o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
@@ -337,8 +439,16 @@ module.exports = async (req, res) => {
 
   if (isWhatsAppRecord) {
     // Registro do fechamento pelo WhatsApp: sem preferência, sem
-    // vínculo com pagamento/estoque (status continua "novo").
-    return sendJson(res, 200, { ok: true, pedido_id: pedidoId, total: total });
+    // vínculo com pagamento/estoque (status continua "novo"). Com o
+    // frete ativo e escolhido, total e colunas já vão com o frete
+    // re-cotado no servidor, igual ao pagamento online.
+    return sendJson(res, 200, {
+      ok: true,
+      pedido_id: pedidoId,
+      total: total,
+      entrega: deliveryFee,
+      frete: frete,
+    });
   }
 
   const token = process.env.MP_ACCESS_TOKEN || "";
@@ -359,16 +469,23 @@ module.exports = async (req, res) => {
     currency_id: "BRL",
     unit_price: forma === "pix" ? round2(i.preco_unitario * (1 - PIX_DISCOUNT)) : i.preco_unitario,
   }));
-  mpItems.push({
-    title: "Entrega no DF",
-    quantity: 1,
-    currency_id: "BRL",
-    unit_price: DELIVERY_FEE,
-  });
+  // Frete grátis (preço 0 numa promoção) não vira item: o Mercado
+  // Pago recusa item com unit_price zero.
+  if (deliveryFee > 0) {
+    mpItems.push({
+      title: frete
+        ? ("Frete — " + [frete.empresa, frete.nome].filter(Boolean).join(" ")).slice(0, 256)
+        : "Entrega no DF",
+      quantity: 1,
+      currency_id: "BRL",
+      unit_price: deliveryFee,
+    });
+  }
   const mpTotal = round2(mpItems.reduce((s, i) => s + i.unit_price * i.quantity, 0));
   const diff = round2(total - mpTotal);
   if (diff !== 0) {
-    const last = mpItems[mpItems.length - 2];
+    // Ajuste de centavos sempre num item de peça (nunca no frete).
+    const last = mpItems[items.length - 1];
     last.unit_price = round2(last.unit_price + diff / last.quantity);
   }
 
@@ -423,7 +540,9 @@ module.exports = async (req, res) => {
       pedido_id: pedidoId,
       subtotal: subtotal,
       desconto_pix: discount,
-      entrega: DELIVERY_FEE,
+      entrega: deliveryFee,
+      frete_servico_id: frete ? frete.servico_id : null,
+      frete_cep_destino: frete ? frete.cep_destino : null,
       total: total,
     },
   };
@@ -462,5 +581,7 @@ module.exports = async (req, res) => {
     pedido_id: pedidoId,
     status_token: statusToken(pedidoId, cfg.serviceKey),
     total: total,
+    entrega: deliveryFee,
+    frete: frete,
   });
 };

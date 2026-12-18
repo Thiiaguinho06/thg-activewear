@@ -1336,6 +1336,76 @@
   }
   .cart-fields input:focus{outline:2px solid var(--blush);border-color:var(--rose-deep)}
   .cart-foot .cart-fields{margin-bottom:0}
+  /* Frete por CEP (só existe na sacola quando FRETE_ATIVO é true;
+     o bloco é criado pelo script — com a chave desligada, nenhum
+     destes estilos aparece na página). Mesmo acabamento da
+     sacola: rosa blush, contorno preto fino, Archivo. */
+  .freight-box{
+    border:1px solid var(--ink);border-radius:12px;background:var(--rose-soft);
+    padding:14px;margin-bottom:14px;
+  }
+  .freight-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    margin-bottom:10px;
+  }
+  .freight-head strong{
+    font-family:var(--font-label);font-weight:700;text-transform:uppercase;
+    letter-spacing:.1em;font-size:.92rem;
+  }
+  .freight-head span{font-size:.82rem;color:var(--muted);text-align:right}
+  .freight-row{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;
+  }
+  .freight-row label{
+    font-size:.82rem;font-weight:600;color:var(--body-soft);
+    display:grid;gap:6px;min-width:0;
+  }
+  .freight-row input{
+    font:inherit;font-size:1rem;font-weight:400;padding:12px 13px;
+    height:48px;min-height:48px;width:100%;
+    border:1.5px solid var(--line);border-radius:8px;background:#fff;
+    font-variant-numeric:tabular-nums;
+  }
+  .freight-row input:focus{outline:2px solid var(--blush);border-color:var(--rose-deep)}
+  .freight-calc{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--blush);color:var(--ink);border:1px solid var(--ink);
+    font-family:var(--font-label);font-weight:700;font-size:.82rem;
+    letter-spacing:.12em;text-transform:uppercase;
+    padding:12px 20px;border-radius:999px;min-height:48px;flex:none;
+    transition:background .2s ease;
+  }
+  .freight-calc:hover:not(:disabled){background:var(--blush-hover)}
+  .freight-calc:disabled{opacity:.6;cursor:wait}
+  .freight-msg{
+    margin:10px 0 0;font-size:.88rem;line-height:1.5;color:var(--rose-dark);
+  }
+  .freight-msg[hidden]{display:none}
+  .freight-options{display:grid;gap:8px;margin-top:10px}
+  .freight-options:empty{display:none}
+  .freight-option{
+    display:flex;align-items:center;gap:11px;cursor:pointer;
+    background:#fff;border:1.5px solid var(--line);border-radius:10px;
+    padding:11px 13px;min-height:52px;
+  }
+  .freight-option:has(input:checked){border-color:var(--rose-deep);background:var(--rose-soft)}
+  .freight-option:focus-within{outline:2px solid var(--rose-deep);outline-offset:2px}
+  .freight-option input{
+    accent-color:var(--rose-deep);width:19px;height:19px;flex:none;margin:0;
+  }
+  .freight-option-main{flex:1;min-width:0}
+  .freight-option-main strong{display:block;font-size:.94rem;line-height:1.3}
+  .freight-option-main small{display:block;font-size:.82rem;color:var(--muted);line-height:1.4}
+  .freight-option-price{
+    font-weight:800;font-size:.98rem;color:var(--rose-deep);white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  @media (max-width:520px){
+    .freight-box{padding:12px}
+    .freight-calc{padding-inline:15px}
+    .freight-option{padding:10px 11px;gap:9px}
+    .freight-option-price{font-size:.92rem}
+  }
   .checkout-btn{width:100%;padding:15px 18px;font-size:.92rem}
   /* Pagamento online (Mercado Pago) + alternativa no WhatsApp.
      Exibição explícita e à prova de sumiço: o "Pagar agora" e a nota
@@ -3154,6 +3224,19 @@
 <script>window.__thgAssets();</script>
 <script>
   /* ============================================================
+     FRETE PARA TODO O BRASIL (Melhor Envio, cotado no servidor)
+     Chave liga/desliga do sistema de frete. Com false, a loja
+     fica EXATAMENTE como hoje: nenhum campo de CEP aparece,
+     nenhuma chamada de rede nova é feita e a entrega continua
+     sendo a taxa fixa de R$ 10 no DF. Para ligar no futuro,
+     trocar para true DEPOIS que as funções /api/frete e
+     /api/criar-pagamento estiverem prontas no servidor com o
+     token do Melhor Envio (o token nunca fica nesta página —
+     o navegador só manda CEP + itens e recebe as opções).
+     ============================================================ */
+  const FRETE_ATIVO = false;
+
+  /* ============================================================
      SUPABASE — banco de dados da loja (produtos, estoque,
      pedidos e avaliações)
      A URL e a chave pública vêm do arquivo separado config.js
@@ -3777,6 +3860,241 @@
   var cartPayError = document.getElementById("cart-pay-error");
   var lastFocus = null;
 
+  /* ---------- Frete por CEP (Brasil todo, escondido) ----------
+     Só existe quando FRETE_ATIVO é true: com a chave desligada
+     nada aqui roda, nenhum campo é criado e nenhuma chamada é
+     feita — a sacola segue com a entrega fixa de R$ 10 no DF.
+     Ligado, a cliente digita o CEP, o servidor cota em
+     /api/frete (Melhor Envio) e a opção escolhida substitui os
+     R$ 10 no total. O preço do frete nunca é mandado de volta
+     no pagamento: vão só CEP + servico_id e o servidor re-cota. */
+  var freightState = {
+    options: [],        /* [{servico_id,nome,empresa,preco,prazo_dias}] */
+    selected: null,     /* opção escolhida (item de options) */
+    quotedCep: "",      /* CEP (só dígitos) da cotação atual */
+    quotedSignature: "",/* itens+quantidades da cotação atual */
+    loading: false
+  };
+  var freightBox = null, freightCepInput = null, freightCalcBtn = null,
+      freightMsg = null, freightOptionsEl = null;
+
+  function cepDigits(value) {
+    return String(value == null ? "" : value).replace(/\D/g, "").slice(0, 8);
+  }
+  function formatCep(value) {
+    var digits = cepDigits(value);
+    return digits.length > 5 ? digits.slice(0, 5) + "-" + digits.slice(5) : digits;
+  }
+  function cartSignature() {
+    return cart.map(function (item) { return item.key + "x" + item.qty; }).join(";");
+  }
+  function freightServiceLabel(option) {
+    if (!option) return "";
+    return option.empresa ? option.empresa + " · " + option.nome : option.nome;
+  }
+  function freightPrazoText(option) {
+    if (!option || !option.prazo_dias) return "";
+    return option.prazo_dias === 1 ? "1 dia útil" : option.prazo_dias + " dias úteis";
+  }
+  function freightReady() {
+    return !FRETE_ATIVO || !!freightState.selected;
+  }
+  function setFreightMsg(message) {
+    if (!freightMsg) return;
+    freightMsg.textContent = message || "";
+    freightMsg.hidden = !message;
+  }
+  function renderFreightOptions() {
+    if (!freightOptionsEl) return;
+    freightOptionsEl.innerHTML = "";
+    freightState.options.forEach(function (option) {
+      var label = document.createElement("label");
+      label.className = "freight-option";
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "freight-option";
+      radio.value = String(option.servico_id);
+      radio.checked = freightState.selected === option;
+      radio.setAttribute("aria-label", "Frete " + freightServiceLabel(option) +
+        ", " + brl(option.preco) +
+        (freightPrazoText(option) ? ", prazo de " + freightPrazoText(option) : ""));
+      radio.addEventListener("change", function () {
+        freightState.selected = option;
+        setFreightMsg("");
+        renderCart();
+      });
+      var main = document.createElement("span");
+      main.className = "freight-option-main";
+      var strong = document.createElement("strong");
+      strong.textContent = freightServiceLabel(option);
+      var small = document.createElement("small");
+      small.textContent = freightPrazoText(option)
+        ? "Prazo: " + freightPrazoText(option)
+        : "Prazo a confirmar";
+      main.appendChild(strong);
+      main.appendChild(small);
+      var price = document.createElement("span");
+      price.className = "freight-option-price";
+      price.textContent = brl(option.preco);
+      label.appendChild(radio);
+      label.appendChild(main);
+      label.appendChild(price);
+      freightOptionsEl.appendChild(label);
+    });
+  }
+  function clearFreightQuote(message) {
+    freightState.options = [];
+    freightState.selected = null;
+    freightState.quotedCep = "";
+    freightState.quotedSignature = "";
+    renderFreightOptions();
+    setFreightMsg(message || "");
+  }
+  /* Sem frete escolhido não fecha: aviso gentil e foco no campo
+     de CEP (ou na primeira opção, se já cotou). */
+  function warnFreightNeeded() {
+    showPayError("Antes de fechar, calcule o frete pelo CEP e escolha uma opção de entrega.");
+    if (freightBox && freightBox.scrollIntoView) {
+      freightBox.scrollIntoView({
+        block: "nearest",
+        behavior: REDUCED ? "auto" : "smooth"
+      });
+    }
+    var target = freightState.options.length && freightOptionsEl
+      ? freightOptionsEl.querySelector('input[name="freight-option"]')
+      : freightCepInput;
+    if (target && target.focus) {
+      try { target.focus({ preventScroll: true }); }
+      catch (e) { target.focus(); }
+    }
+  }
+  function normalizeFreightOption(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (raw.servico_id == null || raw.servico_id === "") return null;
+    var preco = Number(raw.preco);
+    if (!isFinite(preco) || preco < 0) return null;
+    var prazo = Number(raw.prazo_dias);
+    return {
+      servico_id: raw.servico_id,
+      nome: String(raw.nome || "Entrega"),
+      empresa: String(raw.empresa || ""),
+      preco: Math.round(preco * 100) / 100,
+      prazo_dias: isFinite(prazo) && prazo > 0 ? Math.round(prazo) : null
+    };
+  }
+  function quoteFreight() {
+    if (!FRETE_ATIVO || freightState.loading || !cart.length) return;
+    var digits = cepDigits(freightCepInput.value);
+    freightCepInput.value = formatCep(digits);
+    if (digits.length !== 8) {
+      setFreightMsg("Confere o CEP pra gente? Ele tem 8 números, no formato 00000-000.");
+      freightCepInput.focus();
+      return;
+    }
+    var signature = cartSignature();
+    freightState.loading = true;
+    freightCalcBtn.disabled = true;
+    freightCalcBtn.textContent = "Calculando…";
+    cartPayError.hidden = true;
+    setFreightMsg("Calculando o frete…");
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+    var init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cep_destino: digits,
+        itens: cart.map(function (item) {
+          return { nome: item.name, cor: item.color, quantidade: item.qty };
+        })
+      })
+    };
+    if (ctrl) init.signal = ctrl.signal;
+    function finish() {
+      if (timer) clearTimeout(timer);
+      freightState.loading = false;
+      freightCalcBtn.disabled = false;
+      freightCalcBtn.textContent = "Calcular";
+    }
+    fetch("/api/frete", init).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (!res.ok || !data || !Array.isArray(data.opcoes)) {
+          throw new Error("frete");
+        }
+        /* A sacola ou o CEP mudou enquanto cotava: a resposta já
+           não vale para o pedido atual. */
+        if (signature !== cartSignature() ||
+            digits !== cepDigits(freightCepInput.value)) {
+          clearFreightQuote("Sua sacola mudou — calcule o frete de novo para atualizar as opções.");
+          renderCart();
+          return;
+        }
+        var options = data.opcoes.map(normalizeFreightOption)
+          .filter(function (option) { return !!option; })
+          .sort(function (a, b) { return a.preco - b.preco; });
+        if (!options.length) {
+          clearFreightQuote("Não encontramos opções de frete para esse CEP agora. Confere o CEP ou chama a gente no WhatsApp.");
+          renderCart();
+          return;
+        }
+        freightState.options = options;
+        freightState.selected = null;
+        freightState.quotedCep = digits;
+        freightState.quotedSignature = signature;
+        renderFreightOptions();
+        setFreightMsg("Escolha uma opção de frete para fechar o pedido.");
+        renderCart();
+      });
+    }).catch(function () {
+      /* Erro ou 503 da cotação: aviso gentil, sacola intacta. */
+      clearFreightQuote("Não conseguimos calcular o frete agora. Tenta de novo em instantes — sua sacola continua aqui.");
+      renderCart();
+    }).then(finish, finish);
+  }
+  if (FRETE_ATIVO) {
+    freightBox = document.createElement("div");
+    freightBox.className = "freight-box";
+    freightBox.id = "freight-box";
+    freightBox.innerHTML =
+      '<div class="freight-head"><strong>Frete</strong>' +
+        "<span>Entrega para todo o Brasil</span></div>" +
+      '<div class="freight-row">' +
+        '<label><span>CEP de destino</span>' +
+          '<input type="text" id="freight-cep" inputmode="numeric" ' +
+            'autocomplete="postal-code" placeholder="00000-000" maxlength="9" />' +
+        "</label>" +
+        '<button type="button" class="freight-calc" id="freight-calc">Calcular</button>' +
+      "</div>" +
+      '<p class="freight-msg" id="freight-msg" role="status" aria-live="polite" hidden></p>' +
+      '<div class="freight-options" id="freight-options" role="radiogroup" ' +
+        'aria-label="Opções de frete"></div>';
+    cartFoot.insertBefore(freightBox, cartFoot.firstElementChild);
+    freightCepInput = document.getElementById("freight-cep");
+    freightCalcBtn = document.getElementById("freight-calc");
+    freightMsg = document.getElementById("freight-msg");
+    freightOptionsEl = document.getElementById("freight-options");
+    freightCalcBtn.addEventListener("click", quoteFreight);
+    freightCepInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); quoteFreight(); }
+    });
+    freightCepInput.addEventListener("input", function () {
+      var digits = cepDigits(freightCepInput.value);
+      freightCepInput.value = formatCep(digits);
+      /* CEP diferente do cotado invalida opções e escolha. */
+      if ((freightState.options.length || freightState.selected) &&
+          digits !== freightState.quotedCep) {
+        clearFreightQuote("");
+        renderCart();
+      }
+    });
+    /* Com frete para todo o Brasil, o campo de bairro/cidade
+       deixa de ser "no DF". */
+    var addressInput = document.getElementById("cart-address");
+    var addressLabel = addressInput.parentNode.querySelector(".cart-field-label");
+    if (addressLabel) addressLabel.textContent = "Bairro / cidade (opcional)";
+    addressInput.placeholder = "Ex.: sua cidade";
+  }
+
   function cartQtyTotal() {
     return cart.reduce(function (sum, item) { return sum + item.qty; }, 0);
   }
@@ -3791,13 +4109,23 @@
       else consult += item.qty;
     });
     var discount = subtotal * PIX_DISCOUNT;
+    /* Frete desligado: taxa fixa do DF, como sempre. Ligado: a
+       opção escolhida substitui os R$ 10 (sem escolha, ainda não
+       entra valor nenhum — o fechamento pede o cálculo antes).
+       O Pix −5% continua só sobre as peças, nunca sobre o frete. */
+    var freight = FRETE_ATIVO && cart.length ? freightState.selected : null;
+    var delivery = !cart.length ? 0
+      : FRETE_ATIVO ? (freight ? freight.preco : 0)
+      : DELIVERY_FEE;
     return {
       items: cart.slice(),
       subtotal: subtotal,
       discount: discount,
-      delivery: cart.length ? DELIVERY_FEE : 0,
-      totalPix: subtotal - discount + (cart.length ? DELIVERY_FEE : 0),
-      totalCard: subtotal + (cart.length ? DELIVERY_FEE : 0),
+      delivery: delivery,
+      freight: freight,
+      freightCep: freight ? freightState.quotedCep : "",
+      totalPix: subtotal - discount + delivery,
+      totalCard: subtotal + delivery,
       consultCount: consult,
       method: payMethod()
     };
@@ -3812,9 +4140,22 @@
     lines.push("");
     lines.push("Subtotal: " + brl(order.subtotal));
     lines.push("Desconto no Pix (5%): −" + brl(order.discount));
-    lines.push("Entrega no DF: " + brl(order.delivery));
-    lines.push("Total no Pix: " + brl(order.totalPix));
-    lines.push("Total no débito/crédito: " + brl(order.totalCard));
+    if (FRETE_ATIVO) {
+      if (order.freight) {
+        lines.push("Frete (" + freightServiceLabel(order.freight) +
+          " — CEP " + formatCep(order.freightCep) +
+          (freightPrazoText(order.freight)
+            ? ", prazo de " + freightPrazoText(order.freight) : "") +
+          "): " + brl(order.delivery));
+      } else {
+        lines.push("Frete: a calcular pelo CEP");
+      }
+    } else {
+      lines.push("Entrega no DF: " + brl(order.delivery));
+    }
+    var semFrete = FRETE_ATIVO && !order.freight ? " (sem o frete)" : "";
+    lines.push("Total no Pix: " + brl(order.totalPix) + semFrete);
+    lines.push("Total no débito/crédito: " + brl(order.totalCard) + semFrete);
     if (order.consultCount) {
       lines.push("Obs.: item(ns) com valor a consultar não entraram nos totais.");
     }
@@ -3833,6 +4174,13 @@
 
   function renderCart() {
     cartPayError.hidden = true; /* sacola mudou: aviso antigo não vale mais */
+    /* Frete ligado: mexeu nos itens/quantidades, a cotação antiga
+       não vale mais — limpa opções e escolha pra cotar de novo. */
+    if (FRETE_ATIVO &&
+        (freightState.options.length || freightState.selected) &&
+        freightState.quotedSignature !== cartSignature()) {
+      clearFreightQuote("Sua sacola mudou — calcule o frete de novo para atualizar as opções.");
+    }
     var total = cartQtyTotal();
     cartCountEl.textContent = total;
     cartCountEl.hidden = total === 0;
@@ -3848,6 +4196,7 @@
         "</div>";
       cartFoot.hidden = true;
       cartActions.hidden = true;
+      if (FRETE_ATIVO) setFreightMsg("");
       document.getElementById("cart-empty-cta").addEventListener("click", closeCart);
       return;
     }
@@ -3895,23 +4244,49 @@
     var order = buildOrder();
     var isPix = order.method === "pix";
     var methodLabel = { pix: "no Pix", debito: "no débito", credito: "no crédito" }[order.method];
+    var deliveryLine = FRETE_ATIVO
+      ? order.freight
+        ? "<div><dt>Frete · " + escapeHtml(freightServiceLabel(order.freight)) +
+            "</dt><dd>" + brl(order.delivery) + "</dd></div>"
+        : "<div><dt>Frete</dt><dd>Calcular pelo CEP</dd></div>"
+      : "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
     cartLines.innerHTML =
       "<div><dt>Subtotal</dt><dd>" + brl(order.subtotal) + "</dd></div>" +
       (isPix
         ? '<div class="discount"><dt>Desconto no Pix (5%)</dt><dd>−' + brl(order.discount) + "</dd></div>"
         : "") +
-      "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>" +
+      deliveryLine +
       '<div class="total"><dt>Total ' + methodLabel + "</dt><dd>" +
-        brl(isPix ? order.totalPix : order.totalCard) + "</dd></div>";
-    cartNote.textContent =
-      (isPix
+        brl(isPix ? order.totalPix : order.totalCard) +
+        (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
+    var comparison =
+      isPix
         ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) + " — e no crédito dá pra parcelar. "
         : order.method === "credito"
           ? "Total no crédito pelo Mercado Pago, com parcelamento. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
-          : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ") +
-      "Entrega somente no DF" +
-      (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
-    checkoutBtn.href = checkoutHref(order);
+          : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ";
+    if (FRETE_ATIVO && !order.freight) {
+      cartNote.textContent =
+        "Os totais acima ainda não incluem o frete. Calcule pelo CEP e escolha uma opção para fechar o pedido" +
+        (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
+    } else if (FRETE_ATIVO) {
+      cartNote.textContent = comparison +
+        "Frete para o CEP " + formatCep(order.freightCep) + " · " +
+        freightServiceLabel(order.freight) +
+        (freightPrazoText(order.freight)
+          ? ", prazo de " + freightPrazoText(order.freight) : "") +
+        (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
+    } else {
+      cartNote.textContent = comparison +
+        "Entrega somente no DF" +
+        (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
+    }
+    /* Frete ligado e ainda sem opção escolhida: o WhatsApp não
+       abre — o clique pede o cálculo antes (ver o listener). */
+    checkoutBtn.href = freightReady() ? checkoutHref(order) : "#";
+    if (FRETE_ATIVO) {
+      checkoutBtn.setAttribute("aria-disabled", freightReady() ? "false" : "true");
+    }
     cartFoot.hidden = false;
     cartActions.hidden = false;
   }
@@ -3970,7 +4345,7 @@
   });
   ["cart-name", "cart-address"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", function () {
-      checkoutBtn.href = checkoutHref(buildOrder());
+      checkoutBtn.href = freightReady() ? checkoutHref(buildOrder()) : "#";
     });
   });
   /* O pedido nasce no servidor (função /api/criar-pagamento), que
@@ -4006,20 +4381,41 @@
     if (!cart.length) return;
     try {
       var order = buildOrder();
+      var payload = {
+        acao: "registrar_pedido_whatsapp",
+        itens: orderItemsRequest(order),
+        cliente_nome: document.getElementById("cart-name").value.trim(),
+        forma_pagamento: order.method
+      };
+      /* Frete ligado: o registro guarda CEP, serviço e valor
+         escolhido (a mensagem do WhatsApp leva os mesmos dados). */
+      if (FRETE_ATIVO && order.freight) {
+        payload.frete = {
+          cep_destino: order.freightCep,
+          servico_id: order.freight.servico_id,
+          empresa: order.freight.empresa,
+          nome: order.freight.nome,
+          servico: freightServiceLabel(order.freight),
+          preco: order.freight.preco,
+          prazo_dias: order.freight.prazo_dias
+        };
+      }
       fetch("/api/criar-pagamento", {
         method: "POST",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          acao: "registrar_pedido_whatsapp",
-          itens: orderItemsRequest(order),
-          cliente_nome: document.getElementById("cart-name").value.trim(),
-          forma_pagamento: order.method
-        })
+        body: JSON.stringify(payload)
       }).then(function () {}, function () {});
     } catch (e) { /* silencioso de propósito: nunca travar o WhatsApp */ }
   }
-  checkoutBtn.addEventListener("click", registerWhatsAppOrder);
+  checkoutBtn.addEventListener("click", function (e) {
+    if (!freightReady()) {
+      e.preventDefault();
+      warnFreightNeeded();
+      return;
+    }
+    registerWhatsAppOrder();
+  });
 
   /* ---------- Pagar agora (Mercado Pago Checkout Pro) ----------
      Guarda um resumo na sessão (para montar a mensagem do
@@ -4087,6 +4483,10 @@
       showPayError("Não foi possível abrir o pagamento online agora — você pode finalizar pelo WhatsApp.");
       return;
     }
+    if (!freightReady()) {
+      warnFreightNeeded();
+      return;
+    }
     if (order.consultCount || !(order.subtotal > 0)) {
       showPayError("Sua sacola tem item com valor a consultar, então esse pedido fecha pelo WhatsApp — é rapidinho.");
       return;
@@ -4105,6 +4505,18 @@
       pedido_id: null,
       status_token: null
     };
+    /* Frete ligado: o total acima já inclui o frete escolhido e
+       o resumo guarda os dados dele para a mensagem da volta. */
+    if (FRETE_ATIVO && order.freight) {
+      summary.frete = {
+        cep_destino: formatCep(order.freightCep),
+        servico_id: order.freight.servico_id,
+        empresa: order.freight.empresa,
+        nome: order.freight.nome,
+        preco: order.freight.preco,
+        prazo_dias: order.freight.prazo_dias
+      };
+    }
     savePaySummary(summary);
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     /* O prazo cobre também a leitura do corpo da resposta: o
@@ -4114,14 +4526,23 @@
     var timer = ctrl
       ? setTimeout(function () { ctrl.abort(); }, 15000)
       : null;
+    var payPayload = {
+      itens: orderItemsRequest(order),
+      cliente_nome: name,
+      forma_pagamento: order.method
+    };
+    /* Frete ligado: vão só CEP + servico_id — nunca o preço.
+       Quem re-cota e cobra o valor certo é o servidor. */
+    if (FRETE_ATIVO && order.freight) {
+      payPayload.frete = {
+        cep_destino: order.freightCep,
+        servico_id: order.freight.servico_id
+      };
+    }
     var init = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itens: orderItemsRequest(order),
-        cliente_nome: name,
-        forma_pagamento: order.method
-      })
+      body: JSON.stringify(payPayload)
     };
     if (ctrl) init.signal = ctrl.signal;
     fetch("/api/criar-pagamento", init).then(function (res) {
@@ -4221,6 +4642,23 @@
         } else if (methodLabel[summary.forma]) {
           lines.push("Forma de pagamento: " + methodLabel[summary.forma]);
         }
+        if (summary.frete && typeof summary.frete === "object") {
+          var freteLabel = summary.frete.empresa && summary.frete.nome
+            ? summary.frete.empresa + " · " + summary.frete.nome
+            : summary.frete.nome || summary.frete.empresa || "Entrega";
+          var freteLine = "Frete: " + freteLabel;
+          if (summary.frete.cep_destino) {
+            freteLine += " para o CEP " + summary.frete.cep_destino;
+          }
+          if (typeof summary.frete.preco === "number") {
+            freteLine += " — " + brl(summary.frete.preco);
+          }
+          if (summary.frete.prazo_dias) {
+            freteLine += " (prazo de " + summary.frete.prazo_dias +
+              (summary.frete.prazo_dias === 1 ? " dia útil" : " dias úteis") + ")";
+          }
+          lines.push(freteLine);
+        }
         if (summary.nome) lines.push("Nome: " + summary.nome);
         if (summary.bairro) lines.push("Bairro/cidade: " + summary.bairro);
         if (summary.pedido_id != null) lines.push("Pedido nº " + summary.pedido_id);
@@ -4248,7 +4686,9 @@
       pago: {
         title: "Pagamento confirmado",
         text: "Obrigada pela compra! Seu pagamento foi confirmado. " +
-          "Envie o pedido no WhatsApp pra gente combinar a entrega no DF.",
+          (summary && summary.frete
+            ? "Envie o pedido no WhatsApp pra gente combinar a entrega."
+            : "Envie o pedido no WhatsApp pra gente combinar a entrega no DF."),
         btn: "Enviar pedido no WhatsApp",
         icon: ICONS.check
       },
