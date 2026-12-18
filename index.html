@@ -3533,6 +3533,63 @@
   .av-field input[type="file"]::file-selector-button{
     border-radius:var(--radius-pill);
   }
+
+  /* ============================================================
+     Hero em fade (pedido do dono, 18/12 noite): em vez de o
+     slide "passar" deslizando pro lado, um dissolve no outro
+     no mesmo lugar — crossfade de .7s, sem deslocamento do
+     trilho. Os slides ficam empilhados na mesma célula do
+     grid: a altura do hero é a do slide mais alto e não muda
+     na troca (sem layout shift, sem rolagem horizontal).
+     O encontro escrita/modelo continua, mais sutil e depois
+     do fade: deslocamento menor que o padding do painel
+     (nada encosta na borda nem corta) e só transform — quem
+     faz a opacidade é o fade do slide, sem somar os dois.
+     Setas, bolinhas, autoplay de 6s e pausa no hover/foco
+     seguem como estavam; o JS só parou de mover o trilho.
+     ============================================================ */
+  .hero-track{display:grid;transition:none}
+  .hero-slide{
+    grid-area:1/1;min-width:0;position:relative;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .7s ease,visibility 0s linear .7s;
+  }
+  .hero-slide.active{
+    opacity:1;visibility:visible;pointer-events:auto;z-index:1;
+    transition:opacity .7s ease,visibility 0s;
+  }
+  /* Encontro sutil pós-fade: escrita da esquerda, modelo da
+     direita, começando quando o fade já assentou */
+  .hero{--hero-shift:34px}
+  @keyframes hero-text-in{
+    from{transform:translateX(calc(var(--hero-shift) * -1))}
+    to{transform:translateX(0)}
+  }
+  @keyframes hero-photo-in{
+    from{transform:translateX(var(--hero-shift))}
+    to{transform:translateX(0)}
+  }
+  .hero-slide.active .hero-panel > *{
+    animation:hero-text-in .75s cubic-bezier(.22,.61,.21,1) .45s backwards;
+  }
+  .hero-slide.active .hero-panel > :nth-child(2){animation-delay:.53s}
+  .hero-slide.active .hero-panel > :nth-child(3){animation-delay:.61s}
+  .hero-slide.active .hero-panel > :nth-child(4){animation-delay:.69s}
+  .hero-slide.active .hero-panel > :nth-child(5){animation-delay:.77s}
+  .hero-slide.active .hero-photo img{
+    animation:hero-photo-in .8s cubic-bezier(.22,.61,.21,1) .45s backwards;
+  }
+  @media (max-width:860px){
+    .hero{--hero-shift:20px}
+  }
+  /* Movimento reduzido: troca praticamente instantânea,
+     sem encontro (o autoplay já fica desligado no JS) */
+  @media (prefers-reduced-motion:reduce){
+    .hero-slide{transition:opacity .01s linear,visibility 0s linear .01s}
+    .hero-slide.active{transition:opacity .01s linear,visibility 0s}
+    .hero-slide.active .hero-panel > *,
+    .hero-slide.active .hero-photo img{animation:none}
+  }
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
@@ -4616,7 +4673,8 @@
     restart();
   })();
 
-  /* Hero carrossel */
+  /* Hero carrossel em fade: a troca é só a classe .active
+     (o CSS dissolve um slide no outro, sem mover o trilho) */
   (function () {
     var track = document.getElementById("hero-track");
     var slides = track.children.length;
@@ -4635,7 +4693,6 @@
     }
     function go(n) {
       i = (n + slides) % slides;
-      track.style.transform = "translateX(-" + i * 100 + "%)";
       for (var s = 0; s < slides; s++) {
         var slide = track.children[s];
         var active = s === i;
