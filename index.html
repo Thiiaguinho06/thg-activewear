@@ -2317,6 +2317,120 @@
     .av-field input,.av-field select,.av-field textarea{font-size:1rem}
   }
   @media (prefers-reduced-motion:reduce){.av-star{transition:none}}
+
+  /* ============================================================
+     Fundo rosa blush + contorno preto minimalista nas fotos
+     Pedido do dono: o site ganha o rosa da marca como fundo.
+     Rosa claro (#f6dee0) nas seções principais e um tom mais
+     fundo (#f3d7da) nas alternadas; o blush cheio da logo
+     (#e3bcbf) fica no painel do hero e na seção de categorias.
+     Texto preto e vinho #8f4e59 seguem legíveis nos dois tons
+     (contraste acima de 4,5:1); o cinza rosado dos textos de
+     apoio escurece um pouco pelo mesmo motivo. Faixa de avisos,
+     destaque em vídeo, banner promocional e rodapé continuam
+     pretos, como respiro de loja grande. Todas as fotos ganham
+     contorno preto fino de 1px, sem sombra, nos cantos atuais.
+     ============================================================ */
+  :root{
+    --bg-pink:#f6dee0;
+    --bg-pink-alt:#f3d7da;
+    --bg-pink-soft:#f9e9eb;
+    --tint:#f3d7da;
+    --photo-bg:#f9e9eb;
+    --muted:#6b4a51;
+    --line:rgba(17,17,17,.2);
+  }
+  body{background:var(--bg-pink)}
+
+  /* Cabeçalho no mesmo rosa, fechado por linha preta fina */
+  header{background:var(--bg-pink);border-bottom:1px solid var(--ink)}
+  nav.main{border-top-color:rgba(17,17,17,.14)}
+  .search-row{border-top-color:rgba(17,17,17,.14)}
+  .search-box{background:#fff;border:1px solid rgba(17,17,17,.55)}
+  .search-box:focus-within{background:#fff;border-color:var(--ink)}
+  .search-results{border:1px solid var(--ink)}
+  .cart-btn:hover{background:var(--blush)}
+
+  /* Seções principais no rosa claro */
+  .beneficios,.queridinhos,.vitrine,.galeria,.como,.faq,.avaliacoes{
+    background:var(--bg-pink);color:var(--ink);
+  }
+  /* Seções alternadas um tom mais fundo */
+  .vitrine.alt,.elas,.embalagem,.tamanhos,.historia{
+    background:var(--bg-pink-alt);color:var(--ink);
+  }
+  /* Categorias no blush cheio da logo */
+  .categorias{background:var(--blush);color:var(--ink)}
+  .categorias .section-sub{color:var(--body-soft)}
+
+  /* Hero: painel rosé acompanha o fundo novo; foto separada
+     do painel por linha preta fina, sem moldura pesada */
+  .hero{background:var(--bg-pink);border-bottom:1px solid var(--ink)}
+  .hero-panel.rose{background:var(--bg-pink-alt)}
+  @media (min-width:861px){
+    .hero{border-inline:1px solid var(--ink)}
+    .hero-photo{border-left:1px solid var(--ink)}
+  }
+  @media (max-width:860px){
+    .hero-photo{border-bottom:1px solid var(--ink)}
+  }
+  .hero-arrow{border:1px solid var(--ink);box-shadow:none}
+
+  /* Banner promocional entre as vitrines, no mesmo traço */
+  .promo-banner{border-block:1px solid var(--ink)}
+  @media (min-width:861px){.promo-photo{border-right:1px solid var(--ink)}}
+  @media (max-width:860px){.promo-photo{border-bottom:1px solid var(--ink)}}
+
+  /* Contorno preto fino em volta das fotos */
+  .card-photo,.cat-card,.elas-item,.galeria-item,
+  .historia-photo img,.embalagem-item img,
+  .cart-item img,.search-item img{
+    border:1px solid var(--ink);box-shadow:none;
+  }
+  .card-photo,.cat-card,.elas-item,.galeria-item{background:var(--bg-pink-soft)}
+  .historia-photo,.embalagem-item{background:transparent}
+  /* Sobre o fundo preto, o contorno do vídeo e da foto ampliada
+     é blush fino, para o traço continuar visível */
+  .destaque-video{border:1px solid rgba(227,188,191,.55);box-shadow:none}
+  .lightbox-figure img{border:1px solid rgba(227,188,191,.55);box-shadow:none}
+
+  /* Selos sobre a foto no mesmo contorno */
+  .stock-badge,.real-badge{border:1px solid var(--ink)}
+  .stock-badge.last{border-color:var(--ink)}
+  /* Bolinha de cor clara não some no fundo rosa */
+  .swatch-dot{border-color:rgba(17,17,17,.45)}
+
+  /* Painéis brancos sobre o rosa, com o mesmo traço fino */
+  .step,.size-card,.av-card,.av-form,.notice{
+    background:#fff;border:1px solid var(--ink);box-shadow:none;
+  }
+  .notice{border-style:dashed}
+  .av-empty{background:var(--bg-pink-alt)}
+  .av-field input,.av-field select,.av-field textarea{
+    background:var(--bg-pink-soft);border-color:rgba(17,17,17,.4);
+  }
+  .embalagem-detalhes li{background:#fff;border:1px solid var(--ink)}
+  .benef .icon{background:#fff;border:1px solid var(--ink)}
+  .rail-arrow{border:1px solid var(--ink);box-shadow:none}
+  .rail-arrow:hover{border-color:var(--ink)}
+  .btn-white,.btn-blush{border:1px solid var(--ink)}
+  .btn-outline{border-color:var(--ink)}
+  .btn-outline:hover{background:#fff;border-color:var(--ink)}
+  .historia-actions .btn-outline{border-color:var(--ink);color:var(--ink)}
+  .historia-actions .btn-outline:hover{background:#fff;border-color:var(--ink)}
+
+  /* Linhas internas um pouco mais presentes sobre o rosa */
+  .card-actions-row{border-top-color:rgba(17,17,17,.28)}
+  .faq-item,.faq-item:last-child{border-color:rgba(17,17,17,.35)}
+  .historia-list li,.historia-list li:last-child{border-color:rgba(17,17,17,.28)}
+  .benef + .benef{border-left-color:rgba(17,17,17,.2)}
+  @media (max-width:1020px){
+    .benef:nth-child(n+3){border-top-color:rgba(17,17,17,.2)}
+  }
+
+  /* Sacola continua branca para leitura do checkout,
+     fechada pelo mesmo contorno preto */
+  .cart-drawer{border-left:1px solid var(--ink)}
 </style>
 <script>
   /* Se alguma foto falhar ao carregar (rede/hospedagem), tenta de novo
