@@ -3703,25 +3703,62 @@
      cabeçalho. overflow-x:clip corta o vazamento lateral sem
      criar contêiner — a barra flutuante arredondada gruda no
      topo (10px desktop / 8px celular) a página inteira.
-     Como o vidro é sutil sobre o rosa, a tinta da barra sobe
-     para blush quase sólido (.92/.88) com blur leve: ao rolar
-     sobre foto, texto ou seção escura, nada vaza por trás e
-     logo/menu/busca seguem 100% legíveis. Âncoras do menu
-     param abaixo da barra (scroll-margin já ajustado).
+     Vidro de verdade na barra (pedido do dono, 18/12 20h03:
+     "Se tivesse o efeito de glass na barra, deixaria de
+     boas" — ela pode acompanhar a rolagem, desde que o
+     vidro apareça). A tinta quase sólida (.94/.90) da versão
+     anterior escondia o efeito; agora é translúcida
+     (.52/.44) com blur forte e saturação: ao rolar sobre
+     foto colorida, texto ou a seção escura da Virgínia, o
+     fundo aparece borrado através da barra, como nas
+     prévias do teste de mesa. Legibilidade vem do fio de
+     luz atrás do texto (text-shadow claro) e da borda/
+     brilho interno, sem voltar a quase sólido. Âncoras do
+     menu param abaixo da barra (scroll-margin já ajustado).
      ============================================================ */
   body{overflow-x:clip}
   header{
     position:sticky;top:10px;z-index:80;
-    background:linear-gradient(180deg,rgba(252,243,244,.94),rgba(248,231,232,.90));
-    -webkit-backdrop-filter:blur(14px) saturate(1.4);
-    backdrop-filter:blur(14px) saturate(1.4);
-    border:1px solid rgba(255,255,255,.8);
-    box-shadow:0 14px 36px rgba(110,56,66,.26),inset 0 1px 0 rgba(255,255,255,.85);
+    background:linear-gradient(180deg,rgba(255,244,246,.52),rgba(248,226,229,.44));
+    -webkit-backdrop-filter:blur(20px) saturate(1.8);
+    backdrop-filter:blur(20px) saturate(1.8);
+    border:1px solid rgba(255,255,255,.7);
+    box-shadow:0 14px 36px rgba(110,56,66,.28),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.35);
   }
-  .search-box{background:rgba(255,255,255,.78)}
-  .search-box:focus-within{background:rgba(255,255,255,.95)}
+  /* Fio de luz atrás do texto: logo, menu (com "PIX −5%"),
+     @thg_activewear e busca legíveis sobre fundo claro e
+     escuro, sem precisar engrossar a tinta do vidro */
+  header .side-link,header nav.main a,header .search-box input{
+    text-shadow:0 1px 12px rgba(255,248,248,.8),0 0 2px rgba(255,248,248,.65);
+  }
+  /* Busca em pílula de vidro translúcido dentro da barra;
+     ao focar clareia um pouco para digitar bem */
+  .search-box{
+    background:rgba(255,255,255,.38);
+    -webkit-backdrop-filter:blur(20px) saturate(1.8);
+    backdrop-filter:blur(20px) saturate(1.8);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 20px rgba(110,56,66,.20);
+  }
+  .search-box:focus-within{background:rgba(255,255,255,.62)}
   @media (max-width:760px){
     header{top:8px}
+  }
+  /* Fallbacks reaplicados DEPOIS do vidro reforçado (este
+     bloco vem por último no CSS e venceria os de cima):
+     sem backdrop-filter ou com transparência reduzida no
+     sistema, a barra volta ao blush sólido e a busca ao
+     branco, com o texto preto legível em qualquer fundo */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    header{background:var(--bg-pink)}
+    .search-box{background:#fff}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    header,.search-box{
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+    }
+    header{background:var(--bg-pink)}
+    .search-box{background:#fff}
   }
   /* Sem fallback para overflow:hidden: ele quebraria o sticky
      de novo; navegadores antigos sem clip simplesmente não
