@@ -7,12 +7,25 @@
 //      O edit_token aparece UMA única vez (a cliente guarda o
 //      link de edição); no banco fica só o hash SHA-256 dele.
 // GET /api/avaliacoes?id=N&token=<edit_token>
-//   -> dados da avaliação da cliente, só com o token certo.
-//      Token errado ou id inexistente: 404 genérico.
+//   -> dados da avaliação da cliente, só com o token certo
+//      (inclui editada/pode_editar). Token errado ou id
+//      inexistente: 404 genérico.
 // PATCH /api/avaliacoes
 //   { id, token, cliente_nome, produto_id, nota, comentario, foto_url }
 //   -> atualiza mantendo aprovado=true (edição também é
 //      automática; o dono pode ocultar depois no painel).
+//
+// Edição ÚNICA (thg-edicao-unica-v1, regra do dono): a cliente
+// edita a própria avaliação no máximo uma vez, tudo automático.
+// A marca é a coluna editada_em (supabase-avaliacoes-edicao-
+// unica.sql). Vale pros dois caminhos: PATCH com token e
+// reenvio pelo formulário com o mesmo nome (normalizado: sem
+// acento, caixa e espaços extras) — nesse caso o POST atualiza
+// a avaliação aprovada existente em vez de duplicar, já
+// contando como a única edição. Quem já editou recebe 409
+// { erro: "ja_editou" }. Sem a coluna editada_em no banco, o
+// comportamento é o antigo (cria/edita sem limite) e a regra
+// só passa a valer depois que o SQL for rodado.
 //
 // foto_url só é aceita do bucket "avaliacoes" do próprio
 // Supabase — URL externa é recusada. A foto em si sobe direto
@@ -179,17 +192,39 @@ async function productExists(url, key, produtoId) {
   return Array.isArray(r.data) && r.data.length > 0;
 }
 
+// true quando o erro do Supabase é "coluna editada_em não
+// existe" (SQL da edição única ainda não rodado).
+function missingEditadaColumn(data) {
+  return JSON.stringify(data || "").indexOf("editada_em") !== -1;
+}
+
 async function fetchReview(url, key, id) {
-  const r = await supabaseFetch(
+  const base = "id,cliente_nome,produto_id,nota,comentario,foto_url,aprovado,edit_token_hash";
+  let r = await supabaseFetch(
     url, key,
-    "/rest/v1/avaliacoes?select=id,cliente_nome,produto_id,nota,comentario,foto_url,aprovado,edit_token_hash&id=eq." +
+    "/rest/v1/avaliacoes?select=" + base + ",editada_em&id=eq." +
       encodeURIComponent(id)
   );
+  let editadaSuportada = true;
+  if (!r.ok && missingEditadaColumn(r.data)) {
+    // Sem a coluna: lê como antes; a regra da edição única
+    // só vale depois do SQL.
+    editadaSuportada = false;
+    r = await supabaseFetch(
+      url, key,
+      "/rest/v1/avaliacoes?select=" + base + "&id=eq." +
+        encodeURIComponent(id)
+    );
+  }
   if (!r.ok) return { erro: true };
-  return { row: Array.isArray(r.data) && r.data.length ? r.data[0] : null };
+  return {
+    row: Array.isArray(r.data) && r.data.length ? r.data[0] : null,
+    editadaSuportada: editadaSuportada
+  };
 }
 
 function publicReview(row) {
+  const editada = !!(row && row.editada_em);
   return {
     id: row.id,
     cliente_nome: row.cliente_nome,
@@ -197,7 +232,9 @@ function publicReview(row) {
     nota: row.nota,
     comentario: row.comentario,
     foto_url: row.foto_url,
-    aprovado: !!row.aprovado
+    aprovado: !!row.aprovado,
+    editada: editada,
+    pode_editar: !editada
   };
 }
 
@@ -228,6 +265,46 @@ function normalizeText(s) {
   return String(s || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+// Nome comparável pra substituição automática: sem acento,
+// sem caixa, espaços das pontas e repetidos fora.
+// "  Ana   Carolina " e "ana carolina" são a mesma pessoa aqui.
+function normalizeName(s) {
+  return normalizeText(s).trim().replace(/\s+/g, " ");
+}
+
+// Decide o que o POST faz com as avaliações aprovadas de mesmo
+// nome (já filtradas, mais recente primeiro):
+//   nenhuma    -> cria avaliação nova
+//   substituir -> atualiza a existente (é a única edição dela)
+//   ja_editou  -> recusa gentil, sem duplicar
+function chooseNameMatch(rows) {
+  if (!Array.isArray(rows) || !rows.length) return { tipo: "nenhuma", row: null };
+  const row = rows[0];
+  if (row.editada_em) return { tipo: "ja_editou", row: row };
+  return { tipo: "substituir", row: row };
+}
+
+// Avaliações aprovadas com o mesmo nome normalizado, mais
+// recente primeiro. Sem a coluna editada_em, devolve
+// suportado=false e o POST segue como antes (cria nova).
+async function findApprovedByName(url, key, nome) {
+  const nomeNorm = normalizeName(nome);
+  if (!nomeNorm) return { suportado: true, rows: [] };
+  const r = await supabaseFetch(
+    url, key,
+    "/rest/v1/avaliacoes?select=id,cliente_nome,produto_id,foto_url,editada_em,criado_em" +
+      "&aprovado=eq.true&order=criado_em.desc&limit=200"
+  );
+  if (!r.ok) {
+    if (missingEditadaColumn(r.data)) return { suportado: false, rows: [] };
+    return { erro: true, rows: [] };
+  }
+  const rows = (Array.isArray(r.data) ? r.data : []).filter(function (row) {
+    return normalizeName(row.cliente_nome) === nomeNorm;
+  });
+  return { suportado: true, rows: rows };
 }
 
 const PROFANITY = [
@@ -383,9 +460,6 @@ async function handler(req, res) {
       if (!(await checkPhoto(v.fields.foto_url))) {
         return sendJson(res, 400, { erro: "foto_invalida" });
       }
-      if (await isRepeatedComment(url, serviceKey, v.fields.comentario)) {
-        return sendJson(res, 400, { erro: "conteudo_nao_permitido" });
-      }
       const hash = ipHash(req, serviceKey);
       if (await rateLimited(url, serviceKey, hash)) {
         return sendJson(res, 429, { erro: "muitas_avaliacoes" });
@@ -395,6 +469,63 @@ async function handler(req, res) {
         const exists = await productExists(url, serviceKey, v.fields.produto_id);
         if (exists === null) return sendJson(res, 503, { erro: "banco_indisponivel" });
         if (!exists) return sendJson(res, 400, { erro: "produto_invalido" });
+      }
+
+      // Edição única por reenvio (thg-edicao-unica-v1): já
+      // existe avaliação aprovada com o mesmo nome? Atualiza
+      // ela (conta como a única edição) em vez de duplicar;
+      // se ela já foi editada, recusa sem criar outra. Todos
+      // os filtros acima já valeram; só o comentário repetido
+      // é pulado na substituição legítima (ela pode reenviar
+      // o mesmo texto com foto/nota novas).
+      const byName = await findApprovedByName(url, serviceKey, v.fields.cliente_nome);
+      if (byName.erro) return sendJson(res, 503, { erro: "banco_indisponivel" });
+      const match = byName.suportado
+        ? chooseNameMatch(byName.rows)
+        : { tipo: "nenhuma", row: null };
+      if (match.tipo === "ja_editou") {
+        return sendJson(res, 409, { erro: "ja_editou" });
+      }
+      if (match.tipo === "substituir") {
+        const editToken = crypto.randomBytes(32).toString("base64url");
+        // editada_em=is.null no filtro: se outra edição entrar
+        // no meio, esta não passa (a única edição é atômica).
+        const r = await supabaseFetch(
+          url, serviceKey,
+          "/rest/v1/avaliacoes?id=eq." + encodeURIComponent(match.row.id) +
+            "&editada_em=is.null",
+          {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            // Reenvio sem foto/peça novas mantém as que já
+            // estavam na avaliação (remover foto continua
+            // possível pelo link de edição).
+            body: JSON.stringify(Object.assign({}, v.fields, {
+              produto_id: v.fields.produto_id != null
+                ? v.fields.produto_id : (match.row.produto_id || null),
+              foto_url: v.fields.foto_url || match.row.foto_url || null,
+              aprovado: true,
+              edit_token_hash: hashToken(editToken),
+              editada_em: new Date().toISOString()
+            }))
+          }
+        );
+        if (!r.ok) {
+          console.error("avaliacoes POST substituicao: Supabase HTTP", r.status);
+          return sendJson(res, 503, { erro: "banco_indisponivel" });
+        }
+        if (!Array.isArray(r.data) || !r.data.length) {
+          return sendJson(res, 409, { erro: "ja_editou" });
+        }
+        return sendJson(res, 200, {
+          id: match.row.id,
+          edit_token: editToken,
+          editada: true,
+          substituida: true
+        });
+      }
+      if (await isRepeatedComment(url, serviceKey, v.fields.comentario)) {
+        return sendJson(res, 400, { erro: "conteudo_nao_permitido" });
       }
 
       const editToken = crypto.randomBytes(32).toString("base64url");
@@ -422,7 +553,9 @@ async function handler(req, res) {
         console.error("avaliacoes POST: Supabase HTTP", r.status);
         return sendJson(res, 503, { erro: "banco_indisponivel" });
       }
-      return sendJson(res, 201, { id: r.data[0].id, edit_token: editToken });
+      return sendJson(res, 201, {
+        id: r.data[0].id, edit_token: editToken, editada: false
+      });
     }
 
     if (req.method === "GET") {
@@ -477,6 +610,11 @@ async function handler(req, res) {
       if (!found.row || !tokenMatches(body.token, found.row.edit_token_hash)) {
         return sendJson(res, 404, { erro: "nao_encontrada" });
       }
+      // Edição única (thg-edicao-unica-v1): já editou, não
+      // edita de novo — nem com o link certo.
+      if (found.editadaSuportada && found.row.editada_em) {
+        return sendJson(res, 409, { erro: "ja_editou" });
+      }
 
       if (v.fields.produto_id != null) {
         const exists = await productExists(url, serviceKey, v.fields.produto_id);
@@ -484,21 +622,35 @@ async function handler(req, res) {
         if (!exists) return sendJson(res, 400, { erro: "produto_invalido" });
       }
 
-      // Edição automática: continua aprovada (sem moderação prévia).
-      const r = await supabaseFetch(
-        url, serviceKey,
-        "/rest/v1/avaliacoes?id=eq." + encodeURIComponent(id),
-        {
-          method: "PATCH",
-          headers: { Prefer: "return=representation" },
-          body: JSON.stringify(Object.assign({}, v.fields, { aprovado: true }))
-        }
-      );
-      if (!r.ok || !Array.isArray(r.data) || !r.data.length) {
+      // Edição automática: continua aprovada (sem moderação
+      // prévia) e marca editada_em — é a única edição. O
+      // filtro editada_em=is.null torna a trava atômica.
+      const patchBody = Object.assign({}, v.fields, { aprovado: true });
+      let patchPath = "/rest/v1/avaliacoes?id=eq." + encodeURIComponent(id);
+      if (found.editadaSuportada) {
+        patchBody.editada_em = new Date().toISOString();
+        patchPath += "&editada_em=is.null";
+      }
+      const r = await supabaseFetch(url, serviceKey, patchPath, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(patchBody)
+      });
+      if (!r.ok) {
         console.error("avaliacoes PATCH: Supabase HTTP", r.status);
         return sendJson(res, 503, { erro: "banco_indisponivel" });
       }
-      return sendJson(res, 200, { id: id, aprovado: true });
+      if (!Array.isArray(r.data) || !r.data.length) {
+        // Com a coluna, vazio = outra edição ganhou a corrida.
+        if (found.editadaSuportada) {
+          return sendJson(res, 409, { erro: "ja_editou" });
+        }
+        console.error("avaliacoes PATCH: Supabase HTTP", r.status);
+        return sendJson(res, 503, { erro: "banco_indisponivel" });
+      }
+      return sendJson(res, 200, {
+        id: id, aprovado: true, editada: !!found.editadaSuportada
+      });
     }
 
     return sendJson(res, 405, { erro: "metodo_nao_permitido" });
@@ -509,4 +661,7 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateFields, hashToken, tokenMatches, isBotSubmission, hasBlockedContent, turnstileOk };
+module.exports._test = {
+  validateFields, hashToken, tokenMatches, isBotSubmission,
+  hasBlockedContent, turnstileOk, normalizeName, chooseNameMatch
+};

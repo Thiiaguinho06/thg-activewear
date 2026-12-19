@@ -2342,6 +2342,18 @@
     margin:3px 0 0;font-size:.82rem;letter-spacing:.08em;
     text-transform:uppercase;color:var(--muted);
   }
+  /* Edição única (thg-edicao-unica-v1): botão só no card da
+     própria cliente, enquanto ela ainda não editou */
+  .av-edit-mine{
+    font:inherit;font-weight:700;cursor:pointer;min-height:44px;
+    margin-top:14px;padding:10px 16px;border-radius:999px;
+    border:1px solid var(--ink);background:#fff;color:var(--ink);
+  }
+  .av-edit-mine:hover{background:var(--bg-pink-soft)}
+  .av-edit-mine:focus-visible{
+    outline:2px solid var(--blush);outline-offset:2px;
+    border-color:var(--rose-deep);
+  }
   .av-empty{
     grid-column:1 / -1;border:1.5px dashed rgba(143,78,89,.45);
     background:var(--tint);border-radius:var(--radius);padding:30px 28px;
@@ -3512,7 +3524,7 @@
   .btn,.add-cart,.card-cta,.share-btn,.header-wa,.photo-toggle,
   .filtro-chip,.filtros-toggle,.freight-calc,.pay-return-btn,
   .av-photo-actions button,.av-photo-fallback button,
-  .av-copy-link button,.av-new-review,.embalagem-detalhes li,
+  .av-copy-link button,.av-edit-mine,.av-new-review,.embalagem-detalhes li,
   .hero-meta li,.pay-pills span,.destaque-badge,.qty,
   .card-photo .stock-badge,.card-photo .fabric-badge,
   .card-photo .real-badge,.stock-badge,.real-badge,
@@ -4450,7 +4462,7 @@
         <form class="av-form" id="avaliacao-form" novalidate>
           <h3 id="av-form-title">Conta pra gente</h3>
           <p class="av-form-sub" id="av-form-sub">Leva menos de um minuto — e a gente lê todas.</p>
-          <p class="av-edit-note" id="av-edit-note" hidden>Você está editando a sua avaliação. Ao salvar, a alteração aparece no site na hora.</p>
+          <p class="av-edit-note" id="av-edit-note" hidden>Você está editando a sua avaliação — essa é a sua única edição, tá? Ao salvar, a alteração aparece no site na hora e não dá pra editar de novo.</p>
           <div class="av-honeypot" aria-hidden="true">
             <label>Site<input type="text" id="av-website" name="website" autocomplete="off" tabindex="-1" /></label>
           </div>
@@ -4497,7 +4509,7 @@
           </div>
           <button type="submit" class="btn btn-ink av-submit" id="av-enviar">Enviar avaliação</button>
           <div class="av-copy-link" id="av-copy-link" hidden>
-            <button type="button" id="av-copy-link-btn">Copiar link pra editar depois</button>
+            <button type="button" id="av-copy-link-btn">Copiar link de edição (vale uma única vez)</button>
             <input type="text" id="av-copy-link-url" readonly hidden aria-label="Link pra editar sua avaliação depois" />
           </div>
           <button type="button" class="av-new-review" id="av-nova-avaliacao" hidden>Escrever nova avaliação</button>
@@ -6909,7 +6921,10 @@
      no site na hora, sem aprovação prévia. Ao criar, o servidor
      devolve um edit_token que só
      a cliente tem (link de edição + localStorage dela) — é com
-     ele que ela edita depois, sem cadastro. A foto é opcional:
+     ele que ela edita depois, sem cadastro. Edição única
+     (thg-edicao-unica-v1): ela edita no máximo uma vez, pelo
+     link/botão no card dela ou reenviando com o mesmo nome (o
+     servidor atualiza a existente em vez de duplicar). A foto é opcional:
      comprimida no navegador e guardada no bucket "avaliacoes"
      do Storage; a avaliação guarda só a foto_url pública. */
   (function () {
@@ -7026,7 +7041,7 @@
         copyLinkUrl.value = editLink;
         copyLinkUrl.hidden = true;
       }
-      if (copyLinkBtn) copyLinkBtn.textContent = "Copiar link pra editar depois";
+      if (copyLinkBtn) copyLinkBtn.textContent = "Copiar link de edição (vale uma única vez)";
       if (copyLinkWrap) copyLinkWrap.hidden = false;
     }
     function hideCopyLink() {
@@ -7047,14 +7062,14 @@
             copyLinkUrl.focus();
             if (copyLinkUrl.select) copyLinkUrl.select();
           }
-          showMsg("Guarda esse link: é com ele que você edita sua avaliação depois.", true);
+          showMsg("Você pode editar uma única vez — guarda esse link: é com ele que você edita sua avaliação depois.", true);
         }
         var clipboard = window.navigator && window.navigator.clipboard;
         if (clipboard && clipboard.writeText) {
           clipboard.writeText(editLink).then(function () {
             copyLinkBtn.textContent = "Link copiado!";
             setTimeout(function () {
-              if (editLink) copyLinkBtn.textContent = "Copiar link pra editar depois";
+              if (editLink) copyLinkBtn.textContent = "Copiar link de edição (vale uma única vez)";
             }, 2500);
           }).catch(mostrarLink);
         } else {
@@ -7274,6 +7289,7 @@
           if (!res.ok) {
             var err = new Error("avaliacoes");
             err.status = res.status;
+            err.erro = data && data.erro ? String(data.erro) : "";
             throw err;
           }
           return data || {};
@@ -7326,15 +7342,15 @@
       if (formTitle) formTitle.textContent = editing ? "Editar sua avaliação" : "Conta pra gente";
       if (formSub) {
         formSub.textContent = editing
-          ? "Ajusta o que quiser e salva — a gente lê de novo."
+          ? "Ajusta o que quiser e salva — você pode editar uma única vez, tá?"
           : "Leva menos de um minuto — e a gente lê todas.";
       }
       if (editNote) editNote.hidden = !editing;
       if (newReviewBtn) newReviewBtn.hidden = !editing;
       if (formNote) {
         formNote.textContent = editing
-          ? "Ao salvar, a alteração aparece no site na hora."
-          : "Sua avaliação aparece no site na hora.";
+          ? "Ao salvar, a alteração aparece no site na hora — e essa é a sua única edição."
+          : "Sua avaliação aparece no site na hora. Você pode editar uma única vez depois.";
       }
       if (!sending) {
         submitBtn.textContent = editing ? "Salvar alterações" : "Enviar avaliação";
@@ -7379,6 +7395,21 @@
     }
 
     function enterEditMode(data, id, token, fromHash) {
+      /* Edição única já usada: não abre formulário editável,
+         só avisa (thg-edicao-unica-v1) */
+      if (data && data.editada) {
+        var storedUsed = readStoredEdit();
+        if (storedUsed && String(storedUsed.id) === String(id)) clearStoredEdit();
+        if (editState) exitEditMode(false, true);
+        hideCopyLink();
+        showMsg("Você já editou sua avaliação uma vez — ela continua no site do jeitinho que você deixou 💖", true);
+        if (fromHash) {
+          var sectionUsed = document.getElementById("avaliacoes");
+          if (sectionUsed && sectionUsed.scrollIntoView) sectionUsed.scrollIntoView();
+        }
+        refreshReviews();
+        return;
+      }
       formShownAt = Date.now();
       editState = {
         id: normalizeId(data.id != null ? data.id : id),
@@ -7448,6 +7479,10 @@
     }
 
     function renderReviews(reviews) {
+      /* Botão de editar só no card da própria cliente: este
+         aparelho tem id+token salvos e ela ainda não usou a
+         única edição (thg-edicao-unica-v1) */
+      var storedMine = readStoredEdit();
       listEl.innerHTML = reviews.map(function (r) {
         var notaR = Math.max(1, Math.min(5, parseInt(r.nota, 10) || 0));
         var nome = (r.cliente_nome || "").toString().trim() || "Cliente da THG";
@@ -7468,9 +7503,30 @@
           (comentario ? '<p class="av-comment">“' + escapeHtml(comentario) + '”</p>' : "") +
           '<p class="av-author">' + escapeHtml(nome) + "</p>" +
           (produto ? '<p class="av-product">' + escapeHtml(produto) + "</p>" : "") +
+          (storedMine && String(storedMine.id) === String(r.id) && !r.editada_em
+            ? '<button type="button" class="av-edit-mine" data-av-edit-mine="' +
+              escapeHtml(String(r.id)) + '">Editar minha avaliação</button>'
+            : "") +
         "</article>";
       }).join("");
     }
+
+    /* Clique no "Editar minha avaliação" do card dela: entra
+       no modo edição existente com o token guardado */
+    listEl.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest
+        ? e.target.closest("[data-av-edit-mine]") : null;
+      if (!btn) return;
+      var stored = readStoredEdit();
+      if (!stored || String(stored.id) !== String(btn.getAttribute("data-av-edit-mine"))) return;
+      if (editState && String(editState.id) === String(stored.id)) {
+        var section = document.getElementById("avaliacoes");
+        if (section && section.scrollIntoView) section.scrollIntoView();
+        nameInput.focus();
+        return;
+      }
+      loadEdit(stored, true);
+    });
 
     /* Lista pública: busca e re-renderiza. Chamada ao carregar e
        de novo depois de enviar/salvar, pra cliente ver a
@@ -7590,25 +7646,29 @@
       chain.then(function (result) {
         THG_TURNSTILE.reset(); /* token usado: pede um novo */
         if (editing && editState) {
-          editState.produto_id = snapshot.produto_id;
-          currentPhotoUrl = result.fotoUrl || null;
-          dropSelectedPhoto();
-          photoRemoved = false;
-          productTouched = false;
-          refreshPhotoPreview();
-          showCopyLink(editState.id, editState.token);
-          showMsg("Alterações salvas! Sua avaliação já está atualizada no site 💖", true);
+          /* Edição única usada: sai do modo edição, apaga a
+             chave guardada e o botão some do card dela */
+          exitEditMode(true, false);
+          showMsg("Alterações salvas! Sua avaliação já está atualizada no site — essa foi a sua única edição, tá? 💖", true);
           refreshReviews();
         } else {
           var data = result.data || {};
           resetFormFields();
-          if (data.id != null && data.edit_token) {
+          if (data.substituida || data.editada) {
+            /* Reenvio com o mesmo nome atualizou a avaliação
+               existente: a única edição já foi usada */
+            var storedSub = readStoredEdit();
+            if (storedSub && String(storedSub.id) === String(data.id)) clearStoredEdit();
+            hideCopyLink();
+            showMsg("Sua avaliação foi atualizada no site 💖 Você já usou a sua única edição, então não dá pra editar de novo, tá?", true);
+          } else if (data.id != null && data.edit_token) {
             storeEdit(data.id, data.edit_token);
             showCopyLink(data.id, data.edit_token);
+            showMsg("Obrigada! Sua avaliação já está no site 💖 Você pode editar uma única vez — guarda o link de edição aqui embaixo.", true);
           } else {
             hideCopyLink();
+            showMsg("Obrigada! Sua avaliação já está no site 💖", true);
           }
-          showMsg("Obrigada! Sua avaliação já está no site 💖", true);
           refreshReviews();
         }
       }).catch(function (err) {
@@ -7617,6 +7677,16 @@
           /* Desafio ainda não terminou (ou o script não
              carregou): nada foi enviado e tudo continua aqui */
           showMsg("Só um instante — a verificação de segurança ainda não terminou. Se aparecer uma caixinha de verificação aqui no formulário, conclui ela e tenta enviar de novo; seu texto continua aqui.", false);
+          return;
+        }
+        if (err && err.erro === "ja_editou") {
+          /* Edição única já usada (link ou reenvio com o
+             mesmo nome): aviso gentil, sem duplicar nada */
+          clearStoredEdit();
+          if (editState) exitEditMode(false, true);
+          hideCopyLink();
+          showMsg("Você já editou sua avaliação uma vez — ela continua no site do jeitinho que você deixou 💖", true);
+          refreshReviews();
           return;
         }
         if (editing && editState && err && err.status === 404) {
