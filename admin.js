@@ -160,11 +160,19 @@
         var filter = "&aprovado=eq." + (approved ? "true" : "false") +
           "&order=criado_em.desc&limit=100";
         try {
-          return await rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,foto_url,aprovado,criado_em,produtos(nome)" + filter);
+          // thg-edicao-unica-v1: editada_em mostra o selo
+          // "Editada (1x)" no painel.
+          return await rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,foto_url,aprovado,criado_em,editada_em,produtos(nome)" + filter);
         } catch (e) {
-          // Coluna foto_url ainda não existe (SQL da foto não rodado):
-          // lista sem foto em vez de quebrar o painel.
-          return rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,aprovado,criado_em,produtos(nome)" + filter);
+          try {
+            // Coluna editada_em ainda não existe (SQL da edição
+            // única não rodado): lista sem o selo.
+            return await rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,foto_url,aprovado,criado_em,produtos(nome)" + filter);
+          } catch (e2) {
+            // Coluna foto_url ainda não existe (SQL da foto não
+            // rodado): lista sem foto em vez de quebrar o painel.
+            return rest("/avaliacoes?select=id,produto_id,cliente_nome,nota,comentario,aprovado,criado_em,produtos(nome)" + filter);
+          }
         }
       },
       approveReview: function (id) { return patchOne("avaliacoes", id, { aprovado: true }); },
@@ -320,7 +328,8 @@
       var foto = validReviewPhotoUrl(r.foto_url, cfg.SUPABASE_URL);
       return '<article class="card"><div class="row"><h3>' + esc(nome) + '</h3>' +
         '<span class="stars shrink">' + "★".repeat(Math.max(0, Math.min(5, Number(r.nota) || 0))) + "</span></div>" +
-        '<p class="meta">' + esc(r.cliente_nome || "Cliente") + "</p>" +
+        '<p class="meta">' + esc(r.cliente_nome || "Cliente") +
+        (r.editada_em ? ' <span class="badge shrink">Editada (1x)</span>' : "") + "</p>" +
         (foto
           ? '<img class="review-photo" src="' + esc(foto) + '" alt="Foto enviada pela cliente" loading="lazy">' +
             '<p><button type="button" class="secondary" data-review-remove-photo="' + r.id + '">Remover foto</button></p>'
