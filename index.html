@@ -221,9 +221,7 @@
           "item": {
             "@type": "Product",
             "name": "Macaquinho Natascha",
-            "image": [
-              "https://www.thgactivewear.com.br/assets/real-natascha-v2.jpg"
-            ],
+            "image": "https://www.thgactivewear.com.br/assets/real-natascha-v2.jpg",
             "description": "Alças elastizadas, alta compressão. Cores disponíveis: Caramelo, Lilás.",
             "category": "Macaquinhos",
             "brand": {
@@ -5037,6 +5035,7 @@
           [arquivo, arquivo2, rótulo, arquivo3, rótulo3] = idem, com terceira foto (o botão alterna entre as três).
      note: aviso quando a foto mostrada não é da cor selecionada.
      recolored:true = foto recolorida digitalmente (sem selo "Foto real", com aviso de cor ilustrativa).
+     sharedPhoto:true = foto real de outra cor do mesmo modelo (sem selo "Foto real", com aviso da cor selecionada).
      Preços = tabela de venda da THG (Pix −5% aplicado na exibição). */
   var CATS = [
     ["Macacões", "macacoes", [
@@ -5073,9 +5072,9 @@
         ] },
       { name:"Macaquinho Natascha", detail:"Alças elastizadas, alta compressão", price:170,
         variants:[
-          {c:"Caramelo", s:"#c68e4e", stock:1, img:["real-natascha-v2.jpg","real-natascha-costas-v2.jpg","Ver as costas"]},
-          {c:"Lilás", s:"#b794c4", stock:1, img:17,
-           note:"Foto ilustrativa do modelo — a cor selecionada é o lilás."}
+          {c:"Caramelo", s:"#c68e4e", stock:1, img:["real-natascha-v2.jpg"]},
+          {c:"Lilás", s:"#b794c4", stock:1, sharedPhoto:true, img:["real-natascha-v2.jpg"],
+           note:"Foto na cor caramelo — a cor selecionada é o lilás."}
         ] }
     ]],
     ["Conjuntos com legging", "conjuntos-legging", [
@@ -5208,8 +5207,8 @@
       var v = variants[selected];
       var soldOut = !v.stock;
       var isPhoto = Array.isArray(v.img);
-      /* Foto recolorida digitalmente não ganha o selo "Foto real" */
-      var isReal = isPhoto && !v.recolored;
+      /* Foto recolorida ou de outra cor não ganha o selo "Foto real" */
+      var isReal = isPhoto && !v.recolored && !v.sharedPhoto;
       photoIdx = 0;
 
       card.classList.toggle("sold-out", soldOut);
@@ -5221,6 +5220,8 @@
         ? name + " na cor " + v.c + " — foto real da THG Activewear"
         : v.recolored
           ? name + " na cor " + v.c + " — foto com cor ilustrativa"
+          : v.sharedPhoto
+            ? name + " — foto na cor caramelo; cor selecionada: " + v.c
           : "Foto ilustrativa do modelo — " + name) + (soldOut ? " — esgotado" : "");
       soldBadge.hidden = !soldOut;
       stockBadge.hidden = v.stock !== 1;
