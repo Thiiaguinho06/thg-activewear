@@ -177,6 +177,16 @@
         if (text.length > 500) throw new Error("Comentário muito longo (máx. 500 letras).");
         return patchOne("avaliacoes", id, { comentario: text || null });
       },
+      // thg-edit-link-v1: grava só o hash do novo link de edição.
+      // O token em si nunca sai do navegador do dono (vai direto
+      // pro link que ele manda pra cliente); quem autoriza o
+      // update é o RLS com o JWT do dono.
+      setReviewEditTokenHash: function (id, hash) {
+        if (!/^[a-f0-9]{64}$/.test(String(hash || ""))) {
+          throw new Error("Não consegui gerar o link. Tenta de novo.");
+        }
+        return patchOne("avaliacoes", id, { edit_token_hash: hash });
+      },
       rejectReview: async function (id) {
         if (!isId(id)) throw new Error("Registro inválido.");
         var data = await rest("/avaliacoes?id=eq." + Number(id), { method: "DELETE" });
@@ -221,6 +231,36 @@
   async function act(fn, okMsg) {
     try { var r = await fn(); if (okMsg) toast(okMsg); return r; }
     catch (e) { toast(e.message, true); throw e; }
+  }
+
+  // Link de edição da avaliação (thg-edit-link-v1): token de 32
+  // bytes em base64url (43 letras, mesmo formato que a loja
+  // aceita); no banco entra só o SHA-256 dele.
+  function newEditToken() {
+    var bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    var bin = "";
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return window.btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function sha256Hex(text) {
+    var buf = await window.crypto.subtle.digest(
+      "SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function (b) {
+      return b.toString(16).padStart(2, "0");
+    }).join("");
+  }
+  async function copyText(text, inputEl) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      if (inputEl) {
+        inputEl.focus(); inputEl.select();
+        try { return document.execCommand("copy"); } catch (e2) { return false; }
+      }
+      return false;
+    }
   }
 
   function renderProducts() {
@@ -288,7 +328,9 @@
         '<label for="review-comment-' + r.id + '">Comentário (dá pra editar antes de aprovar)</label>' +
         '<textarea id="review-comment-' + r.id + '" rows="3" maxlength="500">' +
         esc(r.comentario || "") + "</textarea>" +
-        '<p><button type="button" class="secondary" data-review-save-comment="' + r.id + '">Salvar texto</button></p>' +
+        '<p><button type="button" class="secondary" data-review-save-comment="' + r.id + '">Salvar texto</button> ' +
+        '<button type="button" class="secondary" data-review-edit-link="' + r.id + '">Gerar link de edição</button></p>' +
+        '<div id="review-edit-link-box-' + r.id + '" class="hidden"></div>' +
         (r.aprovado
           ? '<div class="row"><span class="badge pago shrink">No site</span>' +
             '<button type="button" class="secondary" data-review-hide="' + r.id + '">Ocultar do site</button>' +
@@ -395,6 +437,38 @@
           return client.updateReviewComment(rid, $("review-comment-" + rid).value);
         }, "Texto salvo ✔");
         reviews = await client.listReviews(reviewsApproved); renderReviews();
+      } else if (t.dataset.copyEditLink) {
+        var linkInput = $("review-edit-link-input-" + t.dataset.copyEditLink);
+        var copied = await copyText(linkInput ? linkInput.value : "", linkInput);
+        toast(copied ? "Link copiado ✔ Manda no privado da cliente."
+          : "Não consegui copiar — toca no link e copia na mão.", !copied);
+      } else if (t.dataset.reviewEditLink) {
+        var eid = t.dataset.reviewEditLink;
+        if (!window.confirm("Gerar um novo link de edição pra esta avaliação?\n\n" +
+          "Se a cliente já tiver um link antigo, ele para de funcionar. " +
+          "O novo link aparece uma vez só — copia e manda no privado dela.")) return;
+        try {
+          var token = newEditToken();
+          var hash = await sha256Hex(token);
+          await client.setReviewEditTokenHash(eid, hash);
+        } catch (e) {
+          toast(e.message || "Não consegui gerar o link.", true);
+          return;
+        }
+        var link = "https://www.thgactivewear.com.br/#avaliacoes-editar=" +
+          Number(eid) + "&" + token;
+        var box = $("review-edit-link-box-" + eid);
+        if (box) {
+          box.innerHTML =
+            '<label for="review-edit-link-input-' + eid + '">Link de edição (manda no privado da cliente)</label>' +
+            '<div class="row"><input readonly id="review-edit-link-input-' + eid +
+            '" value="' + esc(link) + '">' +
+            '<button type="button" class="shrink" data-copy-edit-link="' + eid + '">Copiar link</button></div>' +
+            '<p class="meta">Ela abre o link, edita a avaliação e salva. ' +
+            "Se gerar outro link depois, este aqui para de funcionar.</p>";
+          box.classList.remove("hidden");
+        }
+        toast("Link de edição gerado ✔");
       } else if (t.dataset.reviewApprove) {
         await act(function () { return client.approveReview(t.dataset.reviewApprove); }, "Avaliação no site ✔");
         reviews = await client.listReviews(reviewsApproved); renderReviews();
