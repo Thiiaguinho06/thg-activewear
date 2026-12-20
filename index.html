@@ -4853,6 +4853,15 @@
   function slugify(t) {
     return normalizeText(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
+  /* Slug curto da peça para link direto (#stheffany, #ana-clara):
+     tira o tipo (macacão/macaquinho/conjunto) do nome. O Conjunto
+     Julia (liso) vira "julia-liso" para não confundir com o
+     Júlia Canelado. O slug completo (#macacao-stheffany) continua
+     valendo, porque é o id do card. */
+  function shortSlug(name) {
+    var slug = slugify(name).replace(/^(macacao|macaquinho|conjunto)-/, "");
+    return slug === "julia" ? "julia-liso" : slug;
+  }
   var CARD_REGISTRY = [];
   /* Todos os cards montados (vitrines + queridinhos), para redesenhar
      preço/estoque quando o Supabase responder */
@@ -5166,6 +5175,7 @@
     /* opts.idSuffix evita id repetido quando o mesmo modelo aparece
        também em "Os queridinhos" (o link de compartilhar aponta pra cá) */
     card.id = slugify(name) + (opts.idSuffix || "");
+    card.dataset.slug = shortSlug(name);
     card.innerHTML =
       '<div class="card-photo">' +
         '<div class="card-badges">' +
@@ -5286,7 +5296,7 @@
         (price ? " — " + brl(price * 0.95) + " no Pix (5% OFF)" : "") +
         (soldOut ? " (essa cor está esgotada, mas tem outras opções no site)" :
           v.stock === 1 ? " — e é a última peça nessa cor!" : "") +
-        " Vê aqui: " + SITE_URL + "#" + card.id;
+        " Vê aqui: " + SITE_URL + "#" + shortSlug(name);
       var shareHref = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
       var shareHtml =
         '<a class="share-btn" href="' + shareHref + '" target="_blank" rel="noopener" aria-label="Compartilhar ' +
@@ -6735,17 +6745,55 @@
       if (e.key === "Escape" && !panel.hidden) { closePanel(); input.blur(); }
     });
 
-    /* Link compartilhado (#nome-da-peca): rola até o card e destaca */
-    if (location.hash && location.hash.length > 1) {
-      var target = document.getElementById(location.hash.slice(1));
-      if (target && target.classList.contains("card")) {
-        setTimeout(function () {
-          target.scrollIntoView({ behavior: "auto", block: "start" });
-          target.classList.add("flash");
-          setTimeout(function () { target.classList.remove("flash"); }, 2200);
-        }, 60);
+    /* Link direto da peça (#stheffany, #ana-clara ou o slug
+       completo #macacao-stheffany): rola até o card da peça e
+       destaca. Vale na abertura da página e se o hash mudar com
+       a página já aberta. */
+    function cardFromHash() {
+      if (!location.hash || location.hash.length < 2) return null;
+      var slug = "";
+      try { slug = decodeURIComponent(location.hash.slice(1)); }
+      catch (e) { slug = location.hash.slice(1); }
+      slug = slugify(slug);
+      if (!slug) return null;
+      var byId = document.getElementById(slug);
+      if (byId && byId.classList.contains("card")) return byId;
+      /* Slug curto: prefere o card da vitrine ao repetido em
+         "Os queridinhos" (id com sufixo -queridinho) */
+      var matches = document.querySelectorAll('.card[data-slug="' + slug + '"]');
+      for (var i = 0; i < matches.length; i++) {
+        if (!/-queridinho$/.test(matches[i].id)) return matches[i];
       }
+      if (matches.length) return matches[0];
+      /* Apelido sem o "-liso": #julia abre o Conjunto Julia liso */
+      if (slug === "julia") return cardFromSlugAlias("julia-liso");
+      return null;
     }
+    function cardFromSlugAlias(slug) {
+      var el = document.querySelector('.card[data-slug="' + slug + '"]');
+      return el || null;
+    }
+    var flashTimer = null;
+    function goToHashCard() {
+      var target = cardFromHash();
+      if (!target) return;
+      if (target.hidden && window.__thgResetFilters) window.__thgResetFilters();
+      target.scrollIntoView({ behavior: "auto", block: "start" });
+      target.classList.add("flash");
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(function () {
+        target.classList.remove("flash");
+      }, 2600);
+    }
+    if (location.hash && location.hash.length > 1) {
+      setTimeout(goToHashCard, 60);
+      /* Fotos e fontes terminando de carregar podem empurrar o
+         card: reposiciona uma vez quando a página assenta */
+      window.addEventListener("load", function () {
+        setTimeout(goToHashCard, 120);
+      });
+    }
+    window.addEventListener("hashchange", goToHashCard);
   })();
 
   /* Galeria "Direto do Instagram": tocar amplia a foto na própria página */
