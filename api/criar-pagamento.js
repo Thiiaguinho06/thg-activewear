@@ -34,6 +34,21 @@
 // (recebimento: "entrega" | "retirada"; ausente = entrega, para
 // compatibilidade; qualquer outro valor é recusado).
 //
+// Cupons de desconto (supabase-cupons.sql): a cliente manda só o
+// código (cupom_codigo); quem valida (ativo, validade, limite de
+// usos, compra mínima sobre o subtotal das peças) e calcula o
+// desconto é o servidor, lendo a tabela cupons com a chave de
+// servidor — o público nunca lista cupons. Regra da loja: cupom
+// NÃO acumula com o Pix −5%; vale o maior desconto dos dois, e o
+// desconto é só sobre as peças, nunca sobre a entrega. A ação
+// "validar_cupom" confere o código na sacola sem criar pedido.
+// Código inválido no fechamento RECUSA o pedido com erro claro
+// (nunca cobra sem o desconto que a sacola mostrou, nem concede
+// desconto indevido). O contador de usos sobe no banco quando o
+// pedido vira "pago" (trigger do SQL) — pedido não pago não
+// consome cupom. Sem o SQL rodado, checkout sem cupom funciona
+// igual e aplicar cupom mostra recado amigável.
+//
 // Frete Brasil todo (Melhor Envio): MONTADO, MAS ESCONDIDO/DESLIGADO.
 // Só entra em cena com FRETE_ATIVO === "true" (+ MELHOR_ENVIO_TOKEN e
 // FRETE_CEP_ORIGEM, ver api/frete.js) E quando a cliente envia
@@ -196,7 +211,8 @@ async function supabaseFetch(cfg, path, options) {
 // preço pelo do banco e usando os nomes canônicos do cadastro.
 // FAIL-CLOSED: qualquer falha do banco vira erro — nunca usa
 // preço vindo do navegador.
-async function validateAgainstCatalog(cfg, items) {
+async function validateAgainstCatalog(cfg, items, options) {
+  const checkStock = !options || options.checkStock !== false;
   let catalog;
   try {
     const r = await supabaseFetch(
@@ -246,7 +262,7 @@ async function validateAgainstCatalog(cfg, items) {
         codigo: "preco_invalido",
       };
     }
-    if (Number(variant.estoque) < item.quantidade) {
+    if (checkStock && Number(variant.estoque) < item.quantidade) {
       return {
         error: "Estoque insuficiente de " + product.nome + " (" + variant.cor + ").",
         status: 409,
@@ -262,12 +278,140 @@ async function validateAgainstCatalog(cfg, items) {
   return { items: validated };
 }
 
-// Desconto do Pix é só sobre as peças, nunca sobre o frete/entrega.
-function computeTotals(items, forma, deliveryFee) {
+// Descontos são só sobre as peças, nunca sobre o frete/entrega.
+// Cupom NÃO acumula com o Pix −5%: no Pix vale o maior dos dois
+// (empate fica com o cupom); débito/crédito levam o cupom cheio.
+function computeTotals(items, forma, deliveryFee, coupon) {
   const subtotal = round2(items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
-  const discount = forma === "pix" ? round2(subtotal * PIX_DISCOUNT) : 0;
+  const pixDiscount = round2(subtotal * PIX_DISCOUNT);
+  const couponDiscount = coupon ? couponDiscountFor(coupon, subtotal) : 0;
+  const discount = forma === "pix"
+    ? Math.max(pixDiscount, couponDiscount)
+    : couponDiscount;
+  // Cupom só "vale" (registra e consome uso) quando o desconto
+  // dele é o que foi concedido; se o Pix −5% ganhou, o cupom
+  // não é consumido.
+  const couponApplied = !!coupon && couponDiscount > 0 &&
+    (forma !== "pix" || couponDiscount >= pixDiscount);
   const total = round2(subtotal - discount + deliveryFee);
-  return { subtotal, discount, total };
+  return {
+    subtotal, discount, total, pixDiscount, couponDiscount, couponApplied,
+  };
+}
+
+// ---------- Cupons ----------
+// Código normalizado: maiúsculo, sem espaço nas pontas. Formato
+// igual ao do banco (letras/números/hífen, 3 a 30 caracteres);
+// fora disso nem consulta — resposta genérica de inválido.
+function normalizeCouponCode(raw) {
+  if (raw == null) return null;
+  const code = String(raw).trim().toUpperCase();
+  if (!code) return null;
+  return /^[A-Z0-9][A-Z0-9-]{2,29}$/.test(code) ? code : "";
+}
+
+function couponDiscountFor(coupon, subtotal) {
+  const valor = Number(coupon && coupon.valor);
+  if (!Number.isFinite(valor) || valor <= 0 || !(subtotal > 0)) return 0;
+  const raw = coupon.tipo === "percentual"
+    ? subtotal * Math.min(valor, 90) / 100
+    : valor;
+  return Math.min(round2(raw), subtotal);
+}
+
+// Erro único e genérico para código que não vale: não revela se
+// o código existe, expirou, esgotou ou ficou abaixo do mínimo
+// (dificulta pescaria de códigos). A compra mínima é a única
+// exceção? Não: também genérica aqui; a sacola mostra o recado
+// e a cliente confere a sacola. Ver validarCupom abaixo.
+const COUPON_INVALID = {
+  error: "Esse cupom não vale para esta compra. Confira o código, a validade e o valor da sacola — ou remova o cupom para fechar sem ele.",
+  status: 400,
+  codigo: "cupom_invalido",
+};
+
+// Trava simples contra força bruta de código: muitas tentativas
+// inválidas do mesmo IP em pouco tempo passam a receber 429.
+// Memória da instância serverless (melhor esforço, sem banco):
+// instância nova zera — o desenho principal continua sendo a
+// resposta genérica e o código nunca ser listado publicamente.
+const couponFailures = new Map();
+function couponThrottled(ip) {
+  const now = Date.now();
+  const list = (couponFailures.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  couponFailures.set(ip, list);
+  return list.length >= 30;
+}
+function couponFailure(ip) {
+  const list = couponFailures.get(ip) || [];
+  list.push(Date.now());
+  couponFailures.set(ip, list);
+  if (couponFailures.size > 5000) couponFailures.clear();
+}
+function clientIp(req) {
+  const fwd = String((req.headers && req.headers["x-forwarded-for"]) || "");
+  return fwd.split(",")[0].trim() || "sem-ip";
+}
+
+// Busca e valida o cupom no banco (chave de servidor). Devolve
+// { coupon } válido para este subtotal, ou { error, status,
+// codigo } pronto para responder. Tabela ausente (SQL não
+// rodado) vira recado amigável, sem quebrar o resto.
+async function validateCoupon(cfg, code, subtotal) {
+  let r;
+  try {
+    r = await supabaseFetch(cfg,
+      "/rest/v1/cupons?select=id,codigo,tipo,valor,compra_minima," +
+      "validade_inicio,validade_fim,limite_usos,usos,ativo" +
+      "&codigo=eq." + encodeURIComponent(code) + "&limit=1");
+  } catch (e) {
+    console.error("Falha ao ler cupom no Supabase:", e.message);
+    return {
+      error: "Não foi possível conferir o cupom agora. Tente de novo ou feche sem cupom.",
+      status: 503, codigo: "cupom_indisponivel",
+    };
+  }
+  if (!r.ok) {
+    // 42P01/PGRST205: tabela cupons ainda não existe.
+    const code2 = r.data && r.data.code;
+    if (code2 === "42P01" || code2 === "PGRST205" || r.status === 404) {
+      return {
+        error: "Cupons ainda não estão ativos na loja. Feche sem cupom por enquanto.",
+        status: 503, codigo: "cupom_indisponivel",
+      };
+    }
+    console.error("Falha ao ler cupom no Supabase:",
+      supabaseErrorDetail(r.status, r.data));
+    return {
+      error: "Não foi possível conferir o cupom agora. Tente de novo ou feche sem cupom.",
+      status: 503, codigo: "cupom_indisponivel",
+    };
+  }
+  const coupon = Array.isArray(r.data) ? r.data[0] : null;
+  const now = Date.now();
+  const inicio = coupon && coupon.validade_inicio
+    ? Date.parse(coupon.validade_inicio) : null;
+  const fim = coupon && coupon.validade_fim
+    ? Date.parse(coupon.validade_fim) : null;
+  const valid = !!coupon &&
+    coupon.ativo === true &&
+    (coupon.tipo === "percentual" || coupon.tipo === "fixo") &&
+    Number(coupon.valor) > 0 &&
+    (inicio == null || now >= inicio) &&
+    (fim == null || now <= fim) &&
+    (coupon.limite_usos == null || Number(coupon.usos) < Number(coupon.limite_usos)) &&
+    (coupon.compra_minima == null || subtotal >= Number(coupon.compra_minima));
+  if (!valid) return Object.assign({}, COUPON_INVALID);
+  return {
+    coupon: {
+      id: coupon.id,
+      codigo: coupon.codigo,
+      tipo: coupon.tipo,
+      valor: Number(coupon.valor),
+      compra_minima: coupon.compra_minima == null
+        ? null : Number(coupon.compra_minima),
+    },
+  };
 }
 
 // Extrai o pedido de frete do corpo: formato principal
@@ -288,7 +432,7 @@ function extractFreteRequest(body) {
 // frete só entram no insert quando o frete está ativo e cotado
 // (supabase-frete.sql já rodado na ativação); com o frete desligado
 // o insert é exatamente o de hoje, sem depender dessas colunas.
-async function insertOrder(cfg, { clienteNome, items, total, forma, frete, recebimento }) {
+async function insertOrder(cfg, { clienteNome, items, total, forma, frete, recebimento, coupon, couponDiscount }) {
   const payload = {
     cliente_nome: clienteNome || null,
     cliente_whatsapp: null,
@@ -301,6 +445,13 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete, receb
     // escolha e a mensagem do WhatsApp/metadata levam o registro).
     recebimento: recebimento || "entrega",
   };
+  if (coupon) {
+    // Colunas de supabase-cupons.sql; sem elas, o insert tenta de
+    // novo sem o registro do cupom (o total já leva o desconto).
+    payload.cupom_id = coupon.id;
+    payload.cupom_codigo = coupon.codigo;
+    payload.cupom_desconto = couponDiscount;
+  }
   if (frete) {
     payload.frete_valor = frete.preco;
     payload.frete_servico_id = frete.servico_id;
@@ -309,27 +460,34 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete, receb
     payload.frete_cep_destino = frete.cep_destino;
     payload.frete_prazo_dias = frete.prazo_dias;
   }
-  let r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
+  const postOrder = (body) => supabaseFetch(cfg, "/rest/v1/pedidos", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Prefer: "return=representation",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
+  let r = await postOrder(payload);
+  if (!r.ok && payload.cupom_codigo) {
+    // Colunas de cupom ainda não criadas: regrava sem elas para
+    // nunca travar a venda por causa do registro do desconto.
+    const semCupom = Object.assign({}, payload);
+    delete semCupom.cupom_id;
+    delete semCupom.cupom_codigo;
+    delete semCupom.cupom_desconto;
+    r = await postOrder(semCupom);
+    if (r.ok) payload.cupom_codigo = null;
+  }
   if (!r.ok && payload.recebimento) {
     // Coluna recebimento ainda não criada no banco: regrava sem ela
     // para nunca travar a venda por causa do registro da escolha.
     const semColuna = Object.assign({}, payload);
     delete semColuna.recebimento;
-    r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify(semColuna),
-    });
+    delete semColuna.cupom_id;
+    delete semColuna.cupom_codigo;
+    delete semColuna.cupom_desconto;
+    r = await postOrder(semColuna);
   }
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!r.ok || !row || row.id == null) {
@@ -388,11 +546,65 @@ module.exports = async (req, res) => {
     });
   }
 
-  const checked = await validateAgainstCatalog(cfg, aggregated);
+  const isCouponCheck = body.acao === "validar_cupom";
+  const checked = await validateAgainstCatalog(cfg, aggregated, {
+    // Conferir cupom não reserva nem exige estoque: só preço do
+    // banco para o subtotal e a compra mínima.
+    checkStock: !isCouponCheck,
+  });
   if (checked.error) {
     return sendJson(res, checked.status, { erro: checked.error, codigo: checked.codigo || null });
   }
   const items = checked.items;
+  const subtotalPecas = round2(
+    items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
+
+  // Cupom: cliente manda só o código. Ausente/vazio = sem cupom,
+  // como sempre foi. Presente = valida no banco; inválido recusa
+  // (nunca cobra sem o desconto mostrado nem concede indevido).
+  const couponCode = normalizeCouponCode(body.cupom_codigo);
+  let coupon = null;
+  if (couponCode !== null) {
+    const ip = clientIp(req);
+    if (couponThrottled(ip)) {
+      return sendJson(res, 429, {
+        erro: "Muitas tentativas de cupom. Espera um pouquinho e tenta de novo.",
+        codigo: "cupom_muitas_tentativas",
+      });
+    }
+    if (couponCode === "") {
+      couponFailure(ip);
+      return sendJson(res, COUPON_INVALID.status,
+        { erro: COUPON_INVALID.error, codigo: COUPON_INVALID.codigo });
+    }
+    const checkedCoupon = await validateCoupon(cfg, couponCode, subtotalPecas);
+    if (checkedCoupon.error) {
+      if (checkedCoupon.codigo === "cupom_invalido") couponFailure(ip);
+      return sendJson(res, checkedCoupon.status,
+        { erro: checkedCoupon.error, codigo: checkedCoupon.codigo });
+    }
+    coupon = checkedCoupon.coupon;
+  }
+
+  if (isCouponCheck) {
+    if (!coupon) {
+      return sendJson(res, COUPON_INVALID.status,
+        { erro: COUPON_INVALID.error, codigo: COUPON_INVALID.codigo });
+    }
+    // Só o necessário para a sacola recalcular ao mudar itens:
+    // código, tipo, valor e compra mínima (nada de usos/validade).
+    return sendJson(res, 200, {
+      ok: true,
+      cupom: {
+        codigo: coupon.codigo,
+        tipo: coupon.tipo,
+        valor: coupon.valor,
+        compra_minima: coupon.compra_minima,
+        desconto: couponDiscountFor(coupon, subtotalPecas),
+      },
+      subtotal: subtotalPecas,
+    });
+  }
 
   // Frete (escondido/desligado por padrão): só é considerado com
   // FRETE_ATIVO === "true" e quando a cliente escolheu um serviço.
@@ -455,10 +667,18 @@ module.exports = async (req, res) => {
     deliveryFee = escolhida.preco;
   }
 
-  const { subtotal, discount, total } = computeTotals(items, forma, deliveryFee);
+  const totals = computeTotals(items, forma, deliveryFee, coupon);
+  const { subtotal, discount, total } = totals;
+  // Cupom só registra/consome quando o desconto dele foi o
+  // concedido (Pix −5% maior não consome o cupom).
+  const appliedCoupon = totals.couponApplied ? coupon : null;
 
   // Pedido criado no servidor, com itens/total/status daqui.
-  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma, frete, recebimento });
+  const pedidoId = await insertOrder(cfg, {
+    clienteNome, items, total, forma, frete, recebimento,
+    coupon: appliedCoupon,
+    couponDiscount: appliedCoupon ? totals.couponDiscount : null,
+  });
   if (pedidoId == null) {
     return sendJson(res, 503, {
       erro: "Não foi possível registrar o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
@@ -478,6 +698,10 @@ module.exports = async (req, res) => {
       entrega: deliveryFee,
       recebimento: recebimento,
       frete: frete,
+      cupom: appliedCoupon ? {
+        codigo: appliedCoupon.codigo,
+        desconto: totals.couponDiscount,
+      } : null,
     });
   }
 
@@ -490,14 +714,17 @@ module.exports = async (req, res) => {
     });
   }
 
-  // Itens da preferência: preço já com desconto quando Pix; entrega
-  // como item separado. Ajusta centavos no último item para o total
-  // da preferência bater exatamente com o total do pedido.
+  // Itens da preferência: preço das peças já com o desconto
+  // concedido (Pix −5% ou cupom, o maior — nunca os dois),
+  // distribuído proporcionalmente; entrega como item separado.
+  // Ajusta centavos no último item para o total da preferência
+  // bater exatamente com o total do pedido.
+  const discountFactor = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
   const mpItems = items.map((i) => ({
     title: (i.produto + " (" + i.cor + ")").slice(0, 256),
     quantity: i.quantidade,
     currency_id: "BRL",
-    unit_price: forma === "pix" ? round2(i.preco_unitario * (1 - PIX_DISCOUNT)) : i.preco_unitario,
+    unit_price: round2(i.preco_unitario * discountFactor),
   }));
   // Frete grátis (preço 0 numa promoção) não vira item: o Mercado
   // Pago recusa item com unit_price zero.
@@ -569,7 +796,10 @@ module.exports = async (req, res) => {
       forma_pagamento: forma,
       pedido_id: pedidoId,
       subtotal: subtotal,
-      desconto_pix: discount,
+      desconto_pix: forma === "pix" && !appliedCoupon ? discount : 0,
+      cupom_codigo: appliedCoupon ? appliedCoupon.codigo : null,
+      desconto_cupom: appliedCoupon ? totals.couponDiscount : 0,
+      desconto_total: discount,
       entrega: deliveryFee,
       recebimento: recebimento,
       frete_servico_id: frete ? frete.servico_id : null,
@@ -615,5 +845,14 @@ module.exports = async (req, res) => {
     entrega: deliveryFee,
     recebimento: recebimento,
     frete: frete,
+    cupom: appliedCoupon ? {
+      codigo: appliedCoupon.codigo,
+      desconto: totals.couponDiscount,
+    } : null,
   });
+};
+
+// Exportado só para teste local (a Vercel usa o handler acima).
+module.exports._internals = {
+  computeTotals, couponDiscountFor, normalizeCouponCode, validateCoupon,
 };
