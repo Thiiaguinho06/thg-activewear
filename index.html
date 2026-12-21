@@ -1032,6 +1032,17 @@
     text-align:center;font-size:1rem;font-weight:600;line-height:1.45;
   }
   .lightbox-count{color:var(--blush);font-size:.86rem;font-weight:600;letter-spacing:.08em;white-space:nowrap}
+  /* Zoom na foto ampliada: pinça/toque duplo no celular, clique/roda no desktop */
+  .lightbox{touch-action:none;overscroll-behavior:contain}
+  .lightbox-figure img{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+  .lightbox.zoomed .lightbox-figure img{cursor:grab}
+  .lightbox.dragging .lightbox-figure img{cursor:grabbing}
+  .lightbox-figure img.zoom-anim{transition:transform .28s cubic-bezier(.22,.8,.3,1)}
+  .lightbox-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);z-index:2;background:rgba(17,17,17,.55);border:1.5px solid rgba(227,188,191,.45);color:#fff;border-radius:999px;padding:7px 14px;font-size:.8rem;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .2s ease}
+  .lightbox.zoomed .lightbox-hint{opacity:0}
+  .card-photo{cursor:zoom-in}
+  .card-photo img{-webkit-user-drag:none}
+  .card-photo:focus-visible{outline:3px solid var(--rose-dark,#a34);outline-offset:-3px}
   .lightbox-btn{
     position:absolute;z-index:2;border:1.5px solid rgba(227,188,191,.45);
     background:rgba(17,17,17,.55);color:#fff;border-radius:50%;
@@ -4670,6 +4681,7 @@
     <img id="lightbox-img" alt="" />
     <figcaption><span id="lightbox-caption"></span><span class="lightbox-count" id="lightbox-count"></span></figcaption>
   </figure>
+  <p class="lightbox-hint" id="lightbox-hint" aria-hidden="true">Pinça ou toque duas vezes para ampliar</p>
   <button type="button" class="lightbox-btn lightbox-next" id="lightbox-next" aria-label="Próxima foto">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
   </button>
@@ -5264,6 +5276,7 @@
           : v.sharedPhoto
             ? name + " — foto na cor caramelo; cor selecionada: " + v.c
           : "Foto ilustrativa do modelo — " + name) + (soldOut ? " — esgotado" : "");
+      photoWrap.setAttribute("aria-label", "Ampliar foto de " + name + " na cor " + v.c);
       soldBadge.hidden = !soldOut;
       stockBadge.hidden = v.stock !== 1;
       realBadge.hidden = !isReal;
@@ -5387,6 +5400,30 @@
     });
     photoWrap.addEventListener("mouseleave", function () {
       photoWrap.classList.remove("show-alt");
+    });
+    /* Tocar na foto abre ampliada com zoom (pinça/toque duplo);
+       o botão de trocar foto continua só trocando a foto */
+    photoWrap.setAttribute("tabindex", "0");
+    photoWrap.setAttribute("role", "button");
+    function openPhotoZoom() {
+      var v = variants[selected];
+      var files = v.imgUrl ? [v.imgUrl]
+        : Array.isArray(v.img)
+          ? (v.img[3] ? [v.img[0], v.img[1], v.img[3]] : v.img[1] ? [v.img[0], v.img[1]] : [v.img[0]])
+            .map(function (f) { return ASSET_BASE + f; })
+          : [variantPhoto(v)];
+      if (window.__thgOpenPhotoZoom) {
+        window.__thgOpenPhotoZoom(files, Math.min(photoIdx, files.length - 1),
+          name + " — cor " + v.c + (model.price ? " · " + brl(model.price * 0.95) + " no Pix" : ""),
+          photoEl.alt, photoWrap);
+      }
+    }
+    photoWrap.addEventListener("click", function (e) {
+      if (e.target.closest(".photo-toggle")) return;
+      openPhotoZoom();
+    });
+    photoWrap.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPhotoZoom(); }
     });
     toggleBtn.addEventListener("click", function () {
       var v = variants[selected];
@@ -6897,39 +6934,89 @@
     window.addEventListener("hashchange", goToHashCard);
   })();
 
-  /* Galeria "Direto do Instagram": tocar amplia a foto na própria página */
+  /* Foto ampliada com zoom: galeria "Direto do Instagram" e
+     foto da peça no card. Pinça com dois dedos, arrastar a foto
+     ampliada, toque duplo 1x <-> 2,5x; no desktop clique amplia,
+     roda do mouse ajusta e arrastar move. */
   (function () {
     var items = Array.prototype.slice.call(document.querySelectorAll(".galeria-item"));
     var lightbox = document.getElementById("galeria-lightbox");
-    if (!items.length || !lightbox) return;
+    if (!lightbox) return;
     var img = document.getElementById("lightbox-img");
     var caption = document.getElementById("lightbox-caption");
     var count = document.getElementById("lightbox-count");
     var closeBtn = document.getElementById("lightbox-close");
     var prevBtn = document.getElementById("lightbox-prev");
     var nextBtn = document.getElementById("lightbox-next");
+    var hint = document.getElementById("lightbox-hint");
+    if (hint && window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+      hint.textContent = "Clique ou use a roda do mouse para ampliar";
+    var photos = []; /* [{src, alt, caption}] da abertura atual */
     var current = 0;
     var lastFocused = null;
-    var touchX = null;
-    var touchY = null;
 
-    function photoOf(item) { return item.querySelector("img"); }
+    /* Estado do zoom */
+    var scale = 1, tx = 0, ty = 0;
+    var pointers = new Map();
+    var pinchDist = 0, pinchScale = 1, pinchMid = null, pinchTx = 0, pinchTy = 0;
+    var dragStart = null, moved = false, downAt = 0, downX = 0, downY = 0;
+    var lastTapAt = 0, lastTapX = 0, lastTapY = 0;
+    var MAX_SCALE = 4, DOUBLE_SCALE = 2.5;
+
+    function clampPan() {
+      var w = img.clientWidth || 0, h = img.clientHeight || 0;
+      var maxX = Math.max(0, (w * scale - lightbox.clientWidth) / 2) + (scale > 1 ? 24 : 0);
+      var maxY = Math.max(0, (h * scale - lightbox.clientHeight) / 2) + (scale > 1 ? 24 : 0);
+      tx = Math.min(maxX, Math.max(-maxX, tx));
+      ty = Math.min(maxY, Math.max(-maxY, ty));
+      if (scale <= 1) { tx = 0; ty = 0; }
+    }
+    function applyZoom(animate) {
+      clampPan();
+      img.classList.toggle("zoom-anim", !!animate);
+      img.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+      lightbox.classList.toggle("zoomed", scale > 1.01);
+    }
+    function resetZoom(animate) {
+      scale = 1; tx = 0; ty = 0;
+      pointers.clear(); dragStart = null; pinchDist = 0;
+      lightbox.classList.remove("dragging");
+      applyZoom(animate);
+    }
+    /* Amplia mantendo o ponto tocado sob o dedo/cursor */
+    function zoomTo(newScale, clientX, clientY, animate) {
+      newScale = Math.min(MAX_SCALE, Math.max(1, newScale));
+      var rect = img.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      var px = (clientX - cx - tx) / scale, py = (clientY - cy - ty) / scale;
+      scale = newScale;
+      tx = clientX - cx - px * scale;
+      ty = clientY - cy - py * scale;
+      applyZoom(animate);
+    }
+    function toggleZoom(clientX, clientY) {
+      if (scale > 1.01) resetZoom(true);
+      else zoomTo(DOUBLE_SCALE, clientX, clientY, true);
+    }
+
     function render() {
-      var thumb = photoOf(items[current]);
-      var cap = items[current].querySelector(".galeria-caption");
-      img.src = thumb.getAttribute("src");
-      img.alt = thumb.alt;
-      caption.textContent = cap ? cap.textContent : "";
-      count.textContent = (current + 1) + " de " + items.length;
-      /* Pré-carrega as vizinhas para a seta responder na hora */
+      var photo = photos[current];
+      if (!photo) return;
+      resetZoom(false);
+      img.src = photo.src;
+      img.alt = photo.alt || "";
+      caption.textContent = photo.caption || "";
+      count.textContent = photos.length > 1 ? (current + 1) + " de " + photos.length : "";
+      prevBtn.hidden = nextBtn.hidden = photos.length < 2;
       [current - 1, current + 1].forEach(function (n) {
+        if (photos.length < 2) return;
         var neighbor = new Image();
-        neighbor.src = photoOf(items[(n + items.length) % items.length]).getAttribute("src");
+        neighbor.src = photos[(n + photos.length) % photos.length].src;
       });
     }
-    function open(index) {
-      current = index;
-      lastFocused = document.activeElement;
+    function open(list, index, focusBack) {
+      photos = list; current = index || 0;
+      lastFocused = focusBack || document.activeElement;
       render();
       lightbox.hidden = false;
       document.body.style.overflow = "hidden";
@@ -6937,24 +7024,42 @@
     }
     function close() {
       if (lightbox.hidden) return;
+      resetZoom(false);
       lightbox.hidden = true;
       document.body.style.overflow = "";
       if (lastFocused && lastFocused.focus) lastFocused.focus();
     }
     function step(delta) {
-      current = (current + delta + items.length) % items.length;
+      if (photos.length < 2) return;
+      current = (current + delta + photos.length) % photos.length;
       render();
     }
 
+    /* Foto da peça (card): fotos da cor selecionada */
+    window.__thgOpenPhotoZoom = function (srcs, index, captionText, alt, focusBack) {
+      open(srcs.map(function (src) {
+        return { src: src, alt: alt, caption: captionText };
+      }), index, focusBack);
+    };
+    /* Galeria: todas as fotos, com a legenda de cada uma */
     items.forEach(function (item, index) {
-      item.addEventListener("click", function () { open(index); });
+      item.addEventListener("click", function () {
+        open(items.map(function (it) {
+          var thumb = it.querySelector("img");
+          var cap = it.querySelector(".galeria-caption");
+          return {
+            src: thumb.getAttribute("src"), alt: thumb.alt,
+            caption: cap ? cap.textContent : ""
+          };
+        }), index, item);
+      });
     });
+
     closeBtn.addEventListener("click", close);
     prevBtn.addEventListener("click", function () { step(-1); });
     nextBtn.addEventListener("click", function () { step(1); });
-    /* Toque/clique fora da foto fecha */
     lightbox.addEventListener("click", function (e) {
-      if (e.target === lightbox) close();
+      if (e.target === lightbox && scale <= 1.01) close();
     });
     document.addEventListener("keydown", function (e) {
       if (lightbox.hidden) return;
@@ -6962,7 +7067,7 @@
       else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "ArrowRight") step(1);
       else if (e.key === "Tab") {
-        var focusables = [closeBtn, prevBtn, nextBtn];
+        var focusables = [closeBtn, prevBtn, nextBtn].filter(function (b) { return !b.hidden; });
         var idx = focusables.indexOf(document.activeElement);
         e.preventDefault();
         if (e.shiftKey) idx = (idx <= 0 ? focusables.length : idx) - 1;
@@ -6970,18 +7075,91 @@
         focusables[idx].focus();
       }
     });
-    /* Arrastar para o lado passa de foto no celular */
-    lightbox.addEventListener("touchstart", function (e) {
-      touchX = e.changedTouches[0].clientX;
-      touchY = e.changedTouches[0].clientY;
-    }, { passive: true });
-    lightbox.addEventListener("touchend", function (e) {
-      if (touchX === null) return;
-      var dx = e.changedTouches[0].clientX - touchX;
-      var dy = e.changedTouches[0].clientY - touchY;
-      touchX = touchY = null;
-      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
-    }, { passive: true });
+
+    /* Gestos na foto: pinça, arrastar, toque duplo, deslizar p/ trocar */
+    img.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    lightbox.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+    img.addEventListener("pointerdown", function (e) {
+      img.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      moved = false;
+      if (pointers.size === 1) {
+        downAt = Date.now(); downX = e.clientX; downY = e.clientY;
+        dragStart = { x: e.clientX, y: e.clientY, tx: tx, ty: ty };
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchScale = scale; pinchTx = tx; pinchTy = ty;
+        pinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        dragStart = null;
+      }
+      lightbox.classList.add("dragging");
+    });
+    img.addEventListener("pointermove", function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchDist > 0) {
+        var pts = Array.from(pointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        var rect = img.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        var px = (pinchMid.x - cx - pinchTx) / pinchScale;
+        var py = (pinchMid.y - cy - pinchTy) / pinchScale;
+        scale = Math.min(MAX_SCALE, Math.max(1, pinchScale * dist / pinchDist));
+        tx = mid.x - cx - px * scale;
+        ty = mid.y - cy - py * scale;
+        moved = true;
+        applyZoom(false);
+      } else if (pointers.size === 1 && dragStart) {
+        var dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+        if (scale > 1.01) {
+          tx = dragStart.tx + dx; ty = dragStart.ty + dy;
+          applyZoom(false);
+        }
+      }
+    });
+    function pointerEnd(e) {
+      var wasPinch = pointers.size >= 2;
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        var rest = Array.from(pointers.values())[0];
+        dragStart = { x: rest.x, y: rest.y, tx: tx, ty: ty };
+      }
+      if (pointers.size > 0) return;
+      lightbox.classList.remove("dragging");
+      var dx = e.clientX - downX, dy = e.clientY - downY;
+      var quick = Date.now() - downAt < 350;
+      dragStart = null; pinchDist = 0;
+      if (scale < 1.05 && scale !== 1) resetZoom(true);
+      if (wasPinch || moved) {
+        /* Deslizar de lado sem zoom troca de foto (galeria/peça) */
+        if (!wasPinch && scale <= 1.01 && Math.abs(dx) > 48 &&
+            Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+        lastTapAt = 0;
+        return;
+      }
+      if (!quick) return;
+      /* Desktop: um clique amplia, outro clique volta */
+      if (e.pointerType === "mouse") { toggleZoom(e.clientX, e.clientY); return; }
+      /* Celular: toque duplo alterna o zoom no ponto tocado */
+      var now = Date.now();
+      if (now - lastTapAt < 320 &&
+          Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 48) {
+        lastTapAt = 0;
+        toggleZoom(e.clientX, e.clientY);
+      } else {
+        lastTapAt = now; lastTapX = e.clientX; lastTapY = e.clientY;
+      }
+    }
+    img.addEventListener("pointerup", pointerEnd);
+    img.addEventListener("pointercancel", pointerEnd);
+    /* Desktop: roda do mouse amplia/reduz no ponto do cursor */
+    img.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      zoomTo(scale * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX, e.clientY, false);
+    }, { passive: false });
   })();
 
   /* ============================================================
