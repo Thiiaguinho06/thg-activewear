@@ -1301,6 +1301,7 @@
   }
   .cart-actions>*{flex:none}
   .pay-choice{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .receive-choice{grid-template-columns:repeat(2,1fr)}
   .pay-choice label{
     border:1.5px solid var(--line);border-radius:14px;padding:10px 13px;
     cursor:pointer;display:flex;flex-direction:column;gap:2px;
@@ -4391,7 +4392,7 @@
       <div class="faq-list">
         <details class="faq-item">
           <summary>Vocês entregam onde? Quanto custa?<span class="faq-icon" aria-hidden="true">+</span></summary>
-          <div class="faq-answer"><p>Entregamos em <strong>todo o DF</strong>, com taxa fixa de <strong>R$ 10</strong> — não importa o bairro. Dependendo da localidade, a entrega pode ser <strong>no mesmo dia</strong>. No fechamento do pedido pelo WhatsApp, a gente confirma o prazo certinho pra sua região.</p></div>
+          <div class="faq-answer"><p>Entregamos em <strong>todo o DF</strong>, com taxa fixa de <strong>R$ 10</strong> — não importa o bairro. Dependendo da localidade, a entrega pode ser <strong>no mesmo dia</strong>. No fechamento do pedido pelo WhatsApp, a gente confirma o prazo certinho pra sua região. Se preferir, também dá pra <strong>retirar sem taxa</strong>, combinando pelo WhatsApp.</p></div>
         </details>
         <details class="faq-item">
           <summary>E se a peça não servir? Posso trocar?<span class="faq-icon" aria-hidden="true">+</span></summary>
@@ -4594,6 +4595,18 @@
   <div class="cart-scroll" id="cart-scroll">
   <div class="cart-body" id="cart-body"></div>
   <div class="cart-foot" id="cart-foot" hidden>
+    <div class="pay-choice receive-choice" role="radiogroup" aria-label="Como quer receber">
+      <label>
+        <input type="radio" name="receive-method" value="entrega" checked aria-label="Entrega no DF por 10 reais" />
+        <strong>Entrega no DF</strong>
+        <span>R$ 10</span>
+      </label>
+      <label>
+        <input type="radio" name="receive-method" value="retirada" aria-label="Retirada sem taxa, combinada pelo WhatsApp" />
+        <strong>Retirada</strong>
+        <span>Sem taxa · combinamos no WhatsApp</span>
+      </label>
+    </div>
     <div class="pay-choice" role="radiogroup" aria-label="Forma de pagamento">
       <label>
         <input type="radio" name="pay-method" value="pix" checked aria-label="Pagar no Pix com 5% de desconto" />
@@ -5753,6 +5766,12 @@
     var checked = document.querySelector('input[name="pay-method"]:checked');
     return checked ? checked.value : "pix";
   }
+  /* Recebimento: entrega no DF (R$ 10, padrão) ou retirada sem
+     taxa, combinada pelo WhatsApp (sem endereço no site). */
+  function receiveMethod() {
+    var checked = document.querySelector('input[name="receive-method"]:checked');
+    return checked && checked.value === "retirada" ? "retirada" : "entrega";
+  }
   /* 3x sem juros no Mercado Pago só a partir de R$ 190 de compra
      (mínimo configurado lá) — na prática, a partir de 2 peças.
      Critério conservador: só promete sem juros com 2+ peças E
@@ -5787,8 +5806,10 @@
        entra valor nenhum — o fechamento pede o cálculo antes).
        O Pix −5% continua só sobre as peças, nunca sobre o frete. */
     var freight = FRETE_ATIVO && cart.length ? freightState.selected : null;
+    var receive = receiveMethod();
     var delivery = !cart.length ? 0
       : FRETE_ATIVO ? (freight ? freight.preco : 0)
+      : receive === "retirada" ? 0
       : DELIVERY_FEE;
     return {
       items: cart.slice(),
@@ -5797,6 +5818,7 @@
       delivery: delivery,
       freight: freight,
       freightCep: freight ? freightState.quotedCep : "",
+      receive: receive,
       totalPix: subtotal - discount + delivery,
       totalCard: subtotal + delivery,
       consultCount: consult,
@@ -5823,6 +5845,8 @@
       } else {
         lines.push("Frete: a calcular pelo CEP");
       }
+    } else if (order.receive === "retirada") {
+      lines.push("Retirada: sem taxa (combinamos pelo WhatsApp)");
     } else {
       lines.push("Entrega no DF: " + brl(order.delivery));
     }
@@ -5845,7 +5869,7 @@
     var name = document.getElementById("cart-name").value.trim();
     var address = document.getElementById("cart-address").value.trim();
     if (name) lines.push("Nome: " + name);
-    if (address) lines.push("Bairro/cidade: " + address);
+    if (address && order.receive !== "retirada") lines.push("Bairro/cidade: " + address);
     return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(lines.join("\n"));
   }
 
@@ -5927,7 +5951,9 @@
         ? "<div><dt>Frete · " + escapeHtml(freightServiceLabel(order.freight)) +
             "</dt><dd>" + brl(order.delivery) + "</dd></div>"
         : "<div><dt>Frete</dt><dd>Calcular pelo CEP</dd></div>"
-      : "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
+      : order.receive === "retirada"
+        ? "<div><dt>Retirada</dt><dd>Sem taxa</dd></div>"
+        : "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
     cartLines.innerHTML =
       "<div><dt>Subtotal</dt><dd>" + brl(order.subtotal) + "</dd></div>" +
       (isPix
@@ -5963,7 +5989,9 @@
         (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
     } else {
       cartNote.textContent = comparison +
-        "Entrega somente no DF" +
+        (order.receive === "retirada"
+          ? "Retirada combinada pelo WhatsApp, sem taxa"
+          : "Entrega somente no DF ou retirada sem taxa") +
         (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
     }
     /* Frete ligado e ainda sem opção escolhida: o WhatsApp não
@@ -5972,6 +6000,9 @@
     if (FRETE_ATIVO) {
       checkoutBtn.setAttribute("aria-disabled", freightReady() ? "false" : "true");
     }
+    /* Retirada não pede bairro/cidade. */
+    var addressField = document.getElementById("cart-address").parentNode;
+    if (addressField) addressField.hidden = !FRETE_ATIVO && order.receive === "retirada";
     cartFoot.hidden = false;
     cartActions.hidden = false;
   }
@@ -6028,6 +6059,9 @@
   document.querySelectorAll('input[name="pay-method"]').forEach(function (radio) {
     radio.addEventListener("change", renderCart);
   });
+  document.querySelectorAll('input[name="receive-method"]').forEach(function (radio) {
+    radio.addEventListener("change", renderCart);
+  });
   ["cart-name", "cart-address"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", function () {
       checkoutBtn.href = freightReady() ? checkoutHref(buildOrder()) : "#";
@@ -6070,7 +6104,8 @@
         acao: "registrar_pedido_whatsapp",
         itens: orderItemsRequest(order),
         cliente_nome: document.getElementById("cart-name").value.trim(),
-        forma_pagamento: order.method
+        forma_pagamento: order.method,
+        recebimento: order.receive
       };
       /* Frete ligado: o registro guarda CEP, serviço e valor
          escolhido (a mensagem do WhatsApp leva os mesmos dados). */
@@ -6186,7 +6221,8 @@
       total: Math.round(orderTotal(order) * 100) / 100,
       forma: order.method,
       nome: name,
-      bairro: address,
+      bairro: order.receive === "retirada" ? "" : address,
+      recebimento: order.receive,
       pedido_id: null,
       status_token: null
     };
@@ -6214,7 +6250,8 @@
     var payPayload = {
       itens: orderItemsRequest(order),
       cliente_nome: name,
-      forma_pagamento: order.method
+      forma_pagamento: order.method,
+      recebimento: order.receive
     };
     /* Frete ligado: vão só CEP + servico_id — nunca o preço.
        Quem re-cota e cobra o valor certo é o servidor. */
@@ -6340,8 +6377,15 @@
           }
           lines.push(freteLine);
         }
+        if (summary.recebimento === "retirada") {
+          lines.push("Retirada: sem taxa (combinamos por aqui)");
+        } else if (!summary.frete) {
+          lines.push("Entrega no DF: R$ 10,00");
+        }
         if (summary.nome) lines.push("Nome: " + summary.nome);
-        if (summary.bairro) lines.push("Bairro/cidade: " + summary.bairro);
+        if (summary.bairro && summary.recebimento !== "retirada") {
+          lines.push("Bairro/cidade: " + summary.bairro);
+        }
         if (summary.pedido_id != null) lines.push("Pedido nº " + summary.pedido_id);
       } else if (referencia) {
         lines.push("");
@@ -6367,9 +6411,11 @@
       pago: {
         title: "Pagamento confirmado",
         text: "Obrigada pela compra! Seu pagamento foi confirmado. " +
-          (summary && summary.frete
-            ? "Envie o pedido no WhatsApp pra gente combinar a entrega."
-            : "Envie o pedido no WhatsApp pra gente combinar a entrega no DF."),
+          (summary && summary.recebimento === "retirada"
+            ? "Envie o pedido no WhatsApp pra gente combinar a retirada."
+            : summary && summary.frete
+              ? "Envie o pedido no WhatsApp pra gente combinar a entrega."
+              : "Envie o pedido no WhatsApp pra gente combinar a entrega no DF."),
         btn: "Enviar pedido no WhatsApp",
         icon: ICONS.check
       },

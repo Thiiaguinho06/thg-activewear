@@ -149,8 +149,15 @@
         if (n === null) throw new Error("Estoque não pode ficar negativo.");
         return patchOne("variantes", variantId, { estoque: n });
       },
-      listOrders: function () {
-        return rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em&order=criado_em.desc&limit=50");
+      listOrders: async function () {
+        try {
+          // recebimento mostra entrega/retirada no painel.
+          return await rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em,recebimento&order=criado_em.desc&limit=50");
+        } catch (e) {
+          // Coluna recebimento ainda não existe (SQL da retirada
+          // não rodado): lista como antes, sem a escolha.
+          return rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em&order=criado_em.desc&limit=50");
+        }
       },
       setOrderStatus: function (id, status) {
         if (STATUSES.indexOf(status) === -1) throw new Error("Status inválido.");
@@ -317,7 +324,9 @@
           return "<li>" + Number(i.quantidade || 1) + "× " + esc(i.produto) + " (" + esc(i.cor) + ") — " +
             money(Number(i.preco_unitario || 0) * Number(i.quantidade || 1)) + "</li>";
         }).join("") + "</ul>" +
-        '<p><strong>' + money(o.total) + "</strong> · " + esc(o.forma_pagamento || "") + "</p>" +
+        '<p><strong>' + money(o.total) + "</strong> · " + esc(o.forma_pagamento || "") +
+        (o.recebimento === "retirada" ? " · Retirada sem taxa"
+          : o.recebimento === "entrega" ? " · Entrega no DF" : "") + "</p>" +
         '<label>Status</label><select data-order-status="' + o.id + '">' + opts + "</select></article>";
     }).join("") || '<p class="meta">Nenhum pedido ainda.</p>';
   }
