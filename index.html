@@ -1332,6 +1332,28 @@
   }
   .cart-lines .total dd{color:var(--rose-deep);font-weight:700}
   .cart-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:0 0 14px}
+  /* Cupom de desconto na sacola: campo + aplicar, no mesmo
+     acabamento dos campos da sacola. */
+  .coupon-box{margin:0 0 14px}
+  .coupon-box label{font-size:.82rem;font-weight:600;color:var(--body-soft);display:block;margin:0 0 6px}
+  .coupon-row{display:flex;gap:8px}
+  .coupon-row input{
+    font:inherit;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+    padding:12px 13px;height:48px;min-height:48px;min-width:0;flex:1;
+    border:1.5px solid var(--line);border-radius:12px;background:#fff;
+  }
+  .coupon-row input:focus{outline:2px solid var(--blush);border-color:var(--rose-deep)}
+  .coupon-row button{
+    font:inherit;font-weight:700;cursor:pointer;flex:none;min-height:48px;
+    padding:12px 18px;border:1.5px solid var(--ink);border-radius:12px;
+    background:var(--ink);color:#fff;
+  }
+  .coupon-row button:disabled{opacity:.55;cursor:wait}
+  .coupon-row button.coupon-remove{background:#fff;color:var(--rose-deep);border-color:var(--line)}
+  .coupon-msg{font-size:.83rem;line-height:1.5;margin:8px 0 0;color:var(--muted)}
+  .coupon-msg[hidden]{display:none}
+  .coupon-msg.ok{color:var(--rose-deep);font-weight:600}
+  .coupon-msg.err{color:#b42318;font-weight:600}
   .cart-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px;align-items:stretch}
   .cart-fields label{
     font-size:.82rem;font-weight:600;color:var(--body-soft);
@@ -4638,6 +4660,15 @@
         <span id="credit-installment-text">3x sem juros a partir de 2 peças</span>
       </label>
     </div>
+    <div class="coupon-box" id="coupon-box">
+      <label for="coupon-code">Cupom de desconto</label>
+      <div class="coupon-row">
+        <input type="text" id="coupon-code" placeholder="Digite o código" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <button type="button" id="coupon-apply">Aplicar</button>
+        <button type="button" id="coupon-remove" class="coupon-remove" hidden>Remover</button>
+      </div>
+      <p class="coupon-msg" id="coupon-msg" role="status" aria-live="polite" hidden></p>
+    </div>
     <dl class="cart-lines" id="cart-lines"></dl>
     <p class="cart-note" id="cart-note"></p>
     <div class="cart-fields">
@@ -5554,6 +5585,14 @@
   var DELIVERY_FEE = 10;
   var PIX_DISCOUNT = 0.05;
   var cart = []; /* {key,name,color,price,stock,photo,qty} */
+  /* Cupom aplicado e validado pelo servidor:
+     {codigo,tipo,valor,compraMinima} ou null. O desconto é
+     recalculado aqui a cada mudança da sacola, mas quem manda
+     no fechamento é o servidor (ele valida de novo). Cupom NÃO
+     acumula com o Pix −5%: vale o maior desconto dos dois. */
+  var appliedCoupon = null;
+  var couponMsgText = "";
+  var couponMsgKind = ""; /* "ok" | "err" | "" */
 
   var cartDrawer = document.getElementById("cart-drawer");
   var cartOverlay = document.getElementById("cart-overlay");
@@ -5822,13 +5861,29 @@
   }
   /* 3x sem juros no Mercado Pago só a partir de R$ 190 de compra
      (mínimo configurado lá) — na prática, a partir de 2 peças.
-     Critério conservador: só promete sem juros com 2+ peças E
-     subtotal das peças de R$ 190 ou mais (o total no crédito
-     ainda soma a entrega, então passa do mínimo cobrado).
-     1 peça nunca mostra sem juros. */
+     Critério: 2+ peças E total cobrado no crédito (já com o
+     desconto do cupom e a entrega) de R$ 190 ou mais. Com cupom
+     forte o total pode cair abaixo do mínimo — aí não promete
+     sem juros. 1 peça nunca mostra sem juros. */
   function semJuros3x(order) {
     var qty = order.items.reduce(function (sum, item) { return sum + item.qty; }, 0);
-    return qty >= 2 && order.subtotal >= 190;
+    return qty >= 2 && order.totalCard >= 190;
+  }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  /* Desconto do cupom sobre as peças (nunca sobre a entrega),
+     igual ao cálculo do servidor. */
+  function couponDiscountFor(coupon, subtotal) {
+    if (!coupon || !(subtotal > 0)) return 0;
+    var raw = coupon.tipo === "percentual"
+      ? subtotal * Math.min(Number(coupon.valor) || 0, 90) / 100
+      : Number(coupon.valor) || 0;
+    return Math.min(round2(raw), round2(subtotal));
+  }
+  function couponLabel(coupon) {
+    if (!coupon) return "";
+    return coupon.tipo === "percentual"
+      ? coupon.codigo + " (" + String(coupon.valor).replace(".", ",") + "% OFF)"
+      : coupon.codigo + " (" + brl(coupon.valor) + " OFF)";
   }
   function updateCreditInstallmentText(eligible) {
     if (creditInstallmentText) {
@@ -5848,27 +5903,42 @@
       if (item.price) subtotal += item.price * item.qty;
       else consult += item.qty;
     });
-    var discount = subtotal * PIX_DISCOUNT;
     /* Frete desligado: taxa fixa do DF, como sempre. Ligado: a
        opção escolhida substitui os R$ 10 (sem escolha, ainda não
        entra valor nenhum — o fechamento pede o cálculo antes).
-       O Pix −5% continua só sobre as peças, nunca sobre o frete. */
+       Descontos (Pix e cupom) são só sobre as peças. */
     var freight = FRETE_ATIVO && cart.length ? freightState.selected : null;
     var receive = receiveMethod();
     var delivery = !cart.length ? 0
       : FRETE_ATIVO ? (freight ? freight.preco : 0)
       : receive === "retirada" ? 0
       : DELIVERY_FEE;
+    /* Cupom não acumula com o Pix −5%: no Pix vale o maior dos
+       dois (empate fica com o cupom). Abaixo da compra mínima o
+       cupom fica pausado (sem desconto e sem ir pro servidor)
+       até a sacola voltar ao valor — o recado aparece na tela. */
+    var coupon = appliedCoupon;
+    var couponBelowMin = !!coupon && coupon.compraMinima != null &&
+      subtotal < coupon.compraMinima;
+    var couponDiscount = coupon && !couponBelowMin
+      ? couponDiscountFor(coupon, subtotal) : 0;
+    var pixDiscount = round2(subtotal * PIX_DISCOUNT);
+    var couponWinsPix = couponDiscount > 0 && couponDiscount >= pixDiscount;
     return {
       items: cart.slice(),
       subtotal: subtotal,
-      discount: discount,
+      discount: pixDiscount,
+      pixDiscount: pixDiscount,
+      coupon: couponBelowMin ? null : coupon,
+      couponPaused: couponBelowMin ? coupon : null,
+      couponDiscount: couponDiscount,
+      couponWinsPix: couponWinsPix,
       delivery: delivery,
       freight: freight,
       freightCep: freight ? freightState.quotedCep : "",
       receive: receive,
-      totalPix: subtotal - discount + delivery,
-      totalCard: subtotal + delivery,
+      totalPix: subtotal - Math.max(pixDiscount, couponDiscount) + delivery,
+      totalCard: subtotal - couponDiscount + delivery,
       consultCount: consult,
       method: payMethod()
     };
@@ -5882,7 +5952,16 @@
     });
     lines.push("");
     lines.push("Subtotal: " + brl(order.subtotal));
-    lines.push("Desconto no Pix (5%): −" + brl(order.discount));
+    if (order.coupon && order.couponDiscount > 0) {
+      lines.push("Cupom " + couponLabel(order.coupon) + ": −" +
+        brl(order.couponDiscount) +
+        (order.couponWinsPix ? " (não acumula com o Pix −5%)" : ""));
+    }
+    if (!order.couponWinsPix) {
+      lines.push("Desconto no Pix (5%): −" + brl(order.pixDiscount) +
+        (order.coupon && order.couponDiscount > 0
+          ? " (vale mais que o cupom no Pix — não acumula)" : ""));
+    }
     if (FRETE_ATIVO) {
       if (order.freight) {
         lines.push("Frete (" + freightServiceLabel(order.freight) +
@@ -5938,6 +6017,12 @@
       "Abrir a sacola de compras" + (total ? " — " + total + (total === 1 ? " item" : " itens") : ""));
 
     if (!cart.length) {
+      /* Sacola vazia: cupom sai junto. */
+      appliedCoupon = null;
+      couponMsgText = "";
+      couponMsgKind = "";
+      var emptyCouponInput = document.getElementById("coupon-code");
+      if (emptyCouponInput) emptyCouponInput.value = "";
       updateCreditInstallmentText(false);
       cartBody.innerHTML =
         '<div class="cart-empty">' + BAG_ICON +
@@ -6002,10 +6087,16 @@
       : order.receive === "retirada"
         ? "<div><dt>Retirada</dt><dd>Sem taxa</dd></div>"
         : "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
+    var couponLine = order.coupon && order.couponDiscount > 0 &&
+        (!isPix || order.couponWinsPix)
+      ? '<div class="discount"><dt>Cupom ' + escapeHtml(couponLabel(order.coupon)) +
+        "</dt><dd>−" + brl(order.couponDiscount) + "</dd></div>"
+      : "";
     cartLines.innerHTML =
       "<div><dt>Subtotal</dt><dd>" + brl(order.subtotal) + "</dd></div>" +
-      (isPix
-        ? '<div class="discount"><dt>Desconto no Pix (5%)</dt><dd>−' + brl(order.discount) + "</dd></div>"
+      couponLine +
+      (isPix && !order.couponWinsPix
+        ? '<div class="discount"><dt>Desconto no Pix (5%)</dt><dd>−' + brl(order.pixDiscount) + "</dd></div>"
         : "") +
       deliveryLine +
       '<div class="total"><dt>Total ' + methodLabel + "</dt><dd>" +
@@ -6013,6 +6104,11 @@
         (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
     var eligible3x = semJuros3x(order);
     updateCreditInstallmentText(eligible3x);
+    /* Com cupom valendo mais que o Pix, o total no Pix é igual ao
+       do cartão — a nota não promete queda que não existe. */
+    var pixSuffix = order.couponWinsPix
+      ? " (cupom aplicado — não acumula com o Pix −5%)"
+      : " (−5%)";
     var comparison =
       isPix
         ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) +
@@ -6021,9 +6117,12 @@
             : " — e no crédito o parcelamento em até 3x sem juros vale a partir de 2 peças. ")
         : order.method === "credito"
           ? eligible3x
-            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
-            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas têm acréscimos — o 3x sem juros vale a partir de 2 peças. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
-          : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ";
+            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". "
+            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas têm acréscimos — o 3x sem juros vale a partir de 2 peças. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". "
+          : "Total no débito pelo Mercado Pago. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". ";
+    if (order.coupon && order.couponDiscount > 0 && isPix && !order.couponWinsPix) {
+      comparison = "Cupom aplicado, mas no Pix o desconto de 5% vale mais — eles não acumulam, então ficou o maior. " + comparison;
+    }
     if (FRETE_ATIVO && !order.freight) {
       cartNote.textContent =
         "Os totais acima ainda não incluem o frete. Calcule pelo CEP e escolha uma opção para fechar o pedido" +
@@ -6051,8 +6150,114 @@
     /* Retirada não pede bairro/cidade. */
     var addressField = document.getElementById("cart-address").parentNode;
     if (addressField) addressField.hidden = !FRETE_ATIVO && order.receive === "retirada";
+    syncCouponUi(order);
     cartFoot.hidden = false;
     cartActions.hidden = false;
+  }
+
+  /* Campo do cupom acompanha o estado: aplicado mostra o código
+     travado + Remover; pausado por compra mínima avisa; recado
+     de erro/sucesso da última tentativa continua visível. */
+  function syncCouponUi(order) {
+    var input = document.getElementById("coupon-code");
+    var applyBtn = document.getElementById("coupon-apply");
+    var removeBtn = document.getElementById("coupon-remove");
+    var msg = document.getElementById("coupon-msg");
+    if (!input || !applyBtn || !removeBtn || !msg) return;
+    var hasCoupon = !!appliedCoupon;
+    if (hasCoupon) input.value = appliedCoupon.codigo;
+    input.disabled = hasCoupon;
+    applyBtn.hidden = hasCoupon;
+    removeBtn.hidden = !hasCoupon;
+    var text = couponMsgText;
+    var kind = couponMsgKind;
+    if (order && order.couponPaused) {
+      text = "O cupom " + order.couponPaused.codigo + " vale em compras a partir de " +
+        brl(order.couponPaused.compraMinima) + " em peças — sua sacola está abaixo disso, então ele ficou pausado.";
+      kind = "err";
+    } else if (hasCoupon && order && order.couponDiscount > 0 && !text) {
+      text = "Cupom " + appliedCoupon.codigo + " aplicado: −" +
+        brl(order.couponDiscount) + " nas peças.";
+      kind = "ok";
+    }
+    msg.textContent = text;
+    msg.className = "coupon-msg" + (kind ? " " + kind : "");
+    msg.hidden = !text;
+  }
+
+  function setCouponMsg(text, kind) {
+    couponMsgText = text || "";
+    couponMsgKind = kind || "";
+  }
+
+  /* Aplicar cupom: quem valida é o servidor (código, validade,
+     limite e compra mínima pelo preço do banco). A sacola só
+     guarda tipo/valor para recalcular ao mudar os itens. */
+  var applyingCoupon = false;
+  function applyCoupon() {
+    if (applyingCoupon || appliedCoupon || !cart.length) return;
+    var input = document.getElementById("coupon-code");
+    var applyBtn = document.getElementById("coupon-apply");
+    var code = String(input.value || "").trim().toUpperCase();
+    if (!code) {
+      setCouponMsg("Digite o código do cupom primeiro.", "err");
+      syncCouponUi(buildOrder());
+      input.focus();
+      return;
+    }
+    applyingCoupon = true;
+    applyBtn.disabled = true;
+    applyBtn.textContent = "Conferindo…";
+    setCouponMsg("", "");
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    var init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        acao: "validar_cupom",
+        cupom_codigo: code,
+        itens: orderItemsRequest(buildOrder())
+      })
+    };
+    if (ctrl) init.signal = ctrl.signal;
+    fetch("/api/criar-pagamento", init).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (timer) clearTimeout(timer);
+        if (!res.ok || !data || !data.cupom) {
+          throw new Error(data && typeof data.erro === "string" && data.erro.length <= 220
+            ? data.erro
+            : "Esse cupom não vale para esta compra. Confira o código e tente de novo.");
+        }
+        appliedCoupon = {
+          codigo: String(data.cupom.codigo || code),
+          tipo: data.cupom.tipo === "fixo" ? "fixo" : "percentual",
+          valor: Number(data.cupom.valor) || 0,
+          compraMinima: data.cupom.compra_minima == null
+            ? null : Number(data.cupom.compra_minima)
+        };
+        setCouponMsg("", "");
+        renderCart();
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      setCouponMsg(err && err.message
+        ? err.message
+        : "Não foi possível conferir o cupom agora. Tente de novo.", "err");
+      syncCouponUi(buildOrder());
+    }).then(function () {
+      applyingCoupon = false;
+      applyBtn.disabled = false;
+      applyBtn.textContent = "Aplicar";
+    });
+  }
+  function removeCoupon() {
+    appliedCoupon = null;
+    setCouponMsg("", "");
+    var input = document.getElementById("coupon-code");
+    if (input) input.value = "";
+    renderCart();
+    if (input) input.focus();
   }
 
   function addToCart(product) {
@@ -6115,6 +6320,11 @@
       checkoutBtn.href = freightReady() ? checkoutHref(buildOrder()) : "#";
     });
   });
+  document.getElementById("coupon-apply").addEventListener("click", applyCoupon);
+  document.getElementById("coupon-remove").addEventListener("click", removeCoupon);
+  document.getElementById("coupon-code").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); applyCoupon(); }
+  });
   /* O pedido nasce no servidor (função /api/criar-pagamento), que
      confere itens e preços no banco — o navegador não grava pedido
      direto no Supabase nem manda preço/total. Aqui só montamos o
@@ -6153,7 +6363,9 @@
         itens: orderItemsRequest(order),
         cliente_nome: document.getElementById("cart-name").value.trim(),
         forma_pagamento: order.method,
-        recebimento: order.receive
+        recebimento: order.receive,
+        /* Só o código: desconto quem calcula é o servidor. */
+        cupom_codigo: order.coupon ? order.coupon.codigo : null
       };
       /* Frete ligado: o registro guarda CEP, serviço e valor
          escolhido (a mensagem do WhatsApp leva os mesmos dados). */
@@ -6271,6 +6483,11 @@
       nome: name,
       bairro: order.receive === "retirada" ? "" : address,
       recebimento: order.receive,
+      cupom: order.coupon && order.couponDiscount > 0 ? {
+        codigo: order.coupon.codigo,
+        desconto: order.couponDiscount,
+        aplicado: order.method !== "pix" || order.couponWinsPix
+      } : null,
       pedido_id: null,
       status_token: null
     };
@@ -6299,7 +6516,9 @@
       itens: orderItemsRequest(order),
       cliente_nome: name,
       forma_pagamento: order.method,
-      recebimento: order.receive
+      recebimento: order.receive,
+      /* Só o código: desconto quem calcula é o servidor. */
+      cupom_codigo: order.coupon ? order.coupon.codigo : null
     };
     /* Frete ligado: vão só CEP + servico_id — nunca o preço.
        Quem re-cota e cobra o valor certo é o servidor. */
@@ -6400,6 +6619,11 @@
           lines.push(line);
         });
         lines.push("");
+        if (summary.cupom && summary.cupom.codigo &&
+            typeof summary.cupom.desconto === "number" && summary.cupom.aplicado) {
+          lines.push("Cupom " + summary.cupom.codigo + ": −" +
+            brl(summary.cupom.desconto));
+        }
         if (typeof summary.total === "number") {
           var totalLabel = state === "pago" ? "Total pago online: "
             : state === "falha" ? "Total: " : "Total do pedido: ";

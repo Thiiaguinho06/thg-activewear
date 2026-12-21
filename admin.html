@@ -80,6 +80,7 @@ button.danger-solid{background:var(--bad);color:#fff}
     <div class="tabs" role="tablist">
       <button type="button" data-tab="produtos" aria-selected="true">Produtos</button>
       <button type="button" data-tab="pedidos" aria-selected="false">Pedidos</button>
+      <button type="button" data-tab="cupons" aria-selected="false">Cupons</button>
       <button type="button" data-tab="avaliacoes" aria-selected="false">Avaliações</button>
     </div>
     <div id="panel-error" class="error hidden" role="alert"></div>
@@ -122,6 +123,43 @@ button.danger-solid{background:var(--bad);color:#fff}
       <p class="note">Mudar o status aqui não baixa nem devolve estoque — quem faz isso é a confirmação de pagamento do Mercado Pago.</p>
       <div id="orders"></div>
     </div>
+    <div id="tab-cupons" class="hidden">
+      <p class="note">Cupom não acumula com o Pix −5%: a cliente fica com o maior desconto dos dois. O desconto é só nas peças, não na entrega.</p>
+      <p><button type="button" id="add-coupon-toggle" class="add">＋ Criar cupom</button></p>
+      <form id="add-coupon-form" class="card hidden">
+        <h3>Cupom novo</h3>
+        <div id="add-coupon-error" class="error hidden" role="alert"></div>
+        <label for="coupon-code">Código (a cliente digita na sacola)</label>
+        <input id="coupon-code" maxlength="30" placeholder="Ex.: BEMVINDA10" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <label for="coupon-type">Tipo de desconto</label>
+        <select id="coupon-type">
+          <option value="percentual">Percentual (%)</option>
+          <option value="fixo">Valor fixo (R$)</option>
+        </select>
+        <label for="coupon-value">Desconto</label>
+        <input id="coupon-value" inputmode="decimal" placeholder="Ex.: 10" required>
+        <label for="coupon-min">Compra mínima em peças (R$, opcional)</label>
+        <input id="coupon-min" inputmode="decimal" placeholder="Ex.: 200,00">
+        <div class="row">
+          <div>
+            <label for="coupon-start">Começa em (opcional)</label>
+            <input id="coupon-start" type="date">
+          </div>
+          <div>
+            <label for="coupon-end">Termina em (opcional)</label>
+            <input id="coupon-end" type="date">
+          </div>
+        </div>
+        <label for="coupon-limit">Limite de usos (opcional)</label>
+        <input id="coupon-limit" inputmode="numeric" placeholder="Ex.: 100">
+        <div class="row">
+          <button type="submit" id="add-coupon-save">Salvar cupom</button>
+          <button type="button" id="add-coupon-cancel" class="secondary">Cancelar</button>
+        </div>
+      </form>
+      <div id="coupon-error" class="error hidden" role="alert"></div>
+      <div id="coupons"></div>
+    </div>
     <div id="tab-avaliacoes" class="hidden">
       <div class="row">
         <button type="button" id="reviews-pending" class="secondary">Ocultas</button>
@@ -143,6 +181,21 @@ button.danger-solid{background:var(--bad);color:#fff}
     <div class="modal-actions">
       <button type="button" id="remove-modal-cancel" class="secondary">Cancelar</button>
       <button type="button" id="remove-modal-confirm" class="danger-solid">Remover definitivamente</button>
+    </div>
+  </div>
+</div>
+<div id="remove-coupon-modal" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="remove-coupon-title" aria-describedby="remove-coupon-text">
+    <h3 id="remove-coupon-title">Remover cupom?</h3>
+    <div id="remove-coupon-text">
+      <p>Remover o cupom <span class="piece" id="remove-coupon-name"></span> de vez?</p>
+      <p>Ele para de valer na sacola na hora. <strong>Isso é definitivo, não tem volta.</strong></p>
+      <p>Pra só pausar por um tempo, usa o botão <strong>Desativar</strong>.</p>
+    </div>
+    <div id="remove-coupon-error" class="error hidden" role="alert"></div>
+    <div class="modal-actions">
+      <button type="button" id="remove-coupon-cancel" class="secondary">Cancelar</button>
+      <button type="button" id="remove-coupon-confirm" class="danger-solid">Remover definitivamente</button>
     </div>
   </div>
 </div>

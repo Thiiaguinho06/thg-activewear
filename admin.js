@@ -58,6 +58,70 @@
       descricao: descricao || null, preco: preco, variantes: variantes
     };
   }
+  // Cupom de desconto (aba Cupons). Código normalizado em
+  // maiúsculo, sem espaço; % de 1 a 90 ou R$ fixo positivo.
+  function validCouponInput(input) {
+    input = input || {};
+    var codigo = String(input.codigo || "").trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9-]{2,29}$/.test(codigo)) {
+      throw new Error("Código inválido: de 3 a 30 letras/números, sem espaço (pode usar hífen).");
+    }
+    var tipo = input.tipo === "fixo" ? "fixo" : "percentual";
+    var valor = Number(String(input.valor == null ? "" : input.valor).replace(",", "."));
+    if (!Number.isFinite(valor) || valor <= 0) throw new Error("Desconto inválido.");
+    valor = Math.round(valor * 100) / 100;
+    if (tipo === "percentual" && (valor < 1 || valor > 90)) {
+      throw new Error("Desconto percentual: de 1% a 90%.");
+    }
+    if (tipo === "fixo" && valor > 10000) throw new Error("Desconto em R$ muito alto.");
+    var compraMinima = null;
+    if (input.compra_minima != null && String(input.compra_minima).trim() !== "") {
+      compraMinima = Number(String(input.compra_minima).replace(",", "."));
+      if (!Number.isFinite(compraMinima) || compraMinima < 0 || compraMinima > 100000) {
+        throw new Error("Compra mínima inválida.");
+      }
+      compraMinima = Math.round(compraMinima * 100) / 100;
+    }
+    function parseDate(v, endOfDay) {
+      if (v == null || String(v).trim() === "") return null;
+      var s = String(v).trim();
+      // Campo date do painel: AAAA-MM-DD no fuso da loja.
+      var d = /^\d{4}-\d{2}-\d{2}$/.test(s)
+        ? new Date(s + (endOfDay ? "T23:59:59-03:00" : "T00:00:00-03:00"))
+        : new Date(s);
+      if (isNaN(d.getTime())) throw new Error("Data de validade inválida.");
+      return d.toISOString();
+    }
+    var inicio = parseDate(input.validade_inicio, false);
+    var fim = parseDate(input.validade_fim, true);
+    if (inicio && fim && Date.parse(fim) <= Date.parse(inicio)) {
+      throw new Error("A validade termina antes de começar — confere as datas.");
+    }
+    var limite = null;
+    if (input.limite_usos != null && String(input.limite_usos).trim() !== "") {
+      limite = Number(input.limite_usos);
+      if (!Number.isInteger(limite) || limite < 1 || limite > 1000000) {
+        throw new Error("Limite de usos inválido (número inteiro a partir de 1).");
+      }
+    }
+    return {
+      codigo: codigo, tipo: tipo, valor: valor,
+      compra_minima: compraMinima,
+      validade_inicio: inicio, validade_fim: fim,
+      limite_usos: limite
+    };
+  }
+  function friendlyCouponError(e) {
+    var msg = String((e && e.message) || "");
+    if (/23505|duplicate key|unique/i.test(msg)) {
+      return new Error("Já existe um cupom com esse código.");
+    }
+    if (/42501|42P01|PGRST204|PGRST205|cupons|row-level security/i.test(msg)) {
+      return new Error("Falta rodar o SQL dos cupons no Supabase " +
+        "(supabase-cupons.sql). Depois disso a aba funciona.");
+    }
+    return e;
+  }
   var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   function validPhotoFile(file) {
@@ -316,14 +380,59 @@
         await this.removeProductPhoto(fotoUrl);
         return true;
       },
+      listCoupons: async function () {
+        try {
+          return await rest("/cupons?select=id,codigo,tipo,valor,compra_minima,validade_inicio,validade_fim,limite_usos,usos,ativo,criado_em&order=criado_em.desc");
+        } catch (e) {
+          throw friendlyCouponError(e);
+        }
+      },
+      createCoupon: async function (input) {
+        var data = validCouponInput(input);
+        try {
+          var created = await rest("/cupons", {
+            method: "POST",
+            body: JSON.stringify(Object.assign({}, data, { ativo: true }))
+          });
+          if (!Array.isArray(created) || !created.length) {
+            throw new Error("Nada foi cadastrado — este login não tem permissão de dono.");
+          }
+          return created[0];
+        } catch (e) {
+          throw friendlyCouponError(e);
+        }
+      },
+      setCouponActive: async function (id, ativo) {
+        try {
+          return await patchOne("cupons", id, { ativo: !!ativo });
+        } catch (e) {
+          throw friendlyCouponError(e);
+        }
+      },
+      deleteCoupon: async function (id) {
+        if (!isId(id)) throw new Error("Registro inválido.");
+        try {
+          var data = await rest("/cupons?id=eq." + Number(id), { method: "DELETE" });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi removido — este login não tem permissão de dono.");
+          }
+          return true;
+        } catch (e) {
+          throw friendlyCouponError(e);
+        }
+      },
       listOrders: async function () {
         try {
-          // recebimento mostra entrega/retirada no painel.
-          return await rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em,recebimento&order=criado_em.desc&limit=50");
+          // recebimento + cupom mostram a escolha e o desconto.
+          return await rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em,recebimento,cupom_codigo,cupom_desconto&order=criado_em.desc&limit=50");
         } catch (e) {
-          // Coluna recebimento ainda não existe (SQL da retirada
-          // não rodado): lista como antes, sem a escolha.
-          return rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em&order=criado_em.desc&limit=50");
+          try {
+            return await rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em,recebimento&order=criado_em.desc&limit=50");
+          } catch (e2) {
+            // Colunas novas ainda não existem (SQL não rodado):
+            // lista como antes, sem quebrar o painel.
+            return rest("/pedidos?select=id,cliente_nome,cliente_whatsapp,itens,total,forma_pagamento,status,criado_em&order=criado_em.desc&limit=50");
+          }
         }
       },
       setOrderStatus: function (id, status) {
@@ -383,7 +492,8 @@
   var api = {
     createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL,
     validReviewPhotoUrl: validReviewPhotoUrl,
-    validProductInput: validProductInput, validPhotoFile: validPhotoFile
+    validProductInput: validProductInput, validPhotoFile: validPhotoFile,
+    validCouponInput: validCouponInput
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
@@ -395,6 +505,7 @@
   });
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
+  var coupons = [], couponLoadError = "";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -538,6 +649,105 @@
     $("products").innerHTML = html || '<p class="meta">Nenhuma peça encontrada.</p>';
   }
 
+  function couponDiscountLabel(c) {
+    return c.tipo === "percentual"
+      ? String(Number(c.valor)).replace(".", ",") + "% OFF nas peças"
+      : money(c.valor) + " OFF nas peças";
+  }
+  function couponStatus(c) {
+    var now = Date.now();
+    if (!c.ativo) return { label: "Desativado", off: true };
+    if (c.validade_inicio && now < Date.parse(c.validade_inicio)) {
+      return { label: "Começa depois", off: true };
+    }
+    if (c.validade_fim && now > Date.parse(c.validade_fim)) {
+      return { label: "Expirado", off: true };
+    }
+    if (c.limite_usos != null && Number(c.usos) >= Number(c.limite_usos)) {
+      return { label: "Usos esgotados", off: true };
+    }
+    return { label: "Valendo", off: false };
+  }
+  function renderCoupons() {
+    showError("coupon-error", couponLoadError);
+    $("coupons").innerHTML = coupons.map(function (c) {
+      var st = couponStatus(c);
+      var validade = "";
+      if (c.validade_inicio || c.validade_fim) {
+        var fmt = function (v) {
+          return v ? new Date(v).toLocaleDateString("pt-BR") : "…";
+        };
+        validade = " · validade " + fmt(c.validade_inicio) + " a " + fmt(c.validade_fim);
+      }
+      return '<article class="card"><div class="row"><h3>' + esc(c.codigo) + '</h3>' +
+        '<span class="badge shrink' + (st.off ? " off" : "") + '">' + st.label + "</span></div>" +
+        '<p class="meta">' + esc(couponDiscountLabel(c)) +
+        (c.compra_minima != null ? " · compra mínima " + money(c.compra_minima) : "") +
+        validade + "</p>" +
+        '<p class="meta">Usos: ' + Number(c.usos || 0) +
+        (c.limite_usos != null ? " de " + Number(c.limite_usos) : " (sem limite)") +
+        " — conta quando o pedido é pago.</p>" +
+        '<div class="product-actions">' +
+        (c.ativo
+          ? '<button type="button" class="secondary" data-coupon-off="' + c.id + '">Desativar</button>'
+          : '<button type="button" data-coupon-on="' + c.id + '">Ativar</button>') +
+        '<button type="button" class="danger" data-coupon-remove="' + c.id + '">Remover cupom</button>' +
+        "</div></article>";
+    }).join("") || (couponLoadError
+      ? ""
+      : '<p class="meta">Nenhum cupom ainda. Cria o primeiro no botão acima.</p>');
+  }
+
+  // Confirmação de remover cupom: janela do próprio painel,
+  // mesmo desenho da de produto.
+  var pendingRemoveCoupon = null, removeCouponReturnFocus = null, removingCoupon = false;
+  function openRemoveCouponModal(coupon, trigger) {
+    pendingRemoveCoupon = coupon;
+    removeCouponReturnFocus = trigger || null;
+    $("remove-coupon-name").textContent = coupon.codigo;
+    showError("remove-coupon-error", "");
+    $("remove-coupon-modal").classList.remove("hidden");
+    $("remove-coupon-cancel").focus();
+  }
+  function closeRemoveCouponModal() {
+    if (removingCoupon) return;
+    pendingRemoveCoupon = null;
+    $("remove-coupon-modal").classList.add("hidden");
+    if (removeCouponReturnFocus && document.contains(removeCouponReturnFocus)) {
+      removeCouponReturnFocus.focus();
+    }
+    removeCouponReturnFocus = null;
+  }
+  async function confirmRemoveCouponModal() {
+    if (!pendingRemoveCoupon || removingCoupon) return;
+    var coupon = pendingRemoveCoupon;
+    removingCoupon = true;
+    $("remove-coupon-cancel").disabled = true;
+    $("remove-coupon-confirm").disabled = true;
+    $("remove-coupon-confirm").textContent = "Removendo…";
+    showError("remove-coupon-error", "");
+    try {
+      await act(function () { return client.deleteCoupon(coupon.id); },
+        "Cupom removido");
+    } catch (e) {
+      showError("remove-coupon-error", e.message);
+      removingCoupon = false;
+      $("remove-coupon-cancel").disabled = false;
+      $("remove-coupon-confirm").disabled = false;
+      $("remove-coupon-confirm").textContent = "Remover definitivamente";
+      $("remove-coupon-cancel").focus();
+      return;
+    }
+    removingCoupon = false;
+    $("remove-coupon-cancel").disabled = false;
+    $("remove-coupon-confirm").disabled = false;
+    $("remove-coupon-confirm").textContent = "Remover definitivamente";
+    pendingRemoveCoupon = null;
+    removeCouponReturnFocus = null;
+    $("remove-coupon-modal").classList.add("hidden");
+    coupons = await client.listCoupons(); renderCoupons();
+  }
+
   function renderOrders() {
     $("orders").innerHTML = orders.map(function (o) {
       var items = Array.isArray(o.itens) ? o.itens : [];
@@ -556,7 +766,11 @@
         }).join("") + "</ul>" +
         '<p><strong>' + money(o.total) + "</strong> · " + esc(o.forma_pagamento || "") +
         (o.recebimento === "retirada" ? " · Retirada sem taxa"
-          : o.recebimento === "entrega" ? " · Entrega no DF" : "") + "</p>" +
+          : o.recebimento === "entrega" ? " · Entrega no DF" : "") +
+        (o.cupom_codigo
+          ? " · Cupom " + esc(o.cupom_codigo) +
+            (o.cupom_desconto != null ? " (−" + money(o.cupom_desconto) + ")" : "")
+          : "") + "</p>" +
         '<label>Status</label><select data-order-status="' + o.id + '">' + opts + "</select></article>";
     }).join("") || '<p class="meta">Nenhum pedido ainda.</p>';
   }
@@ -596,6 +810,16 @@
       orders = await client.listOrders();
       reviews = await client.listReviews(reviewsApproved);
       renderProducts(); renderOrders(); renderReviews();
+      // Cupons carregam à parte: sem o SQL rodado, a aba mostra o
+      // recado e o resto do painel continua funcionando.
+      try {
+        coupons = await client.listCoupons();
+        couponLoadError = "";
+      } catch (e2) {
+        coupons = [];
+        couponLoadError = e2.message;
+      }
+      renderCoupons();
     } catch (e) {
       showError("panel-error", e.message);
       if (!client.loggedIn()) showLogin();
@@ -642,6 +866,53 @@
       if (ev.key === "Escape" && !$("remove-modal").classList.contains("hidden")) {
         closeRemoveModal();
       }
+      if (ev.key === "Escape" && !$("remove-coupon-modal").classList.contains("hidden")) {
+        closeRemoveCouponModal();
+      }
+    });
+    $("remove-coupon-cancel").addEventListener("click", closeRemoveCouponModal);
+    $("remove-coupon-confirm").addEventListener("click", confirmRemoveCouponModal);
+    $("remove-coupon-modal").addEventListener("click", function (ev) {
+      if (ev.target === $("remove-coupon-modal")) closeRemoveCouponModal();
+    });
+
+    // ---- Criar cupom ----
+    $("add-coupon-toggle").addEventListener("click", function () {
+      var form = $("add-coupon-form");
+      var opening = form.classList.contains("hidden");
+      form.classList.toggle("hidden", !opening);
+      if (opening) $("coupon-code").focus();
+    });
+    $("add-coupon-cancel").addEventListener("click", function () {
+      $("add-coupon-form").classList.add("hidden");
+      $("add-coupon-form").reset();
+      showError("add-coupon-error", "");
+    });
+    $("add-coupon-form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      showError("add-coupon-error", "");
+      var input = {
+        codigo: $("coupon-code").value,
+        tipo: $("coupon-type").value,
+        valor: $("coupon-value").value,
+        compra_minima: $("coupon-min").value,
+        validade_inicio: $("coupon-start").value,
+        validade_fim: $("coupon-end").value,
+        limite_usos: $("coupon-limit").value
+      };
+      $("add-coupon-save").disabled = true;
+      try {
+        validCouponInput(input);
+        await client.createCoupon(input);
+        toast("Cupom criado ✔ Já vale na sacola.");
+        $("add-coupon-form").classList.add("hidden");
+        $("add-coupon-form").reset();
+        couponLoadError = "";
+        coupons = await client.listCoupons(); renderCoupons();
+      } catch (e) {
+        showError("add-coupon-error", e.message);
+      }
+      $("add-coupon-save").disabled = false;
     });
 
     // ---- Adicionar produto ----
@@ -766,7 +1037,7 @@
         document.querySelectorAll("[data-tab]").forEach(function (b) {
           b.setAttribute("aria-selected", b === btn ? "true" : "false");
         });
-        ["produtos", "pedidos", "avaliacoes"].forEach(function (t) {
+        ["produtos", "pedidos", "cupons", "avaliacoes"].forEach(function (t) {
           $("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
         });
         loadAll();
@@ -815,6 +1086,18 @@
         var prod = products.filter(function (x) { return String(x.id) === String(rid2); })[0];
         if (!prod) return;
         openRemoveModal(prod, t);
+      } else if (t.dataset.couponOff || t.dataset.couponOn) {
+        var activate = !!t.dataset.couponOn;
+        var cid = activate ? t.dataset.couponOn : t.dataset.couponOff;
+        await act(function () { return client.setCouponActive(cid, activate); },
+          activate ? "Cupom ativado ✔" : "Cupom desativado");
+        coupons = await client.listCoupons(); renderCoupons();
+      } else if (t.dataset.couponRemove) {
+        var coupon = coupons.filter(function (x) {
+          return String(x.id) === String(t.dataset.couponRemove);
+        })[0];
+        if (!coupon) return;
+        openRemoveCouponModal(coupon, t);
       } else if (t.dataset.reviewRemovePhoto) {
         if (!window.confirm("Remover a foto desta avaliação? O texto continua.")) return;
         await act(function () { return client.removeReviewPhoto(t.dataset.reviewRemovePhoto); }, "Foto removida ✔");
