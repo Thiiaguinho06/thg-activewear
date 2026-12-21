@@ -5278,7 +5278,9 @@
         : d.indexOf("energize") !== -1 ? "Energize" : "";
       fabricBadge.textContent = fabric;
       fabricBadge.hidden = !fabric;
-      if (isPhoto && v.img[1]) {
+      /* Segunda foto só existe nas peças embutidas (v.img array);
+         peça do admin tem imgUrl e nenhuma segunda foto */
+      if (Array.isArray(v.img) && v.img[1]) {
         toggleBtn.hidden = false;
         toggleBtn.textContent = v.img[2];
         toggleBtn.setAttribute("aria-label", v.img[2] + " — " + name + " na cor " + v.c);
