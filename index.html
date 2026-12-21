@@ -4606,9 +4606,9 @@
         <span>Pelo Mercado Pago</span>
       </label>
       <label>
-        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros" />
+        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com 3x sem juros a partir de 2 peças" />
         <strong>Crédito</strong>
-        <span>Parcele em até 3x sem juros</span>
+        <span id="credit-installment-text">3x sem juros a partir de 2 peças</span>
       </label>
     </div>
     <dl class="cart-lines" id="cart-lines"></dl>
@@ -5503,6 +5503,8 @@
   var cartHeadCount = document.getElementById("cart-head-count");
   var cartLines = document.getElementById("cart-lines");
   var cartNote = document.getElementById("cart-note");
+  var creditRadio = document.querySelector('input[name="pay-method"][value="credito"]');
+  var creditInstallmentText = document.getElementById("credit-installment-text");
   var checkoutBtn = document.getElementById("checkout-btn");
   var payOnlineBtn = document.getElementById("pay-online-btn");
   var payOnlineLabel = document.getElementById("pay-online-label");
@@ -5751,6 +5753,28 @@
     var checked = document.querySelector('input[name="pay-method"]:checked');
     return checked ? checked.value : "pix";
   }
+  /* 3x sem juros no Mercado Pago só a partir de R$ 190 de compra
+     (mínimo configurado lá) — na prática, a partir de 2 peças.
+     Critério conservador: só promete sem juros com 2+ peças E
+     subtotal das peças de R$ 190 ou mais (o total no crédito
+     ainda soma a entrega, então passa do mínimo cobrado).
+     1 peça nunca mostra sem juros. */
+  function semJuros3x(order) {
+    var qty = order.items.reduce(function (sum, item) { return sum + item.qty; }, 0);
+    return qty >= 2 && order.subtotal >= 190;
+  }
+  function updateCreditInstallmentText(eligible) {
+    if (creditInstallmentText) {
+      creditInstallmentText.textContent = eligible
+        ? "Parcele em até 3x sem juros"
+        : "3x sem juros a partir de 2 peças";
+    }
+    if (creditRadio) {
+      creditRadio.setAttribute("aria-label", eligible
+        ? "Pagar no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros"
+        : "Pagar no crédito pelo Mercado Pago, com 3x sem juros a partir de 2 peças");
+    }
+  }
   function buildOrder() {
     var subtotal = 0, consult = 0;
     cart.forEach(function (item) {
@@ -5813,7 +5837,11 @@
     var methodTotal = order.method === "pix" ? order.totalPix : order.totalCard;
     lines.push("Forma de pagamento escolhida: " + methodLabel);
     lines.push("Total a pagar (" + methodLabel + "): " + brl(methodTotal) +
-      (order.method === "credito" ? " (parcelamento em até 3x sem juros pelo Mercado Pago)" : ""));
+      (order.method === "credito"
+        ? semJuros3x(order)
+          ? " (parcelamento em até 3x sem juros pelo Mercado Pago)"
+          : " (parcelamento pelo Mercado Pago, com 3x sem juros a partir de 2 peças)"
+        : ""));
     var name = document.getElementById("cart-name").value.trim();
     var address = document.getElementById("cart-address").value.trim();
     if (name) lines.push("Nome: " + name);
@@ -5838,6 +5866,7 @@
       "Abrir a sacola de compras" + (total ? " — " + total + (total === 1 ? " item" : " itens") : ""));
 
     if (!cart.length) {
+      updateCreditInstallmentText(false);
       cartBody.innerHTML =
         '<div class="cart-empty">' + BAG_ICON +
           "<p>Sua sacola está vazia.<br>Escolha suas peças no catálogo e toque em “Adicionar à sacola”.</p>" +
@@ -5908,11 +5937,18 @@
       '<div class="total"><dt>Total ' + methodLabel + "</dt><dd>" +
         brl(isPix ? order.totalPix : order.totalCard) +
         (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
+    var eligible3x = semJuros3x(order);
+    updateCreditInstallmentText(eligible3x);
     var comparison =
       isPix
-        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) + " — e no crédito dá pra parcelar em até 3x sem juros. "
+        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) +
+          (eligible3x
+            ? " — e no crédito dá pra parcelar em até 3x sem juros. "
+            : " — e no crédito o parcelamento em até 3x sem juros vale a partir de 2 peças. ")
         : order.method === "credito"
-          ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
+          ? eligible3x
+            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
+            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas têm acréscimos — o 3x sem juros vale a partir de 2 peças. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
           : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ";
     if (FRETE_ATIVO && !order.freight) {
       cartNote.textContent =
