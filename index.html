@@ -1326,6 +1326,9 @@
     font-size:.82rem;font-weight:600;color:var(--body-soft);
     display:grid;grid-template-rows:1fr auto;gap:6px;min-width:0;
   }
+  /* Retirada oculta o campo bairro/cidade via [hidden]; sem esta
+     regra o display:grid acima vence o hidden e o campo não some. */
+  .cart-fields label[hidden]{display:none}
   .cart-field-label{
     display:flex;align-items:flex-end;line-height:1.35;
     min-height:2.7em; /* reserva 2 linhas: rótulos com a mesma altura */
