@@ -29,7 +29,10 @@
 // (SUPABASE_ANON_KEY não é mais usada aqui.)
 //
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
-// preço do banco, Pix com 5% de desconto, entrega fixa de R$ 10 no DF.
+// preço do banco, Pix com 5% de desconto e recebimento validado:
+// entrega no DF por R$ 10 (padrão) ou retirada sem taxa
+// (recebimento: "entrega" | "retirada"; ausente = entrega, para
+// compatibilidade; qualquer outro valor é recusado).
 //
 // Frete Brasil todo (Melhor Envio): MONTADO, MAS ESCONDIDO/DESLIGADO.
 // Só entra em cena com FRETE_ATIVO === "true" (+ MELHOR_ENVIO_TOKEN e
@@ -285,7 +288,7 @@ function extractFreteRequest(body) {
 // frete só entram no insert quando o frete está ativo e cotado
 // (supabase-frete.sql já rodado na ativação); com o frete desligado
 // o insert é exatamente o de hoje, sem depender dessas colunas.
-async function insertOrder(cfg, { clienteNome, items, total, forma, frete }) {
+async function insertOrder(cfg, { clienteNome, items, total, forma, frete, recebimento }) {
   const payload = {
     cliente_nome: clienteNome || null,
     cliente_whatsapp: null,
@@ -293,6 +296,10 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete }) {
     total: total,
     forma_pagamento: forma,
     status: "novo",
+    // Coluna criada por supabase-retirada.sql; se ainda não existir,
+    // o insert abaixo tenta de novo sem ela (total já reflete a
+    // escolha e a mensagem do WhatsApp/metadata levam o registro).
+    recebimento: recebimento || "entrega",
   };
   if (frete) {
     payload.frete_valor = frete.preco;
@@ -302,7 +309,7 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete }) {
     payload.frete_cep_destino = frete.cep_destino;
     payload.frete_prazo_dias = frete.prazo_dias;
   }
-  const r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
+  let r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -310,6 +317,20 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete }) {
     },
     body: JSON.stringify(payload),
   });
+  if (!r.ok && payload.recebimento) {
+    // Coluna recebimento ainda não criada no banco: regrava sem ela
+    // para nunca travar a venda por causa do registro da escolha.
+    const semColuna = Object.assign({}, payload);
+    delete semColuna.recebimento;
+    r = await supabaseFetch(cfg, "/rest/v1/pedidos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(semColuna),
+    });
+  }
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!r.ok || !row || row.id == null) {
     console.error("Falha ao gravar pedido no Supabase:",
@@ -344,6 +365,14 @@ module.exports = async (req, res) => {
     ? body.forma_pagamento
     : "pix";
   const clienteNome = cleanName(body.cliente_nome);
+  // Recebimento: só "entrega" ou "retirada" (ausente = entrega,
+  // como sempre foi). Valor fora disso é recusado — o navegador
+  // nunca manda valor de taxa, só a escolha validada aqui.
+  if (body.recebimento != null &&
+      body.recebimento !== "entrega" && body.recebimento !== "retirada") {
+    return sendJson(res, 400, { erro: "Opção de recebimento inválida." });
+  }
+  const recebimento = body.recebimento === "retirada" ? "retirada" : "entrega";
 
   const aggregated = validateAndAggregateItems(body.itens);
   if (!aggregated) return sendJson(res, 400, { erro: "Itens do pedido inválidos." });
@@ -372,7 +401,7 @@ module.exports = async (req, res) => {
   // servidor e usa o preço de lá; qualquer falha é fail-closed
   // ANTES de gravar o pedido ou criar a preferência.
   let frete = null;
-  let deliveryFee = DELIVERY_FEE;
+  let deliveryFee = recebimento === "retirada" ? 0 : DELIVERY_FEE;
   const freteRequest = freteInternals.freteAtivo() ? extractFreteRequest(body) : null;
   if (freteRequest) {
     const freteCfg = freteInternals.freteConfig();
@@ -429,7 +458,7 @@ module.exports = async (req, res) => {
   const { subtotal, discount, total } = computeTotals(items, forma, deliveryFee);
 
   // Pedido criado no servidor, com itens/total/status daqui.
-  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma, frete });
+  const pedidoId = await insertOrder(cfg, { clienteNome, items, total, forma, frete, recebimento });
   if (pedidoId == null) {
     return sendJson(res, 503, {
       erro: "Não foi possível registrar o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
@@ -447,6 +476,7 @@ module.exports = async (req, res) => {
       pedido_id: pedidoId,
       total: total,
       entrega: deliveryFee,
+      recebimento: recebimento,
       frete: frete,
     });
   }
@@ -541,6 +571,7 @@ module.exports = async (req, res) => {
       subtotal: subtotal,
       desconto_pix: discount,
       entrega: deliveryFee,
+      recebimento: recebimento,
       frete_servico_id: frete ? frete.servico_id : null,
       frete_cep_destino: frete ? frete.cep_destino : null,
       total: total,
@@ -582,6 +613,7 @@ module.exports = async (req, res) => {
     status_token: statusToken(pedidoId, cfg.serviceKey),
     total: total,
     entrega: deliveryFee,
+    recebimento: recebimento,
     frete: frete,
   });
 };
