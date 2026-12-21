@@ -4606,9 +4606,9 @@
         <span>Pelo Mercado Pago</span>
       </label>
       <label>
-        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com parcelamento" />
+        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros" />
         <strong>Crédito</strong>
-        <span>Parcele no Mercado Pago</span>
+        <span>Parcele em até 3x sem juros</span>
       </label>
     </div>
     <dl class="cart-lines" id="cart-lines"></dl>
@@ -5813,7 +5813,7 @@
     var methodTotal = order.method === "pix" ? order.totalPix : order.totalCard;
     lines.push("Forma de pagamento escolhida: " + methodLabel);
     lines.push("Total a pagar (" + methodLabel + "): " + brl(methodTotal) +
-      (order.method === "credito" ? " (parcelamento pelo Mercado Pago)" : ""));
+      (order.method === "credito" ? " (parcelamento em até 3x sem juros pelo Mercado Pago)" : ""));
     var name = document.getElementById("cart-name").value.trim();
     var address = document.getElementById("cart-address").value.trim();
     if (name) lines.push("Nome: " + name);
@@ -5910,9 +5910,9 @@
         (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
     var comparison =
       isPix
-        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) + " — e no crédito dá pra parcelar. "
+        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) + " — e no crédito dá pra parcelar em até 3x sem juros. "
         : order.method === "credito"
-          ? "Total no crédito pelo Mercado Pago, com parcelamento. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
+          ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). "
           : "Total no débito pelo Mercado Pago. Pagando no Pix, cai para " + brl(order.totalPix) + " (−5%). ";
     if (FRETE_ATIVO && !order.freight) {
       cartNote.textContent =
