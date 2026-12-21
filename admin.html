@@ -47,6 +47,14 @@ label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.
 .hidden{display:none!important}.items{margin:.5rem 0;padding-left:1.1rem}.stars{color:var(--wine);letter-spacing:.1em}
 .switch{display:flex;align-items:center;gap:.5rem;font-weight:700}.switch input{width:auto;transform:scale(1.25)}
 .note{font-size:.8rem;color:var(--muted)}
+.modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(17,17,17,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:var(--card);border-radius:1.2rem;padding:1.2rem;width:100%;max-width:27rem;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h3{margin:.1rem 0 .5rem;font-size:1.1rem}
+.modal .piece{font-weight:800;color:var(--wine)}
+.modal p{margin:.5rem 0;line-height:1.45}
+.modal-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.modal-actions button{flex:1;min-width:9rem;min-height:3rem;font-size:1rem}
+button.danger-solid{background:var(--bad);color:#fff}
 </style>
 </head>
 <body>
@@ -123,6 +131,21 @@ label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.
     </div>
   </section>
 </main>
+<div id="remove-modal" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="remove-modal-title" aria-describedby="remove-modal-text">
+    <h3 id="remove-modal-title">Remover produto?</h3>
+    <div id="remove-modal-text">
+      <p>Remover <span class="piece" id="remove-modal-name"></span> de vez?</p>
+      <p>A peça, as cores, o estoque e a foto dela são apagados e ela some do site. <strong>Isso é definitivo, não tem volta.</strong></p>
+      <p>Pra só tirar da vitrine por um tempo, usa o botão <strong>Ocultar peça</strong>.</p>
+    </div>
+    <div id="remove-modal-error" class="error hidden" role="alert"></div>
+    <div class="modal-actions">
+      <button type="button" id="remove-modal-cancel" class="secondary">Cancelar</button>
+      <button type="button" id="remove-modal-confirm" class="danger-solid">Remover definitivamente</button>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="admin.js"></script>

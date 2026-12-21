@@ -416,6 +416,59 @@
     catch (e) { toast(e.message, true); throw e; }
   }
 
+  // Confirmação de remover produto: janela do próprio painel
+  // (window.confirm nativo cancela sozinho em alguns navegadores
+  // e no celular é fácil tocar errado). Foco inicial no Cancelar.
+  var pendingRemove = null, removeReturnFocus = null, removing = false;
+  function openRemoveModal(prod, trigger) {
+    pendingRemove = prod;
+    removeReturnFocus = trigger || null;
+    $("remove-modal-name").textContent = prod.nome;
+    showError("remove-modal-error", "");
+    $("remove-modal").classList.remove("hidden");
+    $("remove-modal-cancel").focus();
+  }
+  function closeRemoveModal() {
+    if (removing) return;
+    pendingRemove = null;
+    $("remove-modal").classList.add("hidden");
+    if (removeReturnFocus && document.contains(removeReturnFocus)) {
+      removeReturnFocus.focus();
+    }
+    removeReturnFocus = null;
+  }
+  async function confirmRemoveModal() {
+    if (!pendingRemove || removing) return;
+    var prod = pendingRemove;
+    removing = true;
+    $("remove-modal-cancel").disabled = true;
+    $("remove-modal-confirm").disabled = true;
+    $("remove-modal-confirm").textContent = "Removendo…";
+    showError("remove-modal-error", "");
+    try {
+      await act(function () { return client.deleteProduct(prod.id, prod.foto_url); },
+        "Produto removido");
+    } catch (e) {
+      // Ex.: avaliação ligada barra o delete — aviso dentro da
+      // janela (o toast fica atrás dela) e nada é apagado.
+      showError("remove-modal-error", e.message);
+      removing = false;
+      $("remove-modal-cancel").disabled = false;
+      $("remove-modal-confirm").disabled = false;
+      $("remove-modal-confirm").textContent = "Remover definitivamente";
+      $("remove-modal-cancel").focus();
+      return;
+    }
+    removing = false;
+    $("remove-modal-cancel").disabled = false;
+    $("remove-modal-confirm").disabled = false;
+    $("remove-modal-confirm").textContent = "Remover definitivamente";
+    pendingRemove = null;
+    removeReturnFocus = null;
+    $("remove-modal").classList.add("hidden");
+    products = await client.listProducts(); renderProducts();
+  }
+
   // Link de edição da avaliação (thg-edit-link-v1): token de 32
   // bytes em base64url (43 letras, mesmo formato que a loja
   // aceita); no banco entra só o SHA-256 dele.
@@ -578,6 +631,18 @@
     });
     $("logout").addEventListener("click", function () { client.logout(); showLogin(); });
     $("search").addEventListener("input", renderProducts);
+
+    // ---- Janela de confirmação do Remover produto ----
+    $("remove-modal-cancel").addEventListener("click", closeRemoveModal);
+    $("remove-modal-confirm").addEventListener("click", confirmRemoveModal);
+    $("remove-modal").addEventListener("click", function (ev) {
+      if (ev.target === $("remove-modal")) closeRemoveModal();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !$("remove-modal").classList.contains("hidden")) {
+        closeRemoveModal();
+      }
+    });
 
     // ---- Adicionar produto ----
     var photoPreviewUrl = null;
@@ -749,12 +814,7 @@
         var rid2 = t.dataset.removeProduct;
         var prod = products.filter(function (x) { return String(x.id) === String(rid2); })[0];
         if (!prod) return;
-        if (!window.confirm("Remover " + prod.nome + " de vez?\n\n" +
-          "A peça, as cores e o estoque dela são apagados e ela some do site. " +
-          "Isso não tem volta. Pra só tirar da vitrine por um tempo, usa Ocultar peça.")) return;
-        await act(function () { return client.deleteProduct(prod.id, prod.foto_url); },
-          "Produto removido");
-        products = await client.listProducts(); renderProducts();
+        openRemoveModal(prod, t);
       } else if (t.dataset.reviewRemovePhoto) {
         if (!window.confirm("Remover a foto desta avaliação? O texto continua.")) return;
         await act(function () { return client.removeReviewPhoto(t.dataset.reviewRemovePhoto); }, "Foto removida ✔");
