@@ -1318,7 +1318,14 @@
     cursor:pointer;display:flex;flex-direction:column;gap:2px;
   }
   .pay-choice label:has(input:checked){border-color:var(--rose-deep);background:var(--rose-soft)}
-  .pay-choice input{accent-color:var(--rose-deep);margin:0 0 4px}
+  /* Radio com tamanho fixo e centralizado: sem isso o flex em
+     coluna do label estica o input na largura do card e o
+     contorno de foco vira uma elipse deformada (print do dono
+     em 2026-12-21, opção Retirada). */
+  .pay-choice input{
+    accent-color:var(--rose-deep);margin:0 0 4px;
+    width:18px;height:18px;flex:none;align-self:center;
+  }
   .pay-choice strong{font-family:var(--font-label);text-transform:uppercase;letter-spacing:.05em;font-size:.86rem}
   .pay-choice span{font-size:.76rem;color:var(--muted);line-height:1.35}
   .cart-lines{margin:0 0 14px;display:flex;flex-direction:column;gap:7px}
