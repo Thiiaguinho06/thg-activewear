@@ -19,6 +19,14 @@ button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:.55rem 1
 button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
 button.ghost{background:transparent;color:#fff;border:1px solid #555}
 button:disabled{opacity:.5;cursor:wait}
+button.danger{background:#fff;color:var(--bad);border:1px solid #f0c6c2}
+button.add{width:100%;padding:.8rem 1rem;background:var(--wine);font-size:1rem}
+.product-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+.product-actions button{flex:1;min-width:8.5rem}
+.product-photo{display:block;width:100%;max-width:220px;aspect-ratio:4/5;object-fit:cover;border-radius:.8rem;margin:.6rem 0;border:1px solid var(--line)}
+.variant-row{display:flex;gap:.5rem;align-items:end;margin:.4rem 0}
+.variant-row .grow{flex:1}.variant-row .stock{width:5.2rem;flex:0 0 auto}
+.variant-row button{padding:.55rem .8rem}
 input,select,textarea{font:inherit;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.7rem;background:#fff;width:100%}
 .review-photo{display:block;width:100%;max-width:320px;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--ink);border-radius:.8rem;margin:.6rem 0}
 label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.7rem 0 .3rem}
@@ -69,6 +77,36 @@ label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.
     <div id="panel-error" class="error hidden" role="alert"></div>
 
     <div id="tab-produtos">
+      <p><button type="button" id="add-product-toggle" class="add">＋ Adicionar produto</button></p>
+      <form id="add-product-form" class="card hidden">
+        <h3>Produto novo</h3>
+        <p class="meta">Preenche, salva e a peça aparece sozinha no site.</p>
+        <div id="add-product-error" class="error hidden" role="alert"></div>
+        <label for="new-name">Nome da peça</label>
+        <input id="new-name" maxlength="80" placeholder="Ex.: Conjunto Aurora" required>
+        <label for="new-category">Categoria</label>
+        <select id="new-category">
+          <option>Macacões</option>
+          <option>Macaquinhos</option>
+          <option>Conjuntos com legging</option>
+          <option>Conjuntos com short</option>
+          <option>Novidades</option>
+        </select>
+        <label for="new-price">Preço de venda (R$)</label>
+        <input id="new-price" inputmode="decimal" placeholder="Ex.: 150,00" required>
+        <label for="new-detail">Descrição curta (opcional)</label>
+        <input id="new-detail" maxlength="140" placeholder="Ex.: Poliamida de compressão · veste 34–42">
+        <label for="new-photo">Foto da peça</label>
+        <input id="new-photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <img id="new-photo-preview" class="product-photo hidden" alt="Prévia da foto da peça">
+        <label>Cores e estoque inicial</label>
+        <div id="new-variants"></div>
+        <p><button type="button" id="add-variant" class="secondary">＋ Adicionar cor</button></p>
+        <div class="row">
+          <button type="submit" id="add-product-save">Salvar produto</button>
+          <button type="button" id="add-product-cancel" class="secondary">Cancelar</button>
+        </div>
+      </form>
       <input id="search" type="search" placeholder="Buscar peça ou cor…" aria-label="Buscar peça ou cor">
       <div id="products"></div>
     </div>

@@ -28,6 +28,57 @@
     var n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 9999 ? n : null;
   }
+  // Cadastro de produto novo (botão "Adicionar produto").
+  function validProductInput(input) {
+    input = input || {};
+    var nome = String(input.nome || "").trim();
+    var categoria = String(input.categoria || "").trim();
+    var descricao = String(input.descricao || "").trim();
+    var preco = validPrice(input.preco);
+    if (nome.length < 2 || nome.length > 80) throw new Error("Nome da peça: de 2 a 80 letras.");
+    if (!categoria || categoria.length > 60) throw new Error("Escolhe a categoria da peça.");
+    if (descricao.length > 140) throw new Error("Descrição muito longa (máx. 140 letras).");
+    if (preco === null) throw new Error("Preço de venda inválido.");
+    var seen = {}, variantes = [];
+    (Array.isArray(input.variantes) ? input.variantes : []).forEach(function (v) {
+      var cor = String((v && v.cor) || "").trim();
+      if (!cor) return;
+      if (cor.length > 40) throw new Error("Nome de cor muito longo (máx. 40 letras).");
+      var key = cor.toLowerCase();
+      if (seen[key]) throw new Error("Cor repetida: " + cor + ".");
+      seen[key] = true;
+      var estoque = validStock(v.estoque);
+      if (estoque === null) throw new Error("Estoque de " + cor + " inválido (0 a 9999).");
+      variantes.push({ cor: cor, estoque: estoque });
+    });
+    if (!variantes.length) throw new Error("Coloca pelo menos uma cor com o estoque inicial.");
+    if (variantes.length > 12) throw new Error("Máximo de 12 cores por peça.");
+    return {
+      nome: nome, categoria: categoria,
+      descricao: descricao || null, preco: preco, variantes: variantes
+    };
+  }
+  var PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+  var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  function validPhotoFile(file) {
+    if (!file) throw new Error("Escolhe a foto da peça.");
+    if (PHOTO_TYPES.indexOf(file.type) === -1) {
+      throw new Error("Foto precisa ser JPG, PNG ou WebP.");
+    }
+    if (!file.size || file.size > MAX_PHOTO_BYTES) {
+      throw new Error("Foto muito pesada (máx. 5 MB).");
+    }
+    return file;
+  }
+  // Erro típico de SQL novo ainda não rodado vira recado claro.
+  function friendlyDbError(e) {
+    var msg = String((e && e.message) || "");
+    if (/42501|42P01|PGRST204|PGRST205|foto_url|descricao|bucket|row-level security/i.test(msg)) {
+      return new Error("Falta rodar o SQL novo no Supabase " +
+        "(supabase-produtos-admin.sql). Depois disso o botão funciona.");
+    }
+    return e;
+  }
   // Foto de avaliação só vale se for do bucket da própria loja.
   function validReviewPhotoUrl(url, base) {
     var prefix = String(base || "").replace(/\/+$/, "") +
@@ -99,9 +150,15 @@
       var resp = await fetchFn(base + "/rest/v1" + path, init);
       var data = await resp.json().catch(function () { return null; });
       if (resp.status === 401 || resp.status === 403) {
-        throw new Error("Acesso negado. Confira se o SQL do painel foi rodado e se este é o login do dono.");
+        var denied = data && (data.code || data.message)
+          ? " " + [data.code, data.message].filter(Boolean).join(" ") : "";
+        throw new Error("Acesso negado. Confira se o SQL do painel foi rodado e se este é o login do dono." + denied);
       }
-      if (!resp.ok) throw new Error("O banco recusou a operação (HTTP " + resp.status + ").");
+      if (!resp.ok) {
+        var detail = data && (data.code || data.message)
+          ? " " + [data.code, data.message].filter(Boolean).join(" ") : "";
+        throw new Error("O banco recusou a operação (HTTP " + resp.status + ")." + detail);
+      }
       return data;
     }
 
@@ -128,8 +185,14 @@
           { email: String(email || "").trim(), password: String(password || "") });
       },
       logout: function () { saveSession(null); },
-      listProducts: function () {
-        return rest("/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)&order=nome.asc");
+      listProducts: async function () {
+        try {
+          return await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)&order=nome.asc");
+        } catch (e) {
+          // Colunas foto_url/descricao ainda não existem (SQL novo
+          // não rodado): lista como antes, sem quebrar o painel.
+          return rest("/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)&order=nome.asc");
+        }
       },
       updatePrice: function (id, price) {
         var p = validPrice(price);
@@ -148,6 +211,110 @@
         var n = validStock(Number(current) + Number(delta));
         if (n === null) throw new Error("Estoque não pode ficar negativo.");
         return patchOne("variantes", variantId, { estoque: n });
+      },
+      // Sobe a foto (já comprimida em JPG pela tela) pro bucket
+      // "produtos" e devolve {path, url} pública.
+      uploadProductPhoto: async function (blob) {
+        validPhotoFile(blob);
+        await ensureFresh();
+        var name = "produto-" + Date.now() + "-" +
+          Math.random().toString(36).slice(2, 10) + ".jpg";
+        var resp = await fetchFn(base + "/storage/v1/object/produtos/" + name, {
+          method: "POST",
+          headers: {
+            apikey: anonKey,
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": "image/jpeg",
+            "x-upsert": "false"
+          },
+          body: blob
+        });
+        if (!resp.ok) {
+          var data = await resp.json().catch(function () { return null; });
+          throw friendlyDbError(new Error("Upload da foto recusado (HTTP " +
+            resp.status + ") " + ((data && (data.message || data.error)) || "")));
+        }
+        return {
+          path: name,
+          url: base + "/storage/v1/object/public/produtos/" + name
+        };
+      },
+      removeProductPhoto: async function (fotoUrl) {
+        var prefix = base + "/storage/v1/object/public/produtos/";
+        if (!fotoUrl || String(fotoUrl).indexOf(prefix) !== 0) return;
+        await ensureFresh();
+        await fetchFn(base + "/storage/v1/object/produtos", {
+          method: "DELETE",
+          headers: {
+            apikey: anonKey,
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ prefixes: [String(fotoUrl).slice(prefix.length)] })
+        }).catch(function () { /* foto órfã não trava a remoção */ });
+      },
+      // Cadastra produto + variantes. Se algo falhar no meio,
+      // desfaz o que já entrou (produto e foto) pra não deixar
+      // peça pela metade no banco.
+      createProduct: async function (input, photoBlob) {
+        var data = validProductInput(input);
+        var photo = await this.uploadProductPhoto(photoBlob);
+        var product = null;
+        try {
+          var created = await rest("/produtos", {
+            method: "POST",
+            body: JSON.stringify({
+              nome: data.nome, categoria: data.categoria,
+              descricao: data.descricao, preco: data.preco,
+              foto_url: photo.url, ativo: true
+            })
+          });
+          if (!Array.isArray(created) || !created.length) {
+            throw new Error("Nada foi cadastrado — este login não tem permissão de dono.");
+          }
+          product = created[0];
+          var rows = data.variantes.map(function (v) {
+            return { produto_id: product.id, cor: v.cor, estoque: v.estoque };
+          });
+          var vars = await rest("/variantes", {
+            method: "POST", body: JSON.stringify(rows)
+          });
+          if (!Array.isArray(vars) || vars.length !== rows.length) {
+            throw new Error("As cores não foram cadastradas.");
+          }
+          product.variantes = vars;
+          return product;
+        } catch (e) {
+          if (product && product.id) {
+            await rest("/variantes?produto_id=eq." + Number(product.id),
+              { method: "DELETE" }).catch(function () {});
+            await rest("/produtos?id=eq." + Number(product.id),
+              { method: "DELETE" }).catch(function () {});
+          }
+          await this.removeProductPhoto(photo.url);
+          throw friendlyDbError(e);
+        }
+      },
+      // Remove produto + variantes de vez (a foto do bucket sai
+      // junto). Avaliação ligada à peça pode barrar no banco —
+      // nesse caso o recado manda ocultar em vez de remover.
+      deleteProduct: async function (id, fotoUrl) {
+        if (!isId(id)) throw new Error("Registro inválido.");
+        try {
+          await rest("/variantes?produto_id=eq." + Number(id), { method: "DELETE" });
+          var data = await rest("/produtos?id=eq." + Number(id), { method: "DELETE" });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi removido — este login não tem permissão de dono.");
+          }
+        } catch (e) {
+          if (/23503|foreign key/i.test(String(e.message || ""))) {
+            throw new Error("Essa peça tem avaliação ligada e o banco não deixou apagar. " +
+              "Usa o botão Ocultar pra tirar ela do site.");
+          }
+          throw friendlyDbError(e);
+        }
+        await this.removeProductPhoto(fotoUrl);
+        return true;
       },
       listOrders: async function () {
         try {
@@ -215,7 +382,8 @@
 
   var api = {
     createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL,
-    validReviewPhotoUrl: validReviewPhotoUrl
+    validReviewPhotoUrl: validReviewPhotoUrl,
+    validProductInput: validProductInput, validPhotoFile: validPhotoFile
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
@@ -287,14 +455,23 @@
       });
       var hay = (p.nome + " " + vars.map(function (v) { return v.cor; }).join(" ")).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
+      var fotoPrefix = String(cfg.SUPABASE_URL || "").replace(/\/+$/, "") +
+        "/storage/v1/object/public/produtos/";
+      var foto = p.foto_url && String(p.foto_url).indexOf(fotoPrefix) === 0
+        ? p.foto_url : null;
       html += '<article class="card"><div class="row"><h3>' + esc(p.nome) + '</h3>' +
-        '<span class="badge shrink' + (p.ativo ? "" : " off") + '">' + (p.ativo ? "Na loja" : "Oculto") + "</span></div>" +
+        '<span class="badge shrink' + (p.ativo ? "" : " off") + '">' + (p.ativo ? "Na loja" : "Oculta") + "</span></div>" +
         '<p class="meta">' + esc(p.categoria || "") + "</p>" +
+        (foto ? '<img class="product-photo" src="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '" loading="lazy">' : "") +
         '<label>Preço de venda (R$)</label><div class="row">' +
         '<input inputmode="decimal" id="price-' + p.id + '" value="' + Number(p.preco).toFixed(2).replace(".", ",") + '">' +
         '<button type="button" class="shrink" data-price="' + p.id + '">Salvar preço</button></div>' +
-        '<p><label class="switch"><input type="checkbox" data-active="' + p.id + '"' +
-        (p.ativo ? " checked" : "") + "> Aparecer na loja</label></p>";
+        '<div class="product-actions">' +
+        (p.ativo
+          ? '<button type="button" class="secondary" data-hide-product="' + p.id + '">Ocultar peça</button>'
+          : '<button type="button" data-show-product="' + p.id + '">Mostrar peça</button>') +
+        '<button type="button" class="danger" data-remove-product="' + p.id + '">Remover produto</button>' +
+        "</div>";
       vars.forEach(function (v) {
         html += '<div class="variant"><span class="cor">' + esc(v.cor) +
           (Number(v.estoque) === 0 ? ' <span class="stock-zero">esgotado</span>' : "") + "</span>" +
@@ -402,6 +579,123 @@
     $("logout").addEventListener("click", function () { client.logout(); showLogin(); });
     $("search").addEventListener("input", renderProducts);
 
+    // ---- Adicionar produto ----
+    var photoPreviewUrl = null;
+    function variantRow(cor, estoque) {
+      var row = document.createElement("div");
+      row.className = "variant-row";
+      row.innerHTML =
+        '<div class="grow"><label>Cor</label>' +
+        '<input class="new-cor" maxlength="40" placeholder="Ex.: Marsala" value="' + esc(cor || "") + '"></div>' +
+        '<div class="stock"><label>Estoque</label>' +
+        '<input class="new-estoque" inputmode="numeric" value="' + esc(estoque == null ? "1" : estoque) + '"></div>' +
+        '<button type="button" class="secondary" aria-label="Tirar esta cor">✕</button>';
+      row.querySelector("button").addEventListener("click", function () {
+        if ($("new-variants").children.length > 1) row.remove();
+        else toast("A peça precisa de pelo menos uma cor.", true);
+      });
+      return row;
+    }
+    function resetAddForm() {
+      $("add-product-form").reset();
+      $("new-variants").innerHTML = "";
+      $("new-variants").appendChild(variantRow("", "1"));
+      var img = $("new-photo-preview");
+      img.classList.add("hidden"); img.removeAttribute("src");
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      showError("add-product-error", "");
+    }
+    $("add-product-toggle").addEventListener("click", function () {
+      var form = $("add-product-form");
+      var opening = form.classList.contains("hidden");
+      form.classList.toggle("hidden", !opening);
+      if (opening && !$("new-variants").children.length) resetAddForm();
+      if (opening) $("new-name").focus();
+    });
+    $("add-product-cancel").addEventListener("click", function () {
+      $("add-product-form").classList.add("hidden");
+      resetAddForm();
+    });
+    $("add-variant").addEventListener("click", function () {
+      if ($("new-variants").children.length >= 12) {
+        toast("Máximo de 12 cores por peça.", true); return;
+      }
+      $("new-variants").appendChild(variantRow("", "1"));
+    });
+    $("new-photo").addEventListener("change", function () {
+      var file = $("new-photo").files[0];
+      var img = $("new-photo-preview");
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      if (!file) { img.classList.add("hidden"); return; }
+      try { validPhotoFile(file); } catch (e) {
+        showError("add-product-error", e.message);
+        $("new-photo").value = ""; img.classList.add("hidden"); return;
+      }
+      showError("add-product-error", "");
+      photoPreviewUrl = URL.createObjectURL(file);
+      img.src = photoPreviewUrl;
+      img.classList.remove("hidden");
+    });
+    // Comprime pra JPG no máximo 1200px (foto de celular não
+    // precisa ir inteira pro site); se algo falhar, usa o arquivo
+    // original quando ele já é JPG pequeno.
+    function compressPhoto(file) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (blob && blob.size <= MAX_PHOTO_BYTES) resolve(blob);
+            else if (file.type === "image/jpeg" && file.size <= 2 * 1024 * 1024) resolve(file);
+            else reject(new Error("Não consegui preparar a foto. Tenta outra imagem."));
+          }, "image/jpeg", 0.85);
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error("Não consegui ler essa foto. Tenta outra imagem."));
+        };
+        img.src = url;
+      });
+    }
+    $("add-product-form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      showError("add-product-error", "");
+      var variantes = Array.prototype.map.call(
+        $("new-variants").querySelectorAll(".variant-row"), function (row) {
+          return {
+            cor: row.querySelector(".new-cor").value,
+            estoque: row.querySelector(".new-estoque").value
+          };
+        });
+      var input = {
+        nome: $("new-name").value,
+        categoria: $("new-category").value,
+        preco: $("new-price").value,
+        descricao: $("new-detail").value,
+        variantes: variantes
+      };
+      $("add-product-save").disabled = true;
+      try {
+        validProductInput(input);
+        var file = validPhotoFile($("new-photo").files[0]);
+        var blob = await compressPhoto(file);
+        await client.createProduct(input, blob);
+        toast("Produto cadastrado ✔ Já aparece no site.");
+        $("add-product-form").classList.add("hidden");
+        resetAddForm();
+        products = await client.listProducts(); renderProducts();
+      } catch (e) {
+        showError("add-product-error", e.message);
+      }
+      $("add-product-save").disabled = false;
+    });
+
     document.querySelectorAll("[data-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelectorAll("[data-tab]").forEach(function (b) {
@@ -445,6 +739,22 @@
         var up = await act(function () { return client.setStock(vid, $("stock-" + vid).value); }, "Estoque salvo ✔");
         if (v2) v2.estoque = up.estoque;
         renderProducts();
+      } else if (t.dataset.hideProduct || t.dataset.showProduct) {
+        var show = !!t.dataset.showProduct;
+        var hid = show ? t.dataset.showProduct : t.dataset.hideProduct;
+        await act(function () { return client.setActive(hid, show); },
+          show ? "Peça visível no site ✔" : "Peça oculta do site");
+        products = await client.listProducts(); renderProducts();
+      } else if (t.dataset.removeProduct) {
+        var rid2 = t.dataset.removeProduct;
+        var prod = products.filter(function (x) { return String(x.id) === String(rid2); })[0];
+        if (!prod) return;
+        if (!window.confirm("Remover " + prod.nome + " de vez?\n\n" +
+          "A peça, as cores e o estoque dela são apagados e ela some do site. " +
+          "Isso não tem volta. Pra só tirar da vitrine por um tempo, usa Ocultar peça.")) return;
+        await act(function () { return client.deleteProduct(prod.id, prod.foto_url); },
+          "Produto removido");
+        products = await client.listProducts(); renderProducts();
       } else if (t.dataset.reviewRemovePhoto) {
         if (!window.confirm("Remover a foto desta avaliação? O texto continua.")) return;
         await act(function () { return client.removeReviewPhoto(t.dataset.reviewRemovePhoto); }, "Foto removida ✔");
@@ -502,13 +812,7 @@
 
     document.body.addEventListener("change", async function (ev) {
       var t = ev.target;
-      if (t.dataset.active) {
-        try {
-          await act(function () { return client.setActive(t.dataset.active, t.checked); },
-            t.checked ? "Peça visível na loja ✔" : "Peça oculta da loja");
-          products = await client.listProducts(); renderProducts();
-        } catch (e) { t.checked = !t.checked; }
-      } else if (t.dataset.orderStatus) {
+      if (t.dataset.orderStatus) {
         if (!window.confirm("Mudar o status deste pedido para “" + STATUS_LABEL[t.value] + "”?")) {
           renderOrders(); return;
         }

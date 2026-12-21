@@ -5179,9 +5179,11 @@
         variants.map(function (v, idx) {
           return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
             ' data-idx="' + idx + '" aria-pressed="false"' +
-            ' aria-label="Cor ' + v.c + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
-            ' title="' + v.c + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
-            '<span class="swatch-dot" style="--sw:' + v.s + '" aria-hidden="true"></span>' +
+            ' aria-label="Cor ' + escapeHtml(v.c) + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
+            ' title="' + escapeHtml(v.c) + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
+            '<span class="swatch-dot" style="--sw:' +
+              (/^[#a-zA-Z0-9(),. %+-]+$/.test(String(v.s || "")) ? v.s : "#e3bcbf") +
+              '" aria-hidden="true"></span>' +
             '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
         }).join("") +
         "</div></div>";
@@ -5207,8 +5209,8 @@
         '<button type="button" class="photo-toggle" hidden></button>' +
       "</div>" +
       '<div class="card-body">' +
-        '<h3 class="card-name">' + name + "</h3>" +
-        '<p class="card-detail">' + detail + "</p>" +
+        '<h3 class="card-name">' + escapeHtml(name) + "</h3>" +
+        '<p class="card-detail">' + escapeHtml(detail) + "</p>" +
         swatchesHtml +
         '<p class="card-color" aria-live="polite"></p>' +
         '<div class="price"></div>' +
@@ -5234,6 +5236,9 @@
     var swatchBtns = card.querySelectorAll(".swatch");
 
     function variantPhoto(v) {
+      /* Peça cadastrada no admin: foto vem do bucket "produtos"
+         do Supabase (URL já validada na sincronização) */
+      if (v.imgUrl) return v.imgUrl;
       return Array.isArray(v.img) ? ASSET_BASE + v.img[0] : ASSET_BASE + "img-" + pad(v.img) + "-v2.jpg";
     }
 
@@ -5241,8 +5246,9 @@
       var price = model.price;
       var v = variants[selected];
       var soldOut = !v.stock;
-      var isPhoto = Array.isArray(v.img);
-      /* Foto recolorida ou de outra cor não ganha o selo "Foto real" */
+      var isPhoto = Array.isArray(v.img) || !!v.imgUrl;
+      /* Foto recolorida ou de outra cor não ganha o selo "Foto real";
+         foto enviada pelo dono no admin é foto real da peça */
       var isReal = isPhoto && !v.recolored && !v.sharedPhoto;
       photoIdx = 0;
 
@@ -5282,7 +5288,7 @@
 
       /* Uma linha só: nome da cor + disponibilidade em texto pequeno.
          O aviso forte de última peça continua no selo sobre a foto. */
-      colorEl.innerHTML = "<strong>" + v.c + "</strong>" +
+      colorEl.innerHTML = "<strong>" + escapeHtml(v.c) + "</strong>" +
         (soldOut ? ' <span class="color-status sold">· esgotada</span>'
           : v.stock === 1 ? ' <span class="color-status last">· última peça</span>'
           : ' <span class="color-status">· ' + v.stock + " disponíveis</span>");
@@ -5316,7 +5322,7 @@
       var shareHref = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
       var shareHtml =
         '<a class="share-btn" href="' + shareHref + '" target="_blank" rel="noopener" aria-label="Compartilhar ' +
-          name + " na cor " + v.c + ' com uma amiga pelo WhatsApp">' +
+          escapeHtml(name) + " na cor " + escapeHtml(v.c) + ' com uma amiga pelo WhatsApp">' +
           SHARE_ICON + "Compartilhar</a>";
       if (soldOut) {
         actionsEl.innerHTML =
@@ -5330,8 +5336,8 @@
         var msg = "Oi! Vim pelo site da THG e quero o " + name + " na cor " + v.c + ".";
         var href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
         actionsEl.innerHTML =
-          '<button type="button" class="add-cart" aria-label="Adicionar ' + name +
-            " na cor " + v.c + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
+          '<button type="button" class="add-cart" aria-label="Adicionar ' + escapeHtml(name) +
+            " na cor " + escapeHtml(v.c) + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
           '<div class="card-actions-row">' +
             '<a class="card-cta direct" href="' + href + '" target="_blank" rel="noopener" aria-label="Pedir ' +
               name + " na cor " + v.c + ' direto pelo WhatsApp">' +
@@ -6620,6 +6626,7 @@
 
     function matches(entry) {
       var m = entry.model;
+      if (m.hidden) return false; /* peça oculta/removida no admin */
       if (state.cat && entry.catName !== state.cat) return false;
       if (state.preco) {
         if (!m.price) return false;
@@ -6724,15 +6731,21 @@
       "Conjuntos com legging": "conjunto conjuntos legging calca",
       "Conjuntos com short": "conjunto conjuntos short shorts bermuda"
     };
-    var index = CARD_REGISTRY.map(function (entry) {
-      var m = entry.model;
-      var colors = m.variants.map(function (v) { return v.c; }).join(" ");
-      return {
-        entry: entry,
-        hay: normalizeText(m.name + " " + m.detail + " " + entry.catName + " " +
-          (CAT_SYNONYMS[entry.catName] || "") + " " + colors)
-      };
-    });
+    /* Índice montado na hora da busca: peça nova do admin entra
+       e peça oculta/removida sai, sem recarregar a página */
+    function buildIndex() {
+      return CARD_REGISTRY.filter(function (entry) {
+        return !entry.model.hidden;
+      }).map(function (entry) {
+        var m = entry.model;
+        var colors = m.variants.map(function (v) { return v.c; }).join(" ");
+        return {
+          entry: entry,
+          hay: normalizeText(m.name + " " + m.detail + " " + entry.catName + " " +
+            (CAT_SYNONYMS[entry.catName] || "") + " " + colors)
+        };
+      });
+    }
     var currentResults = [];
 
     function tokens(q) {
@@ -6743,7 +6756,7 @@
     function search(q) {
       var ts = tokens(q);
       if (!ts.length) return [];
-      return index.filter(function (item) {
+      return buildIndex().filter(function (item) {
         return ts.every(function (t) { return item.hay.indexOf(t) !== -1; });
       }).map(function (item) { return item.entry; });
     }
@@ -6789,18 +6802,18 @@
         var m = entry.model;
         var available = m.variants.filter(function (v) { return v.stock > 0; });
         var hasLast = available.some(function (v) { return v.stock === 1; });
-        var meta = entry.catName + " · " +
+        var meta = escapeHtml(entry.catName) + " · " +
           (available.length
-            ? available.map(function (v) { return v.c; }).join(", ")
+            ? available.map(function (v) { return escapeHtml(v.c); }).join(", ")
             : "esgotado no momento") +
           (hasLast ? ' · <span class="last">última peça em alguma cor</span>' : "");
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "search-item";
         btn.innerHTML =
-          '<img src="' + entry.photo + '" alt="" />' +
+          '<img src="' + escapeHtml(entry.photo) + '" alt="" />' +
           '<span class="search-item-info">' +
-            '<span class="search-item-name">' + m.name + "</span>" +
+            '<span class="search-item-name">' + escapeHtml(m.name) + "</span>" +
             '<span class="search-item-meta">' + meta + "</span>" +
           "</span>" +
           (m.price
@@ -6863,6 +6876,7 @@
       var target = cardFromHash();
       if (!target) return;
       if (target.hidden && window.__thgResetFilters) window.__thgResetFilters();
+      if (target.hidden) return; /* peça oculta/removida no admin */
       target.scrollIntoView({ behavior: "auto", block: "start" });
       target.classList.add("flash");
       clearTimeout(flashTimer);
@@ -6987,11 +7001,17 @@
 
   function refreshCardsFromCatalog() {
     ALL_CARDS.forEach(function (entry) {
-      /* Queridinho cuja cor destaque esgotou sai da vitrine;
-         se voltou ao estoque, reaparece */
-      if (entry.pickVariant !== null) {
+      /* Peça oculta ou removida no admin some de todas as
+         vitrines (inclusive "Os queridinhos") */
+      if (entry.model.hidden) {
+        entry.card.hidden = true;
+      } else if (entry.pickVariant !== null) {
+        /* Queridinho cuja cor destaque esgotou sai da vitrine;
+           se voltou ao estoque, reaparece */
         var pick = entry.model.variants[entry.pickVariant];
         entry.card.hidden = !pick || !pick.stock;
+      } else {
+        entry.card.hidden = false;
       }
       entry.card._refresh();
     });
@@ -7005,6 +7025,7 @@
       cart = cart.filter(function (item) {
         var model = matchByName(item.name, models, function (m) { return m.name; });
         if (!model) return true;
+        if (model.hidden) return false; /* ocultada/removida no admin */
         var variant = matchByName(item.color, model.variants, function (v) { return v.c; });
         if (!variant) return true;
         item.price = model.price;
@@ -7016,43 +7037,176 @@
     }
   }
 
+  /* Bolinha de cor da peça cadastrada no admin: cor conhecida
+     pelo nome; desconhecida ganha um blush neutro (o nome da cor
+     continua em texto no card) */
+  var SWATCH_COLORS = {
+    "preto": "#111111", "branco": "#ffffff", "off white": "#f5efe4",
+    "vermelho": "#b3232a", "vinho": "#722f37", "marsala": "#722f37",
+    "rosa": "#e88ca0", "rosa bailarina": "#e8a0b4", "pink": "#e0218a",
+    "fucsia": "#c2187a", "lilas": "#b794c4", "roxo": "#7b5ea7",
+    "roxo ametista": "#7b5ea7", "azul": "#3a6ea5", "azul sereno": "#7fb3d5",
+    "azul tiffany": "#3eb8b0", "verde agua": "#3fae9c",
+    "verde militar": "#556b2f", "verde": "#2e7d46", "amarelo": "#f2d24b",
+    "laranja": "#e67e22", "telha": "#b85c38", "terracota": "#c1663e",
+    "caramelo": "#c68e4e", "brownie": "#7b4b2a", "cacau": "#4e342e",
+    "marrom": "#5d4037", "bege": "#d9c3a5", "nude": "#dcbfa8",
+    "cinza": "#9e9e9e", "grafite": "#424242"
+  };
+  function swatchFor(colorName) {
+    return SWATCH_COLORS[normKey(colorName)] || "#e3bcbf";
+  }
+  /* Foto de peça só vale se for do bucket "produtos" da própria
+     loja — link de fora nunca entra no card */
+  function validProductPhotoUrl(url) {
+    var prefix = SUPABASE_URL + "/storage/v1/object/public/produtos/";
+    return typeof url === "string" && url.length <= 300 &&
+      url.indexOf(prefix) === 0 ? url : null;
+  }
+
+  /* Peça que só existe no banco (cadastrada no admin): entra na
+     vitrine da categoria dela com o mesmo card das demais. Se a
+     categoria for nova, ganha uma vitrine própria no fim. */
+  function addDynamicProduct(dbProduct) {
+    var nome = String(dbProduct.nome || "").trim().slice(0, 80);
+    var preco = Number(dbProduct.preco);
+    var foto = validProductPhotoUrl(dbProduct.foto_url);
+    var variantes = (Array.isArray(dbProduct.variantes) ? dbProduct.variantes : [])
+      .filter(function (v) { return v && typeof v.cor === "string" && v.cor.trim(); })
+      .map(function (v) {
+        var estoque = parseInt(v.estoque, 10);
+        return {
+          c: String(v.cor).trim().slice(0, 40),
+          s: swatchFor(v.cor),
+          stock: isFinite(estoque) && estoque > 0 ? estoque : 0,
+          imgUrl: foto
+        };
+      });
+    if (!nome || !isFinite(preco) || preco <= 0 || !variantes.length || !foto) return null;
+    var categoria = String(dbProduct.categoria || "").trim().slice(0, 60) || "Novidades";
+    var detail = String(dbProduct.descricao || "").trim().slice(0, 140) ||
+      "Peça nova da THG Activewear";
+    var model = {
+      name: nome, detail: detail,
+      price: Math.round(preco * 100) / 100,
+      variants: variantes, dynamic: true, hidden: false
+    };
+    var cat = null;
+    CATS.forEach(function (c) { if (normKey(c[0]) === normKey(categoria)) cat = c; });
+    if (!cat) {
+      cat = [categoria, slugify(categoria) || "novidades", []];
+      CATS.push(cat);
+      var vitrinesEl = document.getElementById("vitrines");
+      if (vitrinesEl) vitrinesEl.appendChild(buildVitrine(cat, CATS.length - 1));
+      /* buildVitrine já montou os cards dos itens dela (nenhum
+         ainda); o card desta peça entra logo abaixo */
+    }
+    cat[2].push(model);
+    var section = document.getElementById(cat[1]);
+    var rail = section ? section.querySelector(".rail") : null;
+    if (rail) rail.appendChild(buildCard(model, cat[0]));
+    /* Contador "N modelos" da vitrine acompanha */
+    if (section) {
+      var sub = section.querySelector(".section-sub");
+      if (sub) sub.textContent = cat[2].length +
+        (cat[2].length === 1 ? " modelo" : " modelos") +
+        " · preço no Pix já com 5% OFF aplicado";
+    }
+    /* Cor nova também entra no filtro rápido de cores */
+    var corSel = document.getElementById("filtros-cor");
+    if (corSel) {
+      variantes.forEach(function (v) {
+        var key = normalizeText(v.c);
+        var exists = Array.prototype.some.call(corSel.options, function (o) {
+          return o.value === key;
+        });
+        if (!exists) {
+          var opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = v.c;
+          corSel.appendChild(opt);
+        }
+      });
+    }
+    /* Setas do trilho recalculam com o card novo na vitrine */
+    window.dispatchEvent(new Event("resize"));
+    /* E a peça nova pode receber avaliação */
+    var avSelect = document.getElementById("av-produto");
+    if (avSelect && !Array.prototype.some.call(avSelect.options, function (o) {
+      return o.value === nome;
+    })) {
+      var avOpt = document.createElement("option");
+      avOpt.value = nome;
+      avOpt.textContent = nome;
+      avSelect.appendChild(avOpt);
+    }
+    return model;
+  }
+
   function syncCatalogFromSupabase() {
     if (!supabaseEnabled()) return; /* chave placeholder: nem tenta */
-    supabaseFetch("/rest/v1/produtos?select=*,variantes(*)&ativo=eq.true")
+    /* Com foto/descrição (SQL novo rodado); se as colunas ainda
+       não existirem, tenta de novo do jeito antigo — o site nunca
+       quebra por causa disso */
+    supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)")
       .then(function (res) {
-        if (!res.ok) throw new Error("supabase");
-        return res.json();
+        if (res.ok) return res.json();
+        return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)")
+          .then(function (res2) {
+            if (!res2.ok) throw new Error("supabase");
+            return res2.json();
+          });
       })
       .then(function (data) {
-        if (!Array.isArray(data)) return;
+        if (!Array.isArray(data) || !data.length) return;
         var models = allModels();
-        var changed = false;
+        var seen = {};
         data.forEach(function (dbProduct) {
           if (!dbProduct || typeof dbProduct.nome !== "string") return;
           if (dbProduct.id != null) {
             DB_PRODUCTS.push({ id: dbProduct.id, nome: dbProduct.nome });
           }
           var model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
-          if (!model) return; /* produto do banco sem card no site: ignora */
+          if (!model) {
+            /* Peça cadastrada no admin: aparece sozinha na vitrine
+               (oculta no banco, nem entra) */
+            if (dbProduct.ativo === false) return;
+            model = addDynamicProduct(dbProduct);
+            if (!model) return;
+            models.push(model);
+          }
+          seen[canonicalNameKey(model.name)] = true;
+          /* Ocultar no admin (ativo=false) esconde o card; a
+             leitura pública pode nem trazer a peça oculta — nesse
+             caso ela cai na regra de "sumiu do banco" abaixo */
+          model.hidden = dbProduct.ativo === false;
           var preco = Number(dbProduct.preco);
-          if (isFinite(preco) && preco > 0 && preco !== model.price) {
+          if (isFinite(preco) && preco > 0) {
             model.price = Math.round(preco * 100) / 100;
-            changed = true;
           }
           if (Array.isArray(dbProduct.variantes)) {
+            var seenColors = {};
             dbProduct.variantes.forEach(function (dbVariant) {
               if (!dbVariant || typeof dbVariant.cor !== "string") return;
               var variant = matchByName(dbVariant.cor, model.variants, function (v) { return v.c; });
               if (!variant) return; /* cor sem card no site: ignora */
+              seenColors[normKey(variant.c)] = true;
               var estoque = parseInt(dbVariant.estoque, 10);
-              if (isFinite(estoque) && estoque >= 0 && estoque !== variant.stock) {
-                variant.stock = estoque;
-                changed = true;
-              }
+              if (isFinite(estoque) && estoque >= 0) variant.stock = estoque;
+            });
+            /* Cor que saiu do cadastro não vende mais pelo card */
+            model.variants.forEach(function (v) {
+              if (!seenColors[normKey(v.c)]) v.stock = 0;
             });
           }
         });
-        if (changed) refreshCardsFromCatalog();
+        /* Peça embutida que não veio do banco foi ocultada ou
+           removida no admin: some da vitrine. (Banco fora do ar
+           ou vazio não chega aqui — o fallback mantém tudo.) */
+        models.forEach(function (m) {
+          if (!seen[canonicalNameKey(m.name)]) m.hidden = true;
+        });
+        refreshCardsFromCatalog();
       })
       .catch(function () { /* fallback: dados embutidos, sem erro visível */ });
   }
