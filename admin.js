@@ -30,11 +30,72 @@
     if (!raw) return null;
     var params = new URLSearchParams(raw);
     if (params.get("error") || params.get("error_code")) {
-      return { error: true };
+      return {
+        error: true,
+        errorCode: params.get("error_code") || params.get("error") || "",
+        errorDescription: params.get("error_description") || ""
+      };
     }
     if (params.get("type") !== "recovery") return null;
     var accessToken = params.get("access_token") || "";
-    return accessToken ? { accessToken: accessToken } : { error: true };
+    if (!accessToken) return { error: true, errorCode: "missing_access_token" };
+    return {
+      accessToken: accessToken,
+      // Refresh token só na memória: se o access token já tiver
+      // vencido ao salvar, dá pra renovar uma vez e tentar de novo
+      // sem pedir outro e-mail.
+      refreshToken: params.get("refresh_token") || "",
+      expiresIn: Number(params.get("expires_in") || 0) || null
+    };
+  }
+
+  // Erro real do Supabase Auth vira recado claro. Antes, qualquer
+  // recusa (senha igual à atual, senha fraca/vazada, etc.) caía no
+  // genérico "o link pode ter expirado" — mesmo com link novinho.
+  // O token de recuperação continua válido nesses casos: a pessoa
+  // corrige a senha na mesma tela, sem pedir outro link.
+  function friendlyAuthError(status, data) {
+    data = data || {};
+    var code = String(data.error_code || data.code || data.error || "");
+    var msg = String(data.msg || data.message || data.error_description || "");
+    var reasons = (data.weak_password && data.weak_password.reasons) || [];
+    if (code === "same_password" || /different from the old password/i.test(msg)) {
+      return new Error("Essa já é a sua senha atual — o Supabase não aceita repetir. " +
+        "Escolhe uma senha diferente aqui mesmo (não precisa pedir outro link), " +
+        "ou volta pro login e entra com essa senha.");
+    }
+    if (code === "weak_password" || /password should|weak|easy to guess|pwned|leaked/i.test(msg)) {
+      var detalhe = "";
+      if (reasons.indexOf("pwned") !== -1 || /known to be weak|leaked|pwned/i.test(msg)) {
+        detalhe = " Ela aparece em vazamentos conhecidos, então o Supabase barra.";
+      } else if (reasons.indexOf("characters") !== -1 || /at least one character of each/i.test(msg)) {
+        detalhe = " Ela precisa misturar os tipos de caractere pedidos pelo Supabase" +
+          (msg ? " (" + msg + ")" : "") + ".";
+      } else if (reasons.indexOf("length") !== -1 || /at least \d+ characters/i.test(msg)) {
+        detalhe = msg ? " " + msg : "";
+      }
+      return new Error("Senha recusada por ser fraca." + detalhe +
+        " Tenta outra senha mais forte aqui mesmo, sem pedir outro link.");
+    }
+    if (code === "reauthentication_needed" || /reauthentication/i.test(msg)) {
+      return new Error("O Supabase pediu uma confirmação extra pra trocar a senha " +
+        "(proteção de troca de senha ligada no projeto). Pede um link novo na tela " +
+        "de login e usa o e-mail mais recente.");
+    }
+    if (status === 429 || code === "over_request_rate_limit" ||
+        code === "over_email_send_rate_limit") {
+      return new Error("Muitas tentativas em pouco tempo. Espera um minuto e tenta de novo.");
+    }
+    if (status === 401 || status === 403 || code === "session_not_found" ||
+        code === "bad_jwt" || code === "no_authorization" ||
+        /jwt|session.*(not found|expired)|invalid.*token/i.test(msg)) {
+      return new Error("Esse link de recuperação não vale mais (expirou ou já foi usado). " +
+        "Volta pro login, pede um link novo e usa só o e-mail mais recente.");
+    }
+    var detail = [code, msg].filter(Boolean).join(": ");
+    return new Error("Não consegui salvar a nova senha (HTTP " + status + ")" +
+      (detail ? " — " + detail : "") +
+      ". Se repetir, pede um link novo na tela de login.");
   }
 
   function validPrice(v) {
@@ -226,21 +287,21 @@
       } catch (e) {
         throw new Error("Não consegui enviar o e-mail agora. Confere a internet e tenta de novo.");
       }
-      if (resp.status === 429) {
-        throw new Error("Muitas tentativas. Espera um pouco e pede o link de novo.");
-      }
       if (!resp.ok) {
-        throw new Error("Não consegui enviar o e-mail de recuperação agora. Tenta de novo em alguns minutos.");
+        var data = await resp.json().catch(function () { return null; });
+        if (resp.status === 429) {
+          throw new Error("Muitas tentativas. Espera um pouco e pede o link de novo.");
+        }
+        var detail = data && (data.error_code || data.code || data.msg || data.message)
+          ? " (" + [data.error_code || data.code, data.msg || data.message]
+              .filter(Boolean).join(": ") + ")" : "";
+        throw new Error("Não consegui enviar o e-mail de recuperação agora (HTTP " +
+          resp.status + ")" + detail + ". Tenta de novo em alguns minutos.");
       }
       return true;
     }
 
-    async function updatePasswordWithRecoveryToken(accessToken, password) {
-      if (!configured()) throw new Error("Painel sem configuração do banco (config.js).");
-      if (!accessToken) throw new Error("Link de recuperação inválido. Pede um link novo na tela de login.");
-      if (String(password || "").length < 8) {
-        throw new Error("A nova senha precisa ter pelo menos 8 caracteres.");
-      }
+    async function putPassword(accessToken, password) {
       var resp;
       try {
         resp = await fetchFn(base + "/auth/v1/user", {
@@ -255,10 +316,52 @@
       } catch (e) {
         throw new Error("Não consegui salvar a nova senha agora. Confere a internet e tenta de novo.");
       }
-      if (!resp.ok) {
-        throw new Error("Não consegui salvar a nova senha. O link pode ter expirado — pede um link novo na tela de login.");
+      var data = await resp.json().catch(function () { return null; });
+      return { resp: resp, data: data };
+    }
+
+    // refreshToken (opcional): se o access token do link já tiver
+    // vencido, renova a sessão de recuperação uma vez e repete o
+    // PUT. Recusa por senha igual/fraca NÃO gasta o link — o erro
+    // volta explicado e dá pra tentar outra senha na mesma tela.
+    async function updatePasswordWithRecoveryToken(accessToken, password, refreshToken) {
+      if (!configured()) throw new Error("Painel sem configuração do banco (config.js).");
+      if (!accessToken) throw new Error("Link de recuperação inválido. Pede um link novo na tela de login.");
+      if (String(password || "").length < 8) {
+        throw new Error("A nova senha precisa ter pelo menos 8 caracteres.");
       }
-      return true;
+      if (String(password).length > 72) {
+        throw new Error("A nova senha pode ter no máximo 72 caracteres.");
+      }
+      var currentAccess = accessToken;
+      var currentRefresh = refreshToken || "";
+      var result = await putPassword(currentAccess, password);
+      if (!result.resp.ok && currentRefresh &&
+          (result.resp.status === 401 || result.resp.status === 403)) {
+        try {
+          var refreshResp = await fetchFn(
+            base + "/auth/v1/token?grant_type=refresh_token", {
+              method: "POST",
+              headers: { apikey: anonKey, "Content-Type": "application/json" },
+              body: JSON.stringify({ refresh_token: currentRefresh })
+            });
+          var refreshData = await refreshResp.json().catch(function () { return null; });
+          if (refreshResp.ok && refreshData && refreshData.access_token) {
+            currentAccess = refreshData.access_token;
+            currentRefresh = refreshData.refresh_token || currentRefresh;
+            result = await putPassword(currentAccess, password);
+          }
+        } catch (e) { /* mantém o erro original do PUT */ }
+      }
+      if (!result.resp.ok) {
+        var err = friendlyAuthError(result.resp.status, result.data);
+        // Devolve os tokens vigentes pra tela guardar: se houve
+        // renovação, a próxima tentativa usa o token novo.
+        err.accessToken = currentAccess;
+        err.refreshToken = currentRefresh;
+        throw err;
+      }
+      return { accessToken: currentAccess, refreshToken: currentRefresh };
     }
 
     async function ensureFresh() {
@@ -568,7 +671,8 @@
     validReviewPhotoUrl: validReviewPhotoUrl,
     validProductInput: validProductInput, validPhotoFile: validPhotoFile,
     validCouponInput: validCouponInput, validEmail: validEmail,
-    parseRecoveryHash: parseRecoveryHash
+    parseRecoveryHash: parseRecoveryHash,
+    friendlyAuthError: friendlyAuthError
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
@@ -581,7 +685,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
   var coupons = [], couponLoadError = "";
-  var recoveryAccessToken = null;
+  var recoveryAccessToken = null, recoveryRefreshToken = null;
+  var savingNewPassword = false;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -932,7 +1037,10 @@
         window.history.replaceState(null, document.title,
           window.location.pathname + window.location.search);
       }
-      if (recovery.accessToken) recoveryAccessToken = recovery.accessToken;
+      if (recovery.accessToken) {
+        recoveryAccessToken = recovery.accessToken;
+        recoveryRefreshToken = recovery.refreshToken || null;
+      }
     }
     if (!client.configured()) {
       showError("login-error", "Painel sem configuração do banco (config.js).");
@@ -982,6 +1090,9 @@
     });
     $("reset-password-form").addEventListener("submit", async function (ev) {
       ev.preventDefault();
+      // Trava envio duplicado: mandar a mesma senha duas vezes faz
+      // a segunda chamada voltar "senha igual à atual".
+      if (savingNewPassword) return;
       showError("reset-password-error", "");
       var newPassword = $("new-password").value;
       if (newPassword !== $("confirm-password").value) {
@@ -990,10 +1101,14 @@
         return;
       }
       var btn = $("reset-password-btn");
+      savingNewPassword = true;
       btn.disabled = true;
+      btn.textContent = "Salvando…";
       try {
-        await client.updatePasswordWithRecoveryToken(recoveryAccessToken, newPassword);
+        await client.updatePasswordWithRecoveryToken(
+          recoveryAccessToken, newPassword, recoveryRefreshToken);
         recoveryAccessToken = null;
+        recoveryRefreshToken = null;
         $("new-password").value = "";
         $("confirm-password").value = "";
         client.logout();
@@ -1001,13 +1116,21 @@
         showInfo("login-info", "Senha alterada com sucesso. Agora entra com a nova senha.");
         $("password").focus();
       } catch (e) {
+        // Senha igual/fraca não gasta o link: guarda os tokens
+        // vigentes (podem ter sido renovados) pra tentar outra
+        // senha na mesma tela.
+        if (e.accessToken) recoveryAccessToken = e.accessToken;
+        if (e.refreshToken) recoveryRefreshToken = e.refreshToken;
         showError("reset-password-error", e.message);
       } finally {
+        savingNewPassword = false;
         btn.disabled = false;
+        btn.textContent = "Salvar nova senha";
       }
     });
     $("reset-password-back").addEventListener("click", function () {
       recoveryAccessToken = null;
+      recoveryRefreshToken = null;
       $("new-password").value = "";
       $("confirm-password").value = "";
       showError("reset-password-error", "");
