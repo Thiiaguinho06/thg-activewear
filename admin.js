@@ -19,6 +19,23 @@
   var SESSION_KEY = "thg-admin-session";
 
   function isId(v) { return Number.isInteger(Number(v)) && Number(v) > 0; }
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+  }
+  // Link de recuperação do Supabase volta no hash da URL
+  // (#access_token=...&type=recovery). O token fica só na memória
+  // da tela e é removido da barra de endereço ao abrir.
+  function parseRecoveryHash(hash) {
+    var raw = String(hash || "").replace(/^#/, "");
+    if (!raw) return null;
+    var params = new URLSearchParams(raw);
+    if (params.get("error") || params.get("error_code")) {
+      return { error: true };
+    }
+    if (params.get("type") !== "recovery") return null;
+    var accessToken = params.get("access_token") || "";
+    return accessToken ? { accessToken: accessToken } : { error: true };
+  }
 
   function validPrice(v) {
     var n = Number(String(v).replace(",", "."));
@@ -189,6 +206,61 @@
       return session;
     }
 
+    // Equivalente REST do supabase-js
+    // auth.resetPasswordForEmail(email, { redirectTo }).
+    // O painel não carrega a biblioteca do Supabase, então chama
+    // o mesmo endpoint do Supabase Auth usado por ela.
+    async function resetPasswordForEmail(email, redirectTo) {
+      if (!configured()) throw new Error("Painel sem configuração do banco (config.js).");
+      var cleanEmail = String(email || "").trim();
+      if (!validEmail(cleanEmail)) throw new Error("Digite um e-mail válido para resetar a senha.");
+      var path = "/auth/v1/recover";
+      if (redirectTo) path += "?redirect_to=" + encodeURIComponent(redirectTo);
+      var resp;
+      try {
+        resp = await fetchFn(base + path, {
+          method: "POST",
+          headers: { apikey: anonKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ email: cleanEmail })
+        });
+      } catch (e) {
+        throw new Error("Não consegui enviar o e-mail agora. Confere a internet e tenta de novo.");
+      }
+      if (resp.status === 429) {
+        throw new Error("Muitas tentativas. Espera um pouco e pede o link de novo.");
+      }
+      if (!resp.ok) {
+        throw new Error("Não consegui enviar o e-mail de recuperação agora. Tenta de novo em alguns minutos.");
+      }
+      return true;
+    }
+
+    async function updatePasswordWithRecoveryToken(accessToken, password) {
+      if (!configured()) throw new Error("Painel sem configuração do banco (config.js).");
+      if (!accessToken) throw new Error("Link de recuperação inválido. Pede um link novo na tela de login.");
+      if (String(password || "").length < 8) {
+        throw new Error("A nova senha precisa ter pelo menos 8 caracteres.");
+      }
+      var resp;
+      try {
+        resp = await fetchFn(base + "/auth/v1/user", {
+          method: "PUT",
+          headers: {
+            apikey: anonKey,
+            Authorization: "Bearer " + accessToken,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ password: String(password) })
+        });
+      } catch (e) {
+        throw new Error("Não consegui salvar a nova senha agora. Confere a internet e tenta de novo.");
+      }
+      if (!resp.ok) {
+        throw new Error("Não consegui salvar a nova senha. O link pode ter expirado — pede um link novo na tela de login.");
+      }
+      return true;
+    }
+
     async function ensureFresh() {
       if (!loggedIn()) throw new Error("Faça login para continuar.");
       if (session.expires_at && Date.now() < session.expires_at - 60000) return;
@@ -248,6 +320,8 @@
         return authRequest("/auth/v1/token?grant_type=password",
           { email: String(email || "").trim(), password: String(password || "") });
       },
+      resetPasswordForEmail: resetPasswordForEmail,
+      updatePasswordWithRecoveryToken: updatePasswordWithRecoveryToken,
       logout: function () { saveSession(null); },
       listProducts: async function () {
         try {
@@ -493,7 +567,8 @@
     createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL,
     validReviewPhotoUrl: validReviewPhotoUrl,
     validProductInput: validProductInput, validPhotoFile: validPhotoFile,
-    validCouponInput: validCouponInput
+    validCouponInput: validCouponInput, validEmail: validEmail,
+    parseRecoveryHash: parseRecoveryHash
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
@@ -506,6 +581,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
   var coupons = [], couponLoadError = "";
+  var recoveryAccessToken = null;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -522,6 +598,7 @@
   function showError(id, msg) {
     var el = $(id); el.textContent = msg || ""; el.classList.toggle("hidden", !msg);
   }
+  function showInfo(id, msg) { showError(id, msg); }
   async function act(fn, okMsg) {
     try { var r = await fn(); if (okMsg) toast(okMsg); return r; }
     catch (e) { toast(e.message, true); throw e; }
@@ -827,24 +904,49 @@
   }
   function showPanel() {
     $("login-view").classList.add("hidden");
+    $("reset-password-view").classList.add("hidden");
     $("panel-view").classList.remove("hidden");
     $("logout").classList.remove("hidden");
     loadAll();
   }
   function showLogin() {
     $("login-view").classList.remove("hidden");
+    $("reset-password-view").classList.add("hidden");
     $("panel-view").classList.add("hidden");
     $("logout").classList.add("hidden");
   }
+  function showResetPassword() {
+    $("login-view").classList.add("hidden");
+    $("reset-password-view").classList.remove("hidden");
+    $("panel-view").classList.add("hidden");
+    $("logout").classList.add("hidden");
+    $("new-password").focus();
+  }
 
   document.addEventListener("DOMContentLoaded", function () {
+    var recovery = parseRecoveryHash(window.location.hash);
+    if (recovery) {
+      // Tira o token da URL antes de qualquer outra coisa; ele
+      // continua só nesta variável, nunca no armazenamento.
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, document.title,
+          window.location.pathname + window.location.search);
+      }
+      if (recovery.accessToken) recoveryAccessToken = recovery.accessToken;
+    }
     if (!client.configured()) {
       showError("login-error", "Painel sem configuração do banco (config.js).");
     }
-    if (client.loggedIn()) showPanel(); else showLogin();
+    if (recoveryAccessToken) showResetPassword();
+    else {
+      if (client.loggedIn()) showPanel(); else showLogin();
+      if (recovery && recovery.error) {
+        showError("login-error", "Link de recuperação inválido ou expirado. Pede um link novo abaixo.");
+      }
+    }
 
     $("login-form").addEventListener("submit", async function (ev) {
-      ev.preventDefault(); showError("login-error", "");
+      ev.preventDefault(); showError("login-error", ""); showInfo("login-info", "");
       $("login-btn").disabled = true;
       try {
         await client.login($("email").value, $("password").value);
@@ -852,6 +954,64 @@
         showPanel();
       } catch (e) { showError("login-error", e.message); }
       $("login-btn").disabled = false;
+    });
+    $("forgot-password").addEventListener("click", async function () {
+      showError("login-error", ""); showInfo("login-info", "");
+      var email = $("email").value.trim();
+      if (!validEmail(email)) {
+        showError("login-error", "Digite seu e-mail acima para receber o link de recuperação.");
+        $("email").focus();
+        return;
+      }
+      var btn = $("forgot-password");
+      var originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Enviando e-mail…";
+      try {
+        await client.resetPasswordForEmail(email,
+          window.location.origin + window.location.pathname);
+        showInfo("login-info",
+          "Se esse e-mail estiver cadastrado, enviamos o link para resetar a senha. " +
+          "Confere a caixa de entrada e o spam.");
+      } catch (e) {
+        showError("login-error", e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    });
+    $("reset-password-form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      showError("reset-password-error", "");
+      var newPassword = $("new-password").value;
+      if (newPassword !== $("confirm-password").value) {
+        showError("reset-password-error", "As senhas não conferem. Digita a mesma senha nos dois campos.");
+        $("confirm-password").focus();
+        return;
+      }
+      var btn = $("reset-password-btn");
+      btn.disabled = true;
+      try {
+        await client.updatePasswordWithRecoveryToken(recoveryAccessToken, newPassword);
+        recoveryAccessToken = null;
+        $("new-password").value = "";
+        $("confirm-password").value = "";
+        client.logout();
+        showLogin();
+        showInfo("login-info", "Senha alterada com sucesso. Agora entra com a nova senha.");
+        $("password").focus();
+      } catch (e) {
+        showError("reset-password-error", e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    $("reset-password-back").addEventListener("click", function () {
+      recoveryAccessToken = null;
+      $("new-password").value = "";
+      $("confirm-password").value = "";
+      showError("reset-password-error", "");
+      showLogin();
     });
     $("logout").addEventListener("click", function () { client.logout(); showLogin(); });
     $("search").addEventListener("input", renderProducts);
