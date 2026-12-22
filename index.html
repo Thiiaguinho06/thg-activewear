@@ -1339,6 +1339,8 @@
   }
   .cart-lines .total dd{color:var(--rose-deep);font-weight:700}
   .cart-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:0 0 14px}
+  .pay-method-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:-6px 0 14px}
+  .pay-method-note strong{color:var(--ink)}
   /* Cupom de desconto na sacola: campo + aplicar, no mesmo
      acabamento dos campos da sacola. */
   .coupon-box{margin:0 0 14px}
@@ -3979,7 +3981,7 @@
     <button type="button" id="topbar-prev" aria-label="Aviso anterior">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     </button>
-    <p class="topbar-msg" id="topbar-msg" aria-live="polite">5% OFF pagando no Pix</p>
+    <p class="topbar-msg" id="topbar-msg" aria-live="polite">5% OFF no Pix à vista</p>
     <button type="button" id="topbar-next" aria-label="Próximo aviso">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </button>
@@ -4110,7 +4112,7 @@
       <div class="benef">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span>
         <h3>5% OFF no Pix</h3>
-        <p>Desconto aplicado direto no preço de todas as peças pagando no Pix.</p>
+        <p>Desconto aplicado direto no preço de todas as peças pagando no Pix à vista.</p>
       </div>
       <div class="benef">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h13v9H1zM14 11h4l3 3v3h-7z"/><circle cx="6" cy="19" r="1.8"/><circle cx="17.5" cy="19" r="1.8"/></svg></span>
@@ -4124,8 +4126,8 @@
       </div>
       <div class="benef">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-        <h3>Débito e crédito</h3>
-        <p>Pagamento no débito e no crédito também é aceito, com a taxa da maquininha por conta da compradora.</p>
+        <h3>Débito, crédito e Pix parcelado</h3>
+        <p>Débito e crédito também são aceitos. No Mercado Pago, quem tem limite aprovado pode parcelar pelo Pix no crédito (Linha de Crédito), sujeito a aprovação e aos juros dele.</p>
       </div>
     </div>
   </section>
@@ -4362,7 +4364,7 @@
         <article class="step">
           <span class="step-num">03</span>
           <h3>Pagamento</h3>
-          <p><strong>Pix com 5% de desconto.</strong> Débito e crédito também são aceitos, com a taxa da maquininha por conta da compradora.</p>
+          <p><strong>Pix à vista com 5% de desconto.</strong> Débito e crédito também são aceitos. Quer parcelar no Pix? Escolha <strong>Crédito</strong> na sacola: no Mercado Pago, o <strong>Pix no crédito (Linha de Crédito)</strong> pode aparecer para quem tem limite aprovado — sem o desconto do Pix à vista e com juros e condições do Mercado Pago.</p>
         </article>
         <article class="step">
           <span class="step-num">04</span>
@@ -4443,11 +4445,15 @@
         </details>
         <details class="faq-item">
           <summary>Como funciona o desconto de 5% no Pix?<span class="faq-icon" aria-hidden="true">+</span></summary>
-          <div class="faq-answer"><p>Pagando no <strong>Pix, você ganha 5% de desconto</strong> em todas as peças. O preço com desconto já aparece em destaque em cada card do catálogo e é aplicado automaticamente no total da sacola quando você escolhe Pix.</p></div>
+          <div class="faq-answer"><p>Pagando no <strong>Pix à vista, você ganha 5% de desconto</strong> em todas as peças. O preço com desconto já aparece em destaque em cada card do catálogo e é aplicado automaticamente no total da sacola quando você escolhe Pix. No <strong>Pix parcelado</strong>, esse desconto não vale.</p></div>
         </details>
         <details class="faq-item">
           <summary>Vocês aceitam cartão de débito ou crédito?<span class="faq-icon" aria-hidden="true">+</span></summary>
-          <div class="faq-answer"><p>Aceitamos <strong>débito e crédito</strong> também. Nesses casos, a <strong>taxa da maquininha fica por conta da compradora</strong> — por isso o Pix sai mais barato, com os 5% OFF. Na sacola você consegue comparar os totais antes de fechar.</p></div>
+          <div class="faq-answer"><p>Aceitamos <strong>débito e crédito</strong> também. Nesses casos, a <strong>taxa da maquininha fica por conta da compradora</strong> — por isso o Pix à vista sai mais barato, com os 5% OFF. Na sacola você consegue comparar os totais antes de fechar.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Dá pra parcelar no Pix?<span class="faq-icon" aria-hidden="true">+</span></summary>
+          <div class="faq-answer"><p>Pode dar, pelo <strong>Pix no crédito (Linha de Crédito do Mercado Pago)</strong>. Na sacola, escolha <strong>Crédito</strong> e finalize pelo Mercado Pago: se você tiver limite aprovado, a opção de parcelar sem cartão pode aparecer lá, com juros e condições do próprio Mercado Pago. O <strong>desconto de 5% vale só no Pix à vista</strong> — no Pix parcelado, o total é o mesmo do crédito.</p></div>
         </details>
         <details class="faq-item">
           <summary>Qual é o tamanho das peças?<span class="faq-icon" aria-hidden="true">+</span></summary>
@@ -4605,11 +4611,12 @@
       <div class="footer-col">
         <h3>Formas de pagamento</h3>
         <div class="pay-pills">
-          <span class="pix">Pix · 5% OFF</span>
+          <span class="pix">Pix à vista · 5% OFF</span>
           <span>Débito</span>
           <span>Crédito</span>
+          <span>Pix parcelado*</span>
         </div>
-        <p style="margin-top:14px">No débito e no crédito, a taxa da maquininha fica por conta da compradora.</p>
+        <p style="margin-top:14px">No débito e no crédito, a taxa da maquininha fica por conta da compradora. *Pix parcelado (Pix no crédito/Linha de Crédito) pelo Mercado Pago, sujeito a limite, aprovação e juros dele; o desconto de 5% vale só no Pix à vista.</p>
       </div>
     </div>
     <div class="footer-bottom">
@@ -4652,9 +4659,9 @@
     </div>
     <div class="pay-choice" role="radiogroup" aria-label="Forma de pagamento">
       <label>
-        <input type="radio" name="pay-method" value="pix" checked aria-label="Pagar no Pix com 5% de desconto" />
+        <input type="radio" name="pay-method" value="pix" checked aria-label="Pagar no Pix à vista com 5% de desconto" />
         <strong>Pix · −5%</strong>
-        <span>Desconto no total</span>
+        <span>5% OFF à vista</span>
       </label>
       <label>
         <input type="radio" name="pay-method" value="debito" aria-label="Pagar no débito pelo Mercado Pago" />
@@ -4662,11 +4669,12 @@
         <span>Pelo Mercado Pago</span>
       </label>
       <label>
-        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito pelo Mercado Pago, com 3x sem juros a partir de 2 peças" />
+        <input type="radio" name="pay-method" value="credito" aria-label="Pagar no crédito ou no Pix parcelado pelo Mercado Pago, com 3x sem juros no cartão a partir de 2 peças" />
         <strong>Crédito</strong>
         <span id="credit-installment-text">3x sem juros a partir de 2 peças</span>
       </label>
     </div>
+    <p class="pay-method-note"><strong>Quer parcelar no Pix?</strong> Escolha <strong>Crédito</strong>: no Mercado Pago, o Pix no crédito (Linha de Crédito) pode aparecer para quem tem limite aprovado, com juros e condições dele. O desconto de 5% vale só no Pix à vista.</p>
     <div class="coupon-box" id="coupon-box">
       <label for="coupon-code">Cupom de desconto</label>
       <div class="coupon-row">
@@ -5011,7 +5019,8 @@
   /* Faixa de avisos */
   (function () {
     var msgs = [
-      "5% OFF pagando no Pix",
+      "5% OFF no Pix à vista",
+      "Pix parcelado pelo Mercado Pago",
       "Entrega no DF por apenas R$ 10",
       "Troca se não servir",
       "Alta compressão · zero transparência"
@@ -5900,8 +5909,8 @@
     }
     if (creditRadio) {
       creditRadio.setAttribute("aria-label", eligible
-        ? "Pagar no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros"
-        : "Pagar no crédito pelo Mercado Pago, com 3x sem juros a partir de 2 peças");
+        ? "Pagar no crédito ou no Pix parcelado pelo Mercado Pago, com parcelamento em até 3x sem juros no cartão"
+        : "Pagar no crédito ou no Pix parcelado pelo Mercado Pago, com 3x sem juros no cartão a partir de 2 peças");
     }
   }
   function buildOrder() {
@@ -5997,8 +6006,8 @@
     lines.push("Total a pagar (" + methodLabel + "): " + brl(methodTotal) +
       (order.method === "credito"
         ? semJuros3x(order)
-          ? " (parcelamento em até 3x sem juros pelo Mercado Pago)"
-          : " (parcelamento pelo Mercado Pago, com 3x sem juros a partir de 2 peças)"
+          ? " (parcelamento em até 3x sem juros pelo Mercado Pago; ou Pix parcelado/Pix no crédito, se aparecer para você — sem o desconto do Pix à vista)"
+          : " (parcelamento pelo Mercado Pago, com 3x sem juros a partir de 2 peças; ou Pix parcelado/Pix no crédito, se aparecer para você — sem o desconto do Pix à vista)"
         : ""));
     var name = document.getElementById("cart-name").value.trim();
     var address = document.getElementById("cart-address").value.trim();
@@ -6124,8 +6133,8 @@
             : " — e no crédito o parcelamento em até 3x sem juros vale a partir de 2 peças. ")
         : order.method === "credito"
           ? eligible3x
-            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". "
-            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas têm acréscimos — o 3x sem juros vale a partir de 2 peças. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". "
+            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros no cartão. Se o Pix parcelado (Pix no crédito) aparecer para você lá, é por este total, sem o desconto do Pix à vista. Pagando no Pix à vista, fica " + brl(order.totalPix) + pixSuffix + ". "
+            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas do cartão têm acréscimos — o 3x sem juros vale a partir de 2 peças. Se o Pix parcelado (Pix no crédito) aparecer para você lá, é por este total, sem o desconto do Pix à vista. Pagando no Pix à vista, fica " + brl(order.totalPix) + pixSuffix + ". "
           : "Total no débito pelo Mercado Pago. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". ";
     if (order.coupon && order.couponDiscount > 0 && isPix && !order.couponWinsPix) {
       comparison = "Cupom aplicado, mas no Pix o desconto de 5% vale mais — eles não acumulam, então ficou o maior. " + comparison;

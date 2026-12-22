@@ -1,6 +1,7 @@
 // THG Activewear — cria o pedido no servidor e a preferência de
-// pagamento no Mercado Pago (Checkout Pro: Pix, débito, crédito e
-// parcelamento). Também registra, no servidor, o pedido fechado
+// pagamento no Mercado Pago (Checkout Pro: Pix à vista, débito,
+// crédito, parcelamento e Pix parcelado/Pix no crédito na forma
+// "credito" — sem o desconto do Pix à vista). Também registra, no servidor, o pedido fechado
 // pelo WhatsApp (acao: "registrar_pedido_whatsapp"), sem vínculo
 // com pagamento/estoque.
 //
@@ -749,10 +750,17 @@ module.exports = async (req, res) => {
   // Referência gerada no servidor, ligada ao pedido criado aqui.
   const externalReference = "thg-pedido-" + pedidoId;
 
-  // A forma escolhida na sacola define o preço (Pix tem 5% OFF), então
-  // o checkout é limitado a essa forma — senão a cliente escolheria
-  // "Pix" pelo desconto e pagaria no crédito com o desconto aplicado.
-  // No conjunto, o checkout aceita Pix, débito, crédito e parcelamento.
+  // A forma escolhida na sacola define o preço (Pix à vista tem
+  // 5% OFF), então o checkout é limitado a essa forma — senão a
+  // cliente escolheria "Pix" pelo desconto e pagaria parcelado com
+  // o desconto aplicado. "digital_currency" é a Linha de Crédito do
+  // Mercado Pago (Pix parcelado/Pix no crédito, parcelado sem
+  // cartão): ela fica FORA do Pix com desconto e do débito, e só
+  // aparece na forma "credito", pelo total cheio (cupom continua
+  // valendo; juros/aprovação são do Mercado Pago). Saldo em conta
+  // (account_money) não pode ser excluído no Checkout Pro.
+  // No conjunto, o checkout aceita Pix à vista, débito, crédito,
+  // parcelamento no cartão e Pix parcelado para quem tem limite.
   const excludedTypes = {
     pix: [
       { id: "credit_card" },
@@ -760,12 +768,14 @@ module.exports = async (req, res) => {
       { id: "ticket" },
       { id: "atm" },
       { id: "prepaid_card" },
+      { id: "digital_currency" },
     ],
     debito: [
       { id: "credit_card" },
       { id: "bank_transfer" },
       { id: "ticket" },
       { id: "atm" },
+      { id: "digital_currency" },
     ],
     credito: [
       { id: "debit_card" },
