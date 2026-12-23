@@ -1422,6 +1422,31 @@
   .coupon-popup-msg{margin:14px 0 0;font-size:.9rem;font-weight:600;color:var(--rose-deep);line-height:1.5}
   .coupon-popup-msg[hidden]{display:none}
   .coupon-popup-small{margin:12px 0 0;font-size:.78rem;color:var(--muted);line-height:1.45}
+  /* Mini lateral do cupom: quem fecha o pop-up sem copiar
+     ("Agora não, quero ver as peças", X ou Esc) continua vendo
+     esta abinha pequenininha na lateral esquerda; tocar nela
+     reabre o pop-up. Some de vez quando o cupom é copiado/
+     aplicado. Lateral esquerda pra não brigar com o WhatsApp
+     flutuante (canto inferior direito). */
+  .coupon-mini{
+    position:fixed;left:0;top:50%;z-index:84;cursor:pointer;
+    transform:translate(-110%,-50%);
+    display:flex;align-items:center;gap:7px;
+    background:var(--ink);color:var(--blush);
+    border:1.5px solid var(--blush);border-left:0;
+    border-radius:0 16px 16px 0;
+    padding:14px 9px 14px calc(9px + env(safe-area-inset-left,0px));
+    box-shadow:0 12px 28px rgba(60,32,38,.35);
+    font-family:var(--font-label);font-weight:700;font-size:.82rem;
+    letter-spacing:.14em;
+    transition:transform .3s cubic-bezier(.22,.8,.3,1),padding .2s ease;
+  }
+  .coupon-mini.show{transform:translate(0,-50%)}
+  .coupon-mini:hover,.coupon-mini:focus-visible{padding-right:14px}
+  .coupon-mini:focus-visible{outline:3px solid var(--rose-deep);outline-offset:2px}
+  .coupon-mini[hidden]{display:none}
+  .coupon-mini svg{width:16px;height:16px;flex:none}
+  .coupon-mini-text{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
   @media (max-width:480px){
     .coupon-popup{padding:30px 20px 22px;border-radius:24px}
     .coupon-popup h2{font-size:1.7rem}
@@ -1429,7 +1454,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     .coupon-popup-code{animation:none}
-    .coupon-popup,.coupon-popup-overlay{transition:none}
+    .coupon-popup,.coupon-popup-overlay,.coupon-mini{transition:none}
   }
   .cart-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px;align-items:stretch}
   .cart-fields label{
@@ -4705,7 +4730,8 @@
 </a>
 
 
-<!-- Pop-up do cupom de boas-vindas (1x por sessão) -->
+<!-- Pop-up do cupom de boas-vindas (abre sozinho 1x por sessão;
+     fechando sem copiar, vira a mini lateral abaixo) -->
 <div class="coupon-popup-overlay" id="coupon-popup-overlay" hidden>
   <div class="coupon-popup" role="dialog" aria-modal="false" aria-labelledby="coupon-popup-title" aria-describedby="coupon-popup-text">
     <button type="button" class="coupon-popup-close" id="coupon-popup-close" aria-label="Fechar o pop-up do cupom">
@@ -4721,6 +4747,12 @@
     <p class="coupon-popup-small">Válido até 20/01/2027, só no Pix ou no débito — não vale no crédito nem no Pix parcelado. No Pix, não acumula com os 5% OFF à vista: vale o maior desconto.</p>
   </div>
 </div>
+<button type="button" class="coupon-mini" id="coupon-mini" hidden
+  aria-label="Abrir o cupom de 10% OFF, código BEMVINDA10"
+  aria-haspopup="dialog" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4l11 11-6 6L3 9Z"/><circle cx="7.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+  <span class="coupon-mini-text">10% OFF</span>
+</button>
 
 <!-- Sacola de compras -->
 <div class="cart-overlay" id="cart-overlay"></div>
@@ -6393,7 +6425,13 @@
         };
         setCouponMsg("", "");
         pendingCouponCode = null;
-        try { sessionStorage.removeItem("thg-cupom-pendente"); } catch (e) {}
+        try {
+          sessionStorage.removeItem("thg-cupom-pendente");
+          /* Cupom já aplicado: a mini lateral não precisa ficar. */
+          sessionStorage.removeItem("thg-cupom-popup-mini");
+        } catch (e) {}
+        var couponMini = document.getElementById("coupon-mini");
+        if (couponMini) { couponMini.classList.remove("show"); couponMini.hidden = true; }
         renderCart();
       });
     }).catch(function (err) {
@@ -6501,10 +6539,14 @@
     if (e.key === "Enter") { e.preventDefault(); applyCoupon(); }
   });
   /* ---------- Pop-up do cupom BEMVINDA10 ----------
-     Abre 1x por sessão, pouco depois de a página carregar.
-     "Copiar e aplicar" copia o código e guarda o cupom: ele é
-     aplicado (com validação do servidor) assim que a primeira
-     peça entrar na sacola — ou na hora, se já houver peça. */
+     Abre sozinho 1x por sessão, pouco depois de a página
+     carregar. Fechando sem copiar ("Agora não", X ou Esc), ele
+     vira uma mini lateral pequenininha que fica na tela e
+     reabre o pop-up ao tocar — inclusive depois de recarregar,
+     dentro da mesma sessão. "Copiar e aplicar" copia o código
+     e guarda o cupom: ele é aplicado (com validação do
+     servidor) assim que a primeira peça entrar na sacola — ou
+     na hora, se já houver peça — e aí a mini some de vez. */
   function maybeApplyPendingCoupon() {
     if (!pendingCouponCode || pendingCouponTried || appliedCoupon ||
         applyingCoupon || !cart.length || payMethod() === "credito") return;
@@ -6515,30 +6557,81 @@
   }
   (function couponPopup() {
     var overlay = document.getElementById("coupon-popup-overlay");
-    if (!overlay) return;
+    var mini = document.getElementById("coupon-mini");
+    if (!overlay || !mini) return;
     var CODE = "BEMVINDA10";
     var SEEN_KEY = "thg-cupom-popup-visto";
+    var MINI_KEY = "thg-cupom-popup-mini";
     var seen = false;
-    try { seen = sessionStorage.getItem(SEEN_KEY) === "1"; } catch (e) {}
-    /* Volta do Mercado Pago não recebe pop-up de cupom. */
-    if (seen || /[?&]pagamento=/.test(window.location.search)) return;
+    var minimized = false;
+    try {
+      seen = sessionStorage.getItem(SEEN_KEY) === "1";
+      minimized = sessionStorage.getItem(MINI_KEY) === "1";
+    } catch (e) {}
+    /* Volta do Mercado Pago não recebe pop-up nem mini de cupom.
+       Cupom já copiado/guardado também não: nada pra reabrir. */
+    if (/[?&]pagamento=/.test(window.location.search) ||
+        pendingCouponCode || appliedCoupon) return;
     var lastFocusBefore = null;
     var closeTimer = null;
-    function closePopup() {
+    var miniTimer = null;
+    function showMini() {
+      try { sessionStorage.setItem(MINI_KEY, "1"); } catch (e) {}
+      if (miniTimer) { clearTimeout(miniTimer); miniTimer = null; }
+      mini.hidden = false;
+      /* força o reflow pra abinha deslizar pra dentro */
+      void mini.offsetWidth;
+      mini.classList.add("show");
+    }
+    function hideMini(forever) {
+      if (forever) {
+        try { sessionStorage.removeItem(MINI_KEY); } catch (e) {}
+      }
+      mini.classList.remove("show");
+      mini.setAttribute("aria-expanded", "false");
+      if (miniTimer) clearTimeout(miniTimer);
+      miniTimer = setTimeout(function () {
+        if (!mini.classList.contains("show")) mini.hidden = true;
+      }, 320);
+    }
+    /* minimize=true: fechou sem copiar, vira a mini lateral.
+       minimize=false: copiou/aplicou, some de vez. */
+    function closePopup(minimize) {
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
       overlay.classList.remove("open");
       setTimeout(function () { overlay.hidden = true; }, 320);
-      if (lastFocusBefore && lastFocusBefore.focus) lastFocusBefore.focus();
+      if (minimize) {
+        showMini();
+        mini.focus({ preventScroll: true });
+      } else {
+        hideMini(true);
+        if (lastFocusBefore && lastFocusBefore !== mini &&
+            lastFocusBefore.focus) {
+          lastFocusBefore.focus();
+        } else if (document.activeElement && document.activeElement.blur) {
+          /* Veio da mini (que sumiu): não deixa o foco preso
+             num botão dentro do pop-up escondido. */
+          document.activeElement.blur();
+        }
+      }
     }
     function openPopup() {
       try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      hideMini(false);
       lastFocusBefore = document.activeElement;
+      /* Reabrir sempre limpo, mesmo depois de um copiar anterior. */
+      var btn = document.getElementById("coupon-popup-apply");
+      var msg = document.getElementById("coupon-popup-msg");
+      btn.textContent = "Copiar e aplicar cupom";
+      msg.hidden = true;
       overlay.hidden = false;
       /* força o reflow pra transição de entrada rodar */
       void overlay.offsetWidth;
       overlay.classList.add("open");
+      mini.setAttribute("aria-expanded", "true");
       /* Sem travar a rolagem: a tela rola atrás do pop-up. */
-      document.getElementById("coupon-popup-apply").focus({ preventScroll: true });
+      btn.focus({ preventScroll: true });
     }
     function copyCode() {
       function fallback() {
@@ -6558,13 +6651,17 @@
       fallback();
       return Promise.resolve();
     }
-    document.getElementById("coupon-popup-close").addEventListener("click", closePopup);
-    document.getElementById("coupon-popup-later").addEventListener("click", closePopup);
+    /* Fechar sem copiar minimiza pra lateral, não some de vez.
+       (Função explícita: o listener passaria o evento como
+       argumento e o minimize viraria "truthy" por acidente.) */
+    document.getElementById("coupon-popup-close").addEventListener("click", function () { closePopup(true); });
+    document.getElementById("coupon-popup-later").addEventListener("click", function () { closePopup(true); });
+    mini.addEventListener("click", openPopup);
     /* Sem clique-fora nem trava de Tab: o fundo não recebe
        clique e a página continua rolável/usável atrás. */
     document.addEventListener("keydown", function (e) {
       if (!overlay.classList.contains("open")) return;
-      if (e.key === "Escape") closePopup();
+      if (e.key === "Escape") closePopup(true);
     });
     document.getElementById("coupon-popup-apply").addEventListener("click", function () {
       var btn = this;
@@ -6583,13 +6680,20 @@
             : "Guardado! Ele entra sozinho quando você adicionar a primeira peça à sacola (no Pix ou no débito).";
         msg.hidden = false;
         if (cart.length) maybeApplyPendingCoupon();
-        closeTimer = setTimeout(closePopup, 1800);
+        /* Copiou: fecha de vez, sem virar mini lateral. */
+        closeTimer = setTimeout(function () { closePopup(false); }, 1800);
       });
     });
-    if (document.readyState === "complete") {
-      setTimeout(openPopup, 700);
-    } else {
-      window.addEventListener("load", function () { setTimeout(openPopup, 700); });
+    if (minimized) {
+      /* Já tinha fechado nesta sessão: só a mini lateral,
+         sem abrir o pop-up sozinho de novo. */
+      showMini();
+    } else if (!seen) {
+      if (document.readyState === "complete") {
+        setTimeout(openPopup, 700);
+      } else {
+        window.addEventListener("load", function () { setTimeout(openPopup, 700); });
+      }
     }
   })();
 
