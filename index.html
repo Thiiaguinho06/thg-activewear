@@ -1366,16 +1366,19 @@
 
   /* Pop-up do cupom de boas-vindas: aparece 1x por sessão ao
      abrir o site. O código pulsa (pedido do dono: "piscando"),
-     sem piscar a tela inteira. */
+     sem piscar a tela inteira. Não trava a tela: o fundo é só
+     visual (pointer-events:none) e a página rola atrás dele;
+     só o cartão do cupom recebe toque/clique. */
   .coupon-popup-overlay{
     position:fixed;inset:0;z-index:85;background:rgba(60,32,38,.48);
     display:flex;align-items:center;justify-content:center;
     padding:18px;opacity:0;pointer-events:none;transition:opacity .3s ease;
   }
-  .coupon-popup-overlay.open{opacity:1;pointer-events:auto}
+  .coupon-popup-overlay.open{opacity:1}
   .coupon-popup-overlay[hidden]{display:none}
   .coupon-popup{
     position:relative;width:min(400px,100%);text-align:center;
+    pointer-events:auto;touch-action:pan-y;
     background:var(--rose-soft);color:var(--ink);
     border:1.5px solid var(--ink);border-radius:28px;
     padding:34px 26px 26px;
@@ -4704,7 +4707,7 @@
 
 <!-- Pop-up do cupom de boas-vindas (1x por sessão) -->
 <div class="coupon-popup-overlay" id="coupon-popup-overlay" hidden>
-  <div class="coupon-popup" role="dialog" aria-modal="true" aria-labelledby="coupon-popup-title" aria-describedby="coupon-popup-text">
+  <div class="coupon-popup" role="dialog" aria-modal="false" aria-labelledby="coupon-popup-title" aria-describedby="coupon-popup-text">
     <button type="button" class="coupon-popup-close" id="coupon-popup-close" aria-label="Fechar o pop-up do cupom">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
@@ -6524,7 +6527,6 @@
     function closePopup() {
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
       overlay.classList.remove("open");
-      document.body.style.overflow = "";
       setTimeout(function () { overlay.hidden = true; }, 320);
       if (lastFocusBefore && lastFocusBefore.focus) lastFocusBefore.focus();
     }
@@ -6535,8 +6537,8 @@
       /* força o reflow pra transição de entrada rodar */
       void overlay.offsetWidth;
       overlay.classList.add("open");
-      document.body.style.overflow = "hidden";
-      document.getElementById("coupon-popup-apply").focus();
+      /* Sem travar a rolagem: a tela rola atrás do pop-up. */
+      document.getElementById("coupon-popup-apply").focus({ preventScroll: true });
     }
     function copyCode() {
       function fallback() {
@@ -6558,21 +6560,11 @@
     }
     document.getElementById("coupon-popup-close").addEventListener("click", closePopup);
     document.getElementById("coupon-popup-later").addEventListener("click", closePopup);
-    overlay.addEventListener("click", function (e) {
-      if (e.target === overlay) closePopup();
-    });
+    /* Sem clique-fora nem trava de Tab: o fundo não recebe
+       clique e a página continua rolável/usável atrás. */
     document.addEventListener("keydown", function (e) {
       if (!overlay.classList.contains("open")) return;
       if (e.key === "Escape") closePopup();
-      if (e.key === "Tab") {
-        var focusables = overlay.querySelectorAll("button");
-        var first = focusables[0], last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault(); last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault(); first.focus();
-        }
-      }
     });
     document.getElementById("coupon-popup-apply").addEventListener("click", function () {
       var btn = this;
