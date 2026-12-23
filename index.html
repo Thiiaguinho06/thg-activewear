@@ -1363,6 +1363,71 @@
   .coupon-msg[hidden]{display:none}
   .coupon-msg.ok{color:var(--rose-deep);font-weight:600}
   .coupon-msg.err{color:#b42318;font-weight:600}
+
+  /* Pop-up do cupom de boas-vindas: aparece 1x por sessão ao
+     abrir o site. O código pulsa (pedido do dono: "piscando"),
+     sem piscar a tela inteira. */
+  .coupon-popup-overlay{
+    position:fixed;inset:0;z-index:85;background:rgba(60,32,38,.48);
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;opacity:0;pointer-events:none;transition:opacity .3s ease;
+  }
+  .coupon-popup-overlay.open{opacity:1;pointer-events:auto}
+  .coupon-popup-overlay[hidden]{display:none}
+  .coupon-popup{
+    position:relative;width:min(400px,100%);text-align:center;
+    background:var(--rose-soft);color:var(--ink);
+    border:1.5px solid var(--ink);border-radius:28px;
+    padding:34px 26px 26px;
+    box-shadow:0 24px 60px rgba(60,32,38,.35);
+    transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.22,.8,.3,1);
+  }
+  .coupon-popup-overlay.open .coupon-popup{transform:none}
+  .coupon-popup-close{
+    position:absolute;top:14px;right:14px;border:0;cursor:pointer;
+    width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .coupon-popup-close:hover{background:var(--blush)}
+  .coupon-popup-close svg{width:17px;height:17px}
+  .coupon-popup-eyebrow{
+    margin:0 0 8px;font-family:var(--font-label);font-weight:700;
+    font-size:.78rem;letter-spacing:.24em;text-transform:uppercase;color:var(--rose-deep);
+  }
+  .coupon-popup h2{
+    margin:0 0 10px;font-family:var(--font-display);font-weight:700;
+    font-size:2rem;line-height:1.08;text-transform:uppercase;letter-spacing:.02em;
+  }
+  .coupon-popup h2 .accent{color:var(--rose-deep)}
+  .coupon-popup-text{margin:0 0 20px;color:var(--body-soft);line-height:1.55}
+  .coupon-popup-code{
+    display:block;margin:0 auto 20px;padding:16px 12px;max-width:320px;
+    background:var(--ink);color:var(--blush);border-radius:16px;
+    font-family:var(--font-label);font-weight:700;font-size:1.55rem;
+    letter-spacing:.14em;animation:coupon-blink 1s ease-in-out infinite alternate;
+  }
+  @keyframes coupon-blink{
+    from{transform:scale(1);box-shadow:0 0 0 0 rgba(143,78,89,.0)}
+    to{transform:scale(1.045);box-shadow:0 0 0 7px rgba(227,188,191,.75)}
+  }
+  .coupon-popup-apply{width:100%;cursor:pointer;border:0}
+  .coupon-popup-later{
+    margin-top:12px;border:0;background:transparent;cursor:pointer;
+    font:inherit;font-size:.92rem;font-weight:600;color:var(--muted);
+    text-decoration:underline;text-underline-offset:3px;padding:8px;
+  }
+  .coupon-popup-msg{margin:14px 0 0;font-size:.9rem;font-weight:600;color:var(--rose-deep);line-height:1.5}
+  .coupon-popup-msg[hidden]{display:none}
+  .coupon-popup-small{margin:12px 0 0;font-size:.78rem;color:var(--muted);line-height:1.45}
+  @media (max-width:480px){
+    .coupon-popup{padding:30px 20px 22px;border-radius:24px}
+    .coupon-popup h2{font-size:1.7rem}
+    .coupon-popup-code{font-size:1.35rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .coupon-popup-code{animation:none}
+    .coupon-popup,.coupon-popup-overlay{transition:none}
+  }
   .cart-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px;align-items:stretch}
   .cart-fields label{
     font-size:.82rem;font-weight:600;color:var(--body-soft);
@@ -4636,6 +4701,24 @@
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
 </a>
 
+
+<!-- Pop-up do cupom de boas-vindas (1x por sessão) -->
+<div class="coupon-popup-overlay" id="coupon-popup-overlay" hidden>
+  <div class="coupon-popup" role="dialog" aria-modal="true" aria-labelledby="coupon-popup-title" aria-describedby="coupon-popup-text">
+    <button type="button" class="coupon-popup-close" id="coupon-popup-close" aria-label="Fechar o pop-up do cupom">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <p class="coupon-popup-eyebrow">Presente pra você</p>
+    <h2 id="coupon-popup-title">10% OFF <span class="accent">na primeira compra</span></h2>
+    <p class="coupon-popup-text" id="coupon-popup-text">Use o cupom abaixo nas peças da sacola. A gente já deixa ele guardado pra você:</p>
+    <span class="coupon-popup-code" id="coupon-popup-code">BEMVINDA10</span>
+    <button type="button" class="btn btn-ink coupon-popup-apply" id="coupon-popup-apply">Copiar e aplicar cupom</button>
+    <p class="coupon-popup-msg" id="coupon-popup-msg" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="coupon-popup-later" id="coupon-popup-later">Agora não, quero ver as peças</button>
+    <p class="coupon-popup-small">Válido até 20/01/2027. Não acumula com os 5% OFF do Pix à vista — vale o maior desconto.</p>
+  </div>
+</div>
+
 <!-- Sacola de compras -->
 <div class="cart-overlay" id="cart-overlay"></div>
 <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
@@ -5611,6 +5694,12 @@
      no fechamento é o servidor (ele valida de novo). Cupom NÃO
      acumula com o Pix −5%: vale o maior desconto dos dois. */
   var appliedCoupon = null;
+  /* Cupom guardado pelo pop-up de boas-vindas: entra sozinho
+     (validado pelo servidor) quando a primeira peça vai pra
+     sacola. Fica na sessão pra sobreviver a um recarregar. */
+  var pendingCouponCode = null;
+  var pendingCouponTried = false;
+  try { pendingCouponCode = sessionStorage.getItem("thg-cupom-pendente"); } catch (e) {}
   var couponMsgText = "";
   var couponMsgKind = ""; /* "ok" | "err" | "" */
 
@@ -6257,6 +6346,8 @@
             ? null : Number(data.cupom.compra_minima)
         };
         setCouponMsg("", "");
+        pendingCouponCode = null;
+        try { sessionStorage.removeItem("thg-cupom-pendente"); } catch (e) {}
         renderCart();
       });
     }).catch(function (err) {
@@ -6294,6 +6385,7 @@
       });
     }
     renderCart();
+    maybeApplyPendingCoupon();
     cartCountEl.classList.remove("bump");
     void cartCountEl.offsetWidth;
     cartCountEl.classList.add("bump");
@@ -6345,6 +6437,108 @@
   document.getElementById("coupon-code").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); applyCoupon(); }
   });
+  /* ---------- Pop-up do cupom BEMVINDA10 ----------
+     Abre 1x por sessão, pouco depois de a página carregar.
+     "Copiar e aplicar" copia o código e guarda o cupom: ele é
+     aplicado (com validação do servidor) assim que a primeira
+     peça entrar na sacola — ou na hora, se já houver peça. */
+  function maybeApplyPendingCoupon() {
+    if (!pendingCouponCode || pendingCouponTried || appliedCoupon ||
+        applyingCoupon || !cart.length) return;
+    pendingCouponTried = true;
+    var input = document.getElementById("coupon-code");
+    if (input) input.value = pendingCouponCode;
+    applyCoupon();
+  }
+  (function couponPopup() {
+    var overlay = document.getElementById("coupon-popup-overlay");
+    if (!overlay) return;
+    var CODE = "BEMVINDA10";
+    var SEEN_KEY = "thg-cupom-popup-visto";
+    var seen = false;
+    try { seen = sessionStorage.getItem(SEEN_KEY) === "1"; } catch (e) {}
+    /* Volta do Mercado Pago não recebe pop-up de cupom. */
+    if (seen || /[?&]pagamento=/.test(window.location.search)) return;
+    var lastFocusBefore = null;
+    var closeTimer = null;
+    function closePopup() {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      overlay.classList.remove("open");
+      document.body.style.overflow = "";
+      setTimeout(function () { overlay.hidden = true; }, 320);
+      if (lastFocusBefore && lastFocusBefore.focus) lastFocusBefore.focus();
+    }
+    function openPopup() {
+      try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
+      lastFocusBefore = document.activeElement;
+      overlay.hidden = false;
+      /* força o reflow pra transição de entrada rodar */
+      void overlay.offsetWidth;
+      overlay.classList.add("open");
+      document.body.style.overflow = "hidden";
+      document.getElementById("coupon-popup-apply").focus();
+    }
+    function copyCode() {
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = CODE;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(CODE).catch(fallback);
+      }
+      fallback();
+      return Promise.resolve();
+    }
+    document.getElementById("coupon-popup-close").addEventListener("click", closePopup);
+    document.getElementById("coupon-popup-later").addEventListener("click", closePopup);
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay) closePopup();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (!overlay.classList.contains("open")) return;
+      if (e.key === "Escape") closePopup();
+      if (e.key === "Tab") {
+        var focusables = overlay.querySelectorAll("button");
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
+    });
+    document.getElementById("coupon-popup-apply").addEventListener("click", function () {
+      var btn = this;
+      var msg = document.getElementById("coupon-popup-msg");
+      pendingCouponCode = CODE;
+      pendingCouponTried = false;
+      try { sessionStorage.setItem("thg-cupom-pendente", CODE); } catch (e) {}
+      var input = document.getElementById("coupon-code");
+      if (input && !appliedCoupon) input.value = CODE;
+      copyCode().then(function () {
+        btn.textContent = "Cupom copiado ✓";
+        msg.textContent = cart.length
+          ? "Aplicando na sua sacola…"
+          : "Guardado! Ele entra sozinho quando você adicionar a primeira peça à sacola.";
+        msg.hidden = false;
+        if (cart.length) maybeApplyPendingCoupon();
+        closeTimer = setTimeout(closePopup, 1800);
+      });
+    });
+    if (document.readyState === "complete") {
+      setTimeout(openPopup, 700);
+    } else {
+      window.addEventListener("load", function () { setTimeout(openPopup, 700); });
+    }
+  })();
+
   /* O pedido nasce no servidor (função /api/criar-pagamento), que
      confere itens e preços no banco — o navegador não grava pedido
      direto no Supabase nem manda preço/total. Aqui só montamos o
