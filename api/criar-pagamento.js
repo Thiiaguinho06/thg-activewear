@@ -40,8 +40,11 @@
 // usos, compra mínima sobre o subtotal das peças) e calcula o
 // desconto é o servidor, lendo a tabela cupons com a chave de
 // servidor — o público nunca lista cupons. Regra da loja: cupom
-// NÃO acumula com o Pix −5%; vale o maior desconto dos dois, e o
-// desconto é só sobre as peças, nunca sobre a entrega. A ação
+// só vale no Pix ou no débito — no crédito (inclusive Pix
+// parcelado) ele é recusado aqui no servidor, mesmo que o
+// navegador mande o código. No Pix, cupom NÃO acumula com o
+// −5%: vale o maior desconto dos dois, e o desconto é só sobre
+// as peças, nunca sobre a entrega. A ação
 // "validar_cupom" confere o código na sacola sem criar pedido.
 // Código inválido no fechamento RECUSA o pedido com erro claro
 // (nunca cobra sem o desconto que a sacola mostrou, nem concede
@@ -280,19 +283,23 @@ async function validateAgainstCatalog(cfg, items, options) {
 }
 
 // Descontos são só sobre as peças, nunca sobre o frete/entrega.
-// Cupom NÃO acumula com o Pix −5%: no Pix vale o maior dos dois
-// (empate fica com o cupom); débito/crédito levam o cupom cheio.
+// Cupom só no Pix ou no débito: no Pix NÃO acumula com o −5%
+// (vale o maior dos dois, empate fica com o cupom), no débito
+// leva o cupom cheio e no crédito o cupom não entra de jeito
+// nenhum (defesa em profundidade — o handler também recusa).
 function computeTotals(items, forma, deliveryFee, coupon) {
   const subtotal = round2(items.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0));
   const pixDiscount = round2(subtotal * PIX_DISCOUNT);
-  const couponDiscount = coupon ? couponDiscountFor(coupon, subtotal) : 0;
+  const couponDiscount = coupon && forma !== "credito"
+    ? couponDiscountFor(coupon, subtotal) : 0;
   const discount = forma === "pix"
     ? Math.max(pixDiscount, couponDiscount)
     : couponDiscount;
   // Cupom só "vale" (registra e consome uso) quando o desconto
   // dele é o que foi concedido; se o Pix −5% ganhou, o cupom
-  // não é consumido.
-  const couponApplied = !!coupon && couponDiscount > 0 &&
+  // não é consumido. No crédito, nunca.
+  const couponApplied = !!coupon && forma !== "credito" &&
+    couponDiscount > 0 &&
     (forma !== "pix" || couponDiscount >= pixDiscount);
   const total = round2(subtotal - discount + deliveryFee);
   return {
@@ -547,6 +554,16 @@ module.exports = async (req, res) => {
     });
   }
 
+  // Cupom só no Pix ou no débito: código presente na forma
+  // crédito recusa na hora (validar, WhatsApp e checkout) — nunca
+  // cobra com desconto indevido nem ignora em silêncio.
+  if (forma === "credito" && normalizeCouponCode(body.cupom_codigo) !== null) {
+    return sendJson(res, 400, {
+      erro: "Esse cupom vale só no Pix ou no débito, não no crédito. Remova o cupom ou troque a forma de pagamento.",
+      codigo: "cupom_forma_pagamento",
+    });
+  }
+
   const isCouponCheck = body.acao === "validar_cupom";
   const checked = await validateAgainstCatalog(cfg, aggregated, {
     // Conferir cupom não reserva nem exige estoque: só preço do
@@ -756,8 +773,9 @@ module.exports = async (req, res) => {
   // o desconto aplicado. "digital_currency" é a Linha de Crédito do
   // Mercado Pago (Pix parcelado/Pix no crédito, parcelado sem
   // cartão): ela fica FORA do Pix com desconto e do débito, e só
-  // aparece na forma "credito", pelo total cheio (cupom continua
-  // valendo; juros/aprovação são do Mercado Pago). Saldo em conta
+  // aparece na forma "credito", pelo total cheio, sem o desconto
+  // do Pix à vista e sem cupom (cupom só Pix/débito; juros e
+  // aprovação são do Mercado Pago). Saldo em conta
   // (account_money) não pode ser excluído no Checkout Pro.
   // No conjunto, o checkout aceita Pix à vista, débito, crédito,
   // parcelamento no cartão e Pix parcelado para quem tem limite.

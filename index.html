@@ -4710,12 +4710,12 @@
     </button>
     <p class="coupon-popup-eyebrow">Presente pra você</p>
     <h2 id="coupon-popup-title">10% OFF <span class="accent">na primeira compra</span></h2>
-    <p class="coupon-popup-text" id="coupon-popup-text">Use o cupom abaixo nas peças da sacola. A gente já deixa ele guardado pra você:</p>
+    <p class="coupon-popup-text" id="coupon-popup-text">Use o cupom abaixo nas peças da sacola, pagando no <strong>Pix ou no débito</strong>. A gente já deixa ele guardado pra você:</p>
     <span class="coupon-popup-code" id="coupon-popup-code">BEMVINDA10</span>
     <button type="button" class="btn btn-ink coupon-popup-apply" id="coupon-popup-apply">Copiar e aplicar cupom</button>
     <p class="coupon-popup-msg" id="coupon-popup-msg" role="status" aria-live="polite" hidden></p>
     <button type="button" class="coupon-popup-later" id="coupon-popup-later">Agora não, quero ver as peças</button>
-    <p class="coupon-popup-small">Válido até 20/01/2027. Não acumula com os 5% OFF do Pix à vista — vale o maior desconto.</p>
+    <p class="coupon-popup-small">Válido até 20/01/2027, só no Pix ou no débito — não vale no crédito nem no Pix parcelado. No Pix, não acumula com os 5% OFF à vista: vale o maior desconto.</p>
   </div>
 </div>
 
@@ -4761,9 +4761,9 @@
         <span id="credit-installment-text">3x sem juros a partir de 2 peças</span>
       </label>
     </div>
-    <p class="pay-method-note"><strong>Quer parcelar no Pix?</strong> Escolha <strong>Crédito</strong>: no Mercado Pago, o Pix no crédito (Linha de Crédito) pode aparecer para quem tem limite aprovado, com juros e condições dele. O desconto de 5% vale só no Pix à vista.</p>
+    <p class="pay-method-note"><strong>Quer parcelar no Pix?</strong> Escolha <strong>Crédito</strong>: no Mercado Pago, o Pix no crédito (Linha de Crédito) pode aparecer para quem tem limite aprovado, com juros e condições dele. O desconto de 5% vale só no Pix à vista, e o cupom de desconto não vale no crédito.</p>
     <div class="coupon-box" id="coupon-box">
-      <label for="coupon-code">Cupom de desconto</label>
+      <label for="coupon-code">Cupom de desconto <span>(só no Pix ou no débito)</span></label>
       <div class="coupon-row">
         <input type="text" id="coupon-code" placeholder="Digite o código" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         <button type="button" id="coupon-apply">Aplicar</button>
@@ -5691,8 +5691,10 @@
   /* Cupom aplicado e validado pelo servidor:
      {codigo,tipo,valor,compraMinima} ou null. O desconto é
      recalculado aqui a cada mudança da sacola, mas quem manda
-     no fechamento é o servidor (ele valida de novo). Cupom NÃO
-     acumula com o Pix −5%: vale o maior desconto dos dois. */
+     no fechamento é o servidor (ele valida de novo). Cupom só
+     vale no Pix ou no débito — no crédito (inclusive Pix
+     parcelado) ele é removido e fica bloqueado. No Pix, cupom
+     NÃO acumula com o −5%: vale o maior desconto dos dois. */
   var appliedCoupon = null;
   /* Cupom guardado pelo pop-up de boas-vindas: entra sozinho
      (validado pelo servidor) quando a primeira peça vai pra
@@ -5970,13 +5972,12 @@
   }
   /* 3x sem juros no Mercado Pago só a partir de R$ 190 de compra
      (mínimo configurado lá) — na prática, a partir de 2 peças.
-     Critério: 2+ peças E total cobrado no crédito (já com o
-     desconto do cupom e a entrega) de R$ 190 ou mais. Com cupom
-     forte o total pode cair abaixo do mínimo — aí não promete
-     sem juros. 1 peça nunca mostra sem juros. */
+     Critério: 2+ peças E total cobrado no crédito (com a
+     entrega; cupom não vale no crédito) de R$ 190 ou mais.
+     1 peça nunca mostra sem juros. */
   function semJuros3x(order) {
     var qty = order.items.reduce(function (sum, item) { return sum + item.qty; }, 0);
-    return qty >= 2 && order.totalCard >= 190;
+    return qty >= 2 && order.totalCredito >= 190;
   }
   function round2(v) { return Math.round(v * 100) / 100; }
   /* Desconto do cupom sobre as peças (nunca sobre a entrega),
@@ -6022,11 +6023,15 @@
       : FRETE_ATIVO ? (freight ? freight.preco : 0)
       : receive === "retirada" ? 0
       : DELIVERY_FEE;
-    /* Cupom não acumula com o Pix −5%: no Pix vale o maior dos
-       dois (empate fica com o cupom). Abaixo da compra mínima o
-       cupom fica pausado (sem desconto e sem ir pro servidor)
-       até a sacola voltar ao valor — o recado aparece na tela. */
-    var coupon = appliedCoupon;
+    /* Cupom só no Pix ou no débito: no crédito ele não entra no
+       total nem vai pro servidor (a troca de forma também remove
+       o cupom aplicado — ver o listener de pay-method). No Pix,
+       cupom não acumula com o −5%: vale o maior dos dois (empate
+       fica com o cupom). Abaixo da compra mínima o cupom fica
+       pausado (sem desconto e sem ir pro servidor) até a sacola
+       voltar ao valor — o recado aparece na tela. */
+    var method = payMethod();
+    var coupon = method === "credito" ? null : appliedCoupon;
     var couponBelowMin = !!coupon && coupon.compraMinima != null &&
       subtotal < coupon.compraMinima;
     var couponDiscount = coupon && !couponBelowMin
@@ -6047,9 +6052,11 @@
       freightCep: freight ? freightState.quotedCep : "",
       receive: receive,
       totalPix: subtotal - Math.max(pixDiscount, couponDiscount) + delivery,
-      totalCard: subtotal - couponDiscount + delivery,
+      totalDebito: subtotal - couponDiscount + delivery,
+      /* Crédito nunca leva cupom (nem o Pix parcelado). */
+      totalCredito: subtotal + delivery,
       consultCount: consult,
-      method: payMethod()
+      method: method
     };
   }
   function checkoutHref(order) {
@@ -6088,13 +6095,17 @@
     }
     var semFrete = FRETE_ATIVO && !order.freight ? " (sem o frete)" : "";
     lines.push("Total no Pix: " + brl(order.totalPix) + semFrete);
-    lines.push("Total no débito/crédito: " + brl(order.totalCard) + semFrete);
+    lines.push("Total no débito: " + brl(order.totalDebito) + semFrete);
+    lines.push("Total no crédito: " + brl(order.totalCredito) + semFrete +
+      (order.coupon && order.couponDiscount > 0
+        ? " (cupom não vale no crédito)" : ""));
     if (order.consultCount) {
       lines.push("Obs.: item(ns) com valor a consultar não entraram nos totais.");
     }
     lines.push("");
     var methodLabel = { pix: "Pix", debito: "Débito", credito: "Crédito" }[order.method];
-    var methodTotal = order.method === "pix" ? order.totalPix : order.totalCard;
+    var methodTotal = order.method === "pix" ? order.totalPix
+      : order.method === "debito" ? order.totalDebito : order.totalCredito;
     lines.push("Forma de pagamento escolhida: " + methodLabel);
     lines.push("Total a pagar (" + methodLabel + "): " + brl(methodTotal) +
       (order.method === "credito"
@@ -6197,7 +6208,7 @@
         ? "<div><dt>Retirada</dt><dd>Sem taxa</dd></div>"
         : "<div><dt>Entrega no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
     var couponLine = order.coupon && order.couponDiscount > 0 &&
-        (!isPix || order.couponWinsPix)
+        order.method !== "credito" && (!isPix || order.couponWinsPix)
       ? '<div class="discount"><dt>Cupom ' + escapeHtml(couponLabel(order.coupon)) +
         "</dt><dd>−" + brl(order.couponDiscount) + "</dd></div>"
       : "";
@@ -6209,26 +6220,40 @@
         : "") +
       deliveryLine +
       '<div class="total"><dt>Total ' + methodLabel + "</dt><dd>" +
-        brl(isPix ? order.totalPix : order.totalCard) +
+        brl(isPix ? order.totalPix
+          : order.method === "debito" ? order.totalDebito : order.totalCredito) +
         (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
     var eligible3x = semJuros3x(order);
     updateCreditInstallmentText(eligible3x);
     /* Com cupom valendo mais que o Pix, o total no Pix é igual ao
-       do cartão — a nota não promete queda que não existe. */
+       do débito — a nota não promete queda que não existe. No
+       crédito o cupom nunca entra, então o total dele é o cheio. */
     var pixSuffix = order.couponWinsPix
       ? " (cupom aplicado — não acumula com o Pix −5%)"
       : " (−5%)";
+    var hasCouponDiscount = !!(order.coupon && order.couponDiscount > 0);
     var comparison =
       isPix
-        ? "No débito ou crédito pelo Mercado Pago, o total seria " + brl(order.totalCard) +
+        ? "No débito pelo Mercado Pago, o total seria " + brl(order.totalDebito) +
+          (hasCouponDiscount ? " (com o cupom)" : "") +
+          ". No crédito, " + brl(order.totalCredito) +
+          " — o cupom não vale no crédito" +
           (eligible3x
-            ? " — e no crédito dá pra parcelar em até 3x sem juros. "
-            : " — e no crédito o parcelamento em até 3x sem juros vale a partir de 2 peças. ")
+            ? ", mas dá pra parcelar em até 3x sem juros. "
+            : " e o parcelamento em até 3x sem juros vale a partir de 2 peças. ")
         : order.method === "credito"
-          ? eligible3x
-            ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros no cartão. Se o Pix parcelado (Pix no crédito) aparecer para você lá, é por este total, sem o desconto do Pix à vista. Pagando no Pix à vista, fica " + brl(order.totalPix) + pixSuffix + ". "
-            : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas do cartão têm acréscimos — o 3x sem juros vale a partir de 2 peças. Se o Pix parcelado (Pix no crédito) aparecer para você lá, é por este total, sem o desconto do Pix à vista. Pagando no Pix à vista, fica " + brl(order.totalPix) + pixSuffix + ". "
-          : "Total no débito pelo Mercado Pago. Pagando no Pix, fica " + brl(order.totalPix) + pixSuffix + ". ";
+          ? (eligible3x
+              ? "Total no crédito pelo Mercado Pago, com parcelamento em até 3x sem juros no cartão. "
+              : "Total no crédito pelo Mercado Pago. Nesta sacola, as parcelas do cartão têm acréscimos — o 3x sem juros vale a partir de 2 peças. ") +
+            "Cupom de desconto não vale no crédito nem no Pix parcelado — só no Pix ou no débito. " +
+            "Se o Pix parcelado (Pix no crédito) aparecer para você lá, é por este total, sem o desconto do Pix à vista. " +
+            "Pagando no Pix à vista, fica " + brl(order.totalPix) + pixSuffix +
+            "; no débito, " + brl(order.totalDebito) + ". "
+          : "Total no débito pelo Mercado Pago" +
+            (hasCouponDiscount ? ", já com o cupom" : "") +
+            ". No crédito seria " + brl(order.totalCredito) +
+            " (o cupom não vale no crédito). Pagando no Pix, fica " +
+            brl(order.totalPix) + pixSuffix + ". ";
     if (order.coupon && order.couponDiscount > 0 && isPix && !order.couponWinsPix) {
       comparison = "Cupom aplicado, mas no Pix o desconto de 5% vale mais — eles não acumulam, então ficou o maior. " + comparison;
     }
@@ -6274,13 +6299,19 @@
     var msg = document.getElementById("coupon-msg");
     if (!input || !applyBtn || !removeBtn || !msg) return;
     var hasCoupon = !!appliedCoupon;
+    var isCredit = payMethod() === "credito";
     if (hasCoupon) input.value = appliedCoupon.codigo;
-    input.disabled = hasCoupon;
+    /* No crédito o campo fica bloqueado: cupom só Pix/débito. */
+    input.disabled = hasCoupon || isCredit;
     applyBtn.hidden = hasCoupon;
+    applyBtn.disabled = isCredit;
     removeBtn.hidden = !hasCoupon;
     var text = couponMsgText;
     var kind = couponMsgKind;
-    if (order && order.couponPaused) {
+    if (isCredit && !text) {
+      text = "Cupom de desconto vale só no Pix ou no débito — não vale no crédito.";
+      kind = "";
+    } else if (order && order.couponPaused) {
       text = "O cupom " + order.couponPaused.codigo + " vale em compras a partir de " +
         brl(order.couponPaused.compraMinima) + " em peças — sua sacola está abaixo disso, então ele ficou pausado.";
       kind = "err";
@@ -6305,6 +6336,11 @@
   var applyingCoupon = false;
   function applyCoupon() {
     if (applyingCoupon || appliedCoupon || !cart.length) return;
+    if (payMethod() === "credito") {
+      setCouponMsg("Cupom de desconto vale só no Pix ou no débito — não vale no crédito.", "err");
+      syncCouponUi(buildOrder());
+      return;
+    }
     var input = document.getElementById("coupon-code");
     var applyBtn = document.getElementById("coupon-apply");
     var code = String(input.value || "").trim().toUpperCase();
@@ -6325,6 +6361,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         acao: "validar_cupom",
+        forma_pagamento: payMethod(),
         cupom_codigo: code,
         itens: orderItemsRequest(buildOrder())
       })
@@ -6337,6 +6374,12 @@
           throw new Error(data && typeof data.erro === "string" && data.erro.length <= 220
             ? data.erro
             : "Esse cupom não vale para esta compra. Confira o código e tente de novo.");
+        }
+        /* Trocou pro crédito enquanto conferia: não aplica. */
+        if (payMethod() === "credito") {
+          setCouponMsg("Cupom removido: ele vale só no Pix ou no débito, não no crédito.", "err");
+          renderCart();
+          return;
         }
         appliedCoupon = {
           codigo: String(data.cupom.codigo || code),
@@ -6422,7 +6465,24 @@
     if (e.key === "Escape" && cartDrawer.classList.contains("open")) closeCart();
   });
   document.querySelectorAll('input[name="pay-method"]').forEach(function (radio) {
-    radio.addEventListener("change", renderCart);
+    radio.addEventListener("change", function () {
+      if (payMethod() === "credito") {
+        /* Cupom só Pix/débito: entrar no crédito remove o aplicado
+           (e o pendente do pop-up não entra enquanto estiver aqui). */
+        if (appliedCoupon) {
+          appliedCoupon = null;
+          var couponInput = document.getElementById("coupon-code");
+          if (couponInput) couponInput.value = "";
+          setCouponMsg("Cupom removido: ele vale só no Pix ou no débito, não no crédito.", "err");
+        } else if (pendingCouponCode) {
+          setCouponMsg("Seu cupom guardado vale só no Pix ou no débito — no crédito ele não entra.", "err");
+        }
+        renderCart();
+      } else {
+        renderCart();
+        maybeApplyPendingCoupon();
+      }
+    });
   });
   document.querySelectorAll('input[name="receive-method"]').forEach(function (radio) {
     radio.addEventListener("change", renderCart);
@@ -6444,7 +6504,7 @@
      peça entrar na sacola — ou na hora, se já houver peça. */
   function maybeApplyPendingCoupon() {
     if (!pendingCouponCode || pendingCouponTried || appliedCoupon ||
-        applyingCoupon || !cart.length) return;
+        applyingCoupon || !cart.length || payMethod() === "credito") return;
     pendingCouponTried = true;
     var input = document.getElementById("coupon-code");
     if (input) input.value = pendingCouponCode;
@@ -6524,9 +6584,11 @@
       if (input && !appliedCoupon) input.value = CODE;
       copyCode().then(function () {
         btn.textContent = "Cupom copiado ✓";
-        msg.textContent = cart.length
-          ? "Aplicando na sua sacola…"
-          : "Guardado! Ele entra sozinho quando você adicionar a primeira peça à sacola.";
+        msg.textContent = cart.length && payMethod() === "credito"
+          ? "Copiado! O cupom vale só no Pix ou no débito — troca a forma de pagamento na sacola pra ele entrar."
+          : cart.length
+            ? "Aplicando na sua sacola…"
+            : "Guardado! Ele entra sozinho quando você adicionar a primeira peça à sacola (no Pix ou no débito).";
         msg.hidden = false;
         if (cart.length) maybeApplyPendingCoupon();
         closeTimer = setTimeout(closePopup, 1800);
@@ -6562,7 +6624,8 @@
     });
   }
   function orderTotal(order) {
-    return order.method === "pix" ? order.totalPix : order.totalCard;
+    return order.method === "pix" ? order.totalPix
+      : order.method === "debito" ? order.totalDebito : order.totalCredito;
   }
   /* Fechamento pelo WhatsApp: registra o pedido no servidor em
      silêncio (keepalive, sem segurar a abertura do WhatsApp e com
@@ -6700,7 +6763,8 @@
       cupom: order.coupon && order.couponDiscount > 0 ? {
         codigo: order.coupon.codigo,
         desconto: order.couponDiscount,
-        aplicado: order.method !== "pix" || order.couponWinsPix
+        aplicado: order.method === "debito" ||
+          (order.method === "pix" && order.couponWinsPix)
       } : null,
       pedido_id: null,
       status_token: null
