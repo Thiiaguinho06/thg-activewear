@@ -9256,41 +9256,68 @@
       if (t) setTarget(t.clientX / innerWidth * 2 - 1, t.clientY / innerHeight * 2 - 1);
     }, {passive:true});
     window.__thgGyro = {x:0, y:0};
+    var motionBtn = null;
     window.addEventListener("deviceorientation", function(e){
       if (e.gamma == null) return;
+      if (motionBtn) { motionBtn.remove(); motionBtn = null; }
       var gx = clamp(e.gamma / 30);
       var gy = clamp(((e.beta || 45) - 45) / 30);
       window.__thgGyro.x = gx;
       window.__thgGyro.y = gy;
       if (heroVisible) setTarget(gx, gy);
     }, {passive:true});
-    /* iPhone: o Safari só libera o giroscópio depois de um toque da pessoa */
+    /* iPhone: o Safari só libera o giroscópio depois de um toque da pessoa.
+       No app instalado, se ela já autorizou uma vez, o primeiro toque em
+       qualquer lugar reativa sem precisar caçar o botão. */
     var isTouchDevice = window.matchMedia("(pointer:coarse)").matches ||
       (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
     var isIOSDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var canRequestMotion = typeof DeviceOrientationEvent !== "undefined" &&
       typeof DeviceOrientationEvent.requestPermission === "function";
-    if (isTouchDevice && (canRequestMotion || isIOSDevice)) {
-      var motionBtn = document.createElement("button");
+    var isStandaloneApp = window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    var motionWasGranted = false;
+    try { motionWasGranted = localStorage.getItem("thg-motion-granted") === "1"; } catch(e) {}
+    function showMotionBtn(){
+      if (motionBtn) return;
+      motionBtn = document.createElement("button");
       motionBtn.type = "button";
       motionBtn.className = "bench-motion-btn";
       motionBtn.textContent = "Ativar movimento";
       motionBtn.setAttribute("aria-label", "Ativar movimento do celular no site");
       stage.appendChild(motionBtn);
-      motionBtn.addEventListener("click", function(){
-        if (!canRequestMotion) { motionBtn.remove(); return; }
-        DeviceOrientationEvent.requestPermission().then(function(state){
-          if (state === "granted") {
-            motionBtn.remove();
-          } else {
-            motionBtn.textContent = "Movimento não autorizado";
-            setTimeout(function(){ motionBtn.remove(); }, 2600);
-          }
-        }).catch(function(){
-          motionBtn.textContent = "Toque para tentar de novo";
-        });
+      motionBtn.addEventListener("click", function(){ requestMotion(true); });
+    }
+    function requestMotion(fromButton){
+      if (!canRequestMotion) {
+        if (motionBtn) { motionBtn.remove(); motionBtn = null; }
+        return;
+      }
+      DeviceOrientationEvent.requestPermission().then(function(state){
+        if (state === "granted") {
+          try { localStorage.setItem("thg-motion-granted", "1"); } catch(e) {}
+          if (motionBtn) { motionBtn.remove(); motionBtn = null; }
+        } else if (fromButton && motionBtn) {
+          motionBtn.textContent = "Movimento não autorizado";
+          setTimeout(function(){ if (motionBtn) { motionBtn.remove(); motionBtn = null; } }, 2600);
+        } else {
+          showMotionBtn();
+        }
+      }).catch(function(){
+        if (fromButton && motionBtn) motionBtn.textContent = "Toque para tentar de novo";
+        else showMotionBtn();
       });
+    }
+    if (isTouchDevice && (canRequestMotion || isIOSDevice)) {
+      if (isStandaloneApp && motionWasGranted && canRequestMotion) {
+        window.addEventListener("pointerdown", function once(){
+          window.removeEventListener("pointerdown", once);
+          requestMotion(false);
+        }, {passive:true});
+      } else {
+        showMotionBtn();
+      }
     }
     document.addEventListener("visibilitychange", function(){
       pageVisible = !document.hidden;
