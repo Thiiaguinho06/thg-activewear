@@ -9260,19 +9260,32 @@
     html{scroll-behavior:auto}
   }
 
-  /* Lupa clicável: a pílula recolhida inteira abre a busca (2026-12-23) */
-  .search-box{cursor:pointer;justify-content:center;padding:2px!important}
-  .search-box>svg{flex:none;pointer-events:none}
+  /* Lupa clicável e alinhada: recolhida, o centro da lupa coincide
+     com o centro da pílula; aberta, coincide com o centro da curva
+     esquerda. Sem gap/padding escondido deslocando o ícone. */
+  .search-box{cursor:pointer;justify-content:center;align-items:center;gap:0!important;padding:0!important}
+  .search-box>svg{display:block;width:20px;height:20px;flex:none;pointer-events:none}
   .search-row:not(.search-open):not(:focus-within) .search-box input{
-    opacity:0;pointer-events:none;width:0;min-width:0;padding:0;
+    opacity:0;pointer-events:none;flex:0 0 0;width:0;min-width:0;padding:0;
   }
   .search-row.search-open,.search-row:focus-within{width:min(300px,52vw)!important}
   .search-row.search-open .search-box,.search-row:focus-within .search-box{
-    justify-content:flex-start;padding:2px 4px 2px 14px!important;cursor:text;
+    justify-content:flex-start;gap:8px!important;padding:0 4px 0 10px!important;cursor:text;
   }
-  .search-row.search-open .search-box input,.search-row:focus-within .search-box input{opacity:1}
+  .search-row.search-open .search-box input,.search-row:focus-within .search-box input{
+    opacity:1;height:38px;min-height:38px;line-height:38px;padding:0;
+  }
+  .search-clear{
+    width:32px;height:32px;flex:none;align-self:center;padding:0;line-height:1;
+  }
   @media (max-width:560px){
     .search-row.search-open,.search-row:focus-within{width:min(230px,46vw)!important}
+    .search-box>svg{width:18px;height:18px}
+    .search-row.search-open .search-box,.search-row:focus-within .search-box{padding-left:9px!important}
+    .search-row.search-open .search-box input,.search-row:focus-within .search-box input{
+      height:34px;min-height:34px;line-height:34px;
+    }
+    .search-clear{width:30px;height:30px}
   }
   /* Letras pretas onde sumiam (pedido 2026-12-23): a camada 3D
      clareou os fundos (destaque Satto era faixa preta com letra
