@@ -9178,8 +9178,38 @@
     main>section,.vitrine{padding:48px 0 8px!important}
     .cart-drawer{border-radius:26px 26px 0 0!important}
   }
+  /* Cards das roupas vivos igual ao hero: foto respira, selos flutuam, brilho passa.
+     Só transform/opacity (não mexe em altura nem alinhamento) e só no card visível. */
+  .card.bench-live .card-photo img:not(.card-photo-alt){
+    animation:benchCardPhoto 7s ease-in-out infinite alternate;will-change:transform;
+  }
+  .queridinhos-grid .card:nth-child(3n+2).bench-live .card-photo img:not(.card-photo-alt),
+  .rail .card:nth-child(3n+2).bench-live .card-photo img:not(.card-photo-alt){animation-delay:-2.3s}
+  .queridinhos-grid .card:nth-child(3n).bench-live .card-photo img:not(.card-photo-alt),
+  .rail .card:nth-child(3n).bench-live .card-photo img:not(.card-photo-alt){animation-delay:-4.6s}
+  @keyframes benchCardPhoto{
+    0%{transform:scale(1.04) translate3d(0,0,0) rotate(0deg)}
+    50%{transform:scale(1.12) translate3d(0,-2.5%,0) rotate(.6deg)}
+    100%{transform:scale(1.06) translate3d(-1.5%,1%,0) rotate(-.5deg)}
+  }
+  .card.bench-live .card-badges{animation:benchFloaty 3.2s ease-in-out infinite;will-change:transform}
+  .card.bench-live .real-badge{animation:benchFloaty 3.2s ease-in-out -1.1s infinite;will-change:transform}
+  .card.bench-live .photo-toggle{animation:benchFloaty 3.2s ease-in-out -2s infinite}
+  .card.bench-live .card-photo::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);
+    transform:translateX(-120%);animation:benchCardShine 5.5s ease-in-out infinite;
+  }
+  .queridinhos-grid .card:nth-child(3n+2).bench-live .card-photo::after,
+  .rail .card:nth-child(3n+2).bench-live .card-photo::after{animation-delay:-1.8s}
+  .queridinhos-grid .card:nth-child(3n).bench-live .card-photo::after,
+  .rail .card:nth-child(3n).bench-live .card-photo::after{animation-delay:-3.6s}
+  @keyframes benchCardShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
   @media (prefers-reduced-motion:reduce){
-    .bench-marquee-track,.bench-badge,.coupon-popup-code{animation:none!important}
+    .bench-marquee-track,.bench-badge,.coupon-popup-code,
+    .card.bench-live .card-photo img,.card.bench-live .card-badges,
+    .card.bench-live .real-badge,.card.bench-live .photo-toggle,
+    .card.bench-live .card-photo::after{animation:none!important}
     .bench-reveal{opacity:1;transform:none;transition:none}
     .bench-stage{transform:none!important}
     html{scroll-behavior:auto}
@@ -9302,20 +9332,45 @@
   function coverflow(track){
     if (!track || track.dataset.benchCover) return;
     track.dataset.benchCover = "1";
-    var raf = 0;
+    var raf = 0, floatRaf = 0, trackVisible = false, spots = [];
+    function paint(t){
+      for (var i = 0; i < spots.length; i++) {
+        var s = spots[i];
+        if (!s.on) continue;
+        var bob = Math.sin(t / 900 + i * .9) * 5;
+        var sway = Math.sin(t / 1300 + i * .9) * 1.6;
+        s.el.style.transform = "rotateY(" + (-s.a * 6 + sway).toFixed(2) + "deg) rotateX(" + (Math.cos(t / 1100 + i * .9) * 1.4).toFixed(2) + "deg) translate3d(0," + bob.toFixed(2) + "px,0) scale(" + (1 - Math.abs(s.a) * .02).toFixed(3) + ")";
+      }
+    }
+    function floatLoop(t){
+      floatRaf = 0;
+      if (!trackVisible || document.hidden || reduced) return;
+      paint(t);
+      floatRaf = requestAnimationFrame(floatLoop);
+    }
+    function kickFloat(){ if (!floatRaf && trackVisible && !reduced) floatRaf = requestAnimationFrame(floatLoop); }
     function apply(){
       raf = 0;
       var mid = innerWidth / 2;
       var cards = track.querySelectorAll(".card");
+      spots = [];
       for (var i = 0; i < cards.length; i++) {
         var el = cards[i];
         el.classList.add("bench-cover-card");
         var r = el.getBoundingClientRect();
-        if (r.right < -80 || r.left > innerWidth + 80) continue;
+        var on = !(r.right < -80 || r.left > innerWidth + 80);
         var d = Math.max(-1, Math.min(1, (r.left + r.width / 2 - mid) / mid));
-        var a = Math.abs(d) < .18 ? 0 : d; el.style.transform = "rotateY(" + (-a * 6).toFixed(2) + "deg) scale(" + (1 - Math.abs(a) * .02).toFixed(3) + ") translateZ(0)";
+        spots.push({el: el, on: on, a: Math.abs(d) < .18 ? 0 : d});
       }
+      paint(performance.now());
+      kickFloat();
     }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function(es){
+        trackVisible = es[0].isIntersecting;
+        if (trackVisible) { queue(); kickFloat(); }
+      }, {threshold:.04}).observe(track);
+    } else { trackVisible = true; }
     function queue(){ if (!raf && !reduced) raf = requestAnimationFrame(apply); }
     track.addEventListener("scroll", queue, {passive:true});
     /* Arrastar com o mouse no PC: listeners na janela, sem brigar com foto/botão */
@@ -9382,6 +9437,23 @@
     if("IntersectionObserver" in window)new IntersectionObserver(function(es){visible=es[0].isIntersecting;kick();},{threshold:.05}).observe(track);
     else{visible=true;kick();}
   })();
+
+  /* Animação dos cards só enquanto estão na tela (fluido no PC e no celular) */
+  if (!reduced && "IntersectionObserver" in window) {
+    var liveIo = new IntersectionObserver(function(es){
+      es.forEach(function(e){ e.target.classList.toggle("bench-live", e.isIntersecting); });
+    }, {rootMargin:"60px"});
+    var watchCards = function(root){
+      root.querySelectorAll(".card:not([data-bench-obs])").forEach(function(c){
+        c.dataset.benchObs = "1"; liveIo.observe(c);
+      });
+    };
+    watchCards(document);
+    if ("MutationObserver" in window) {
+      new MutationObserver(function(){ watchCards(document); })
+        .observe(document.body, {childList:true, subtree:true});
+    }
+  }
 
   /* Reveal das seções ao rolar */
   if (!reduced && "IntersectionObserver" in window) {
