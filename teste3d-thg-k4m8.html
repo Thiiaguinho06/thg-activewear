@@ -73,6 +73,25 @@ footer{text-align:center;padding:54px 18px 90px;color:#8a4a61}footer b{color:#4a
 .cupom-x{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#ffe3ec;color:#c2185b;font-size:18px;font-weight:900;cursor:pointer;line-height:1}
 .cupom-mini{position:fixed;left:0;top:46%;z-index:70;border:0;background:#c2185b;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.08em;padding:14px 9px;border-radius:0 16px 16px 0;box-shadow:0 14px 30px rgba(194,24,91,.42);cursor:pointer;writing-mode:vertical-rl;transform:translate3d(-110%,0,0);transition:transform .45s cubic-bezier(.2,.9,.3,1.1);will-change:transform}
 .cupom-mini.show{transform:translate3d(0,0,0)}
+
+.piece{cursor:pointer;border:0;font:inherit;text-align:left;width:100%}
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(60,8,28,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;perspective:1100px}
+.modal.open{opacity:1;visibility:visible}
+.modal-card{width:min(920px,100%);max-height:92svh;overflow:auto;background:#fff;border-radius:34px;display:grid;grid-template-columns:1.05fr .95fr;box-shadow:0 34px 80px rgba(80,10,40,.45);transform:translate3d(0,30px,-80px) rotateX(7deg);transition:transform .45s cubic-bezier(.2,.9,.3,1.12);position:relative}
+.modal.open .modal-card{transform:translate3d(0,0,0) rotateX(0)}
+.modal-photo{position:relative;min-height:560px;overflow:hidden;background:#ffe3ec;touch-action:pan-y}
+.modal-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform}
+.modal-photo:after{content:"Arraste para girar em 3D";position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.9);color:#c2185b;font-weight:900;padding:9px 13px;border-radius:999px;font-size:13px}
+.modal-info{padding:34px 30px}
+.modal-info small{letter-spacing:.26em;color:#c2185b;font-weight:900}
+.modal-info h3{font-size:clamp(32px,6vw,48px);line-height:1;margin:10px 0}
+.modal-price{font-size:32px;font-weight:900;color:#c2185b}.modal-info p{color:#7c465a;line-height:1.6}
+.sizes{display:flex;gap:9px;margin:18px 0}.sizes button{border:2px solid #ffd0df;background:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer}.sizes button.on{background:#c2185b;color:#fff;border-color:#c2185b}
+.modal-buy{display:block;text-align:center;background:#c2185b;color:#fff;text-decoration:none;font-weight:900;padding:16px;border-radius:999px;box-shadow:0 12px 26px rgba(194,24,91,.35)}
+.modal-nav{display:flex;gap:10px;margin-top:12px}.modal-nav button{flex:1;border:0;background:#ffe3ec;color:#c2185b;font:inherit;font-weight:900;padding:13px;border-radius:999px;cursor:pointer}
+.modal-x{position:absolute;z-index:2;top:14px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#c2185b;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.2)}
+body.lock{overflow:hidden}
+@media(max-width:700px){.modal-card{grid-template-columns:1fr}.modal-photo{min-height:52svh}.modal-info{padding:24px 22px 28px}}
 @media(hover:hover) and (pointer:fine){
 .bene article:hover,.review:hover{transform:rotateY(-7deg) rotateX(4deg) translateY(-6px)}
 .piece:hover{transform:rotateY(-9deg) rotateX(5deg) translateY(-7px)}
@@ -118,7 +137,7 @@ section{padding:48px 0 8px}
 <section class="reveal lazy"><div class="wrap"><h2>Destaques em 3D</h2><p class="sub">Arrasta pro lado — cada peça inclina como um card de verdade.</p></div>
 <div class="cover"><div class="track" id="cover"></div></div></section>
 
-<div class="wrap"><section id="pecas" class="reveal lazy"><h2>As peças</h2><p class="sub">Toca numa peça pra abrir ela na loja oficial.</p>
+<div class="wrap"><section id="pecas" class="reveal lazy"><h2>As peças</h2><p class="sub">Toca numa peça pra ver ela em 3D aqui mesmo, sem sair da bancada.</p>
 <div class="grid" id="grid"></div></section></div>
 
 <section id="elas" class="reveal lazy"><div class="wrap"><h2>Elas vestem THG</h2><p class="sub">Foto real, treino real.</p></div>
@@ -157,11 +176,23 @@ section{padding:48px 0 8px}
 </div></div>
 <button class="cupom-mini" id="cupomMini" aria-label="Abrir cupom de 10% OFF">10% OFF</button>
 
+
+<div class="modal" id="pieceModal" role="dialog" aria-modal="true" aria-label="Peça em 3D">
+<div class="modal-card">
+<button class="modal-x" id="modalX" aria-label="Fechar peça">×</button>
+<div class="modal-photo" id="modalPhoto"><img id="modalImg" alt=""></div>
+<div class="modal-info"><small>THG ACTIVEWEAR · 3D</small><h3 id="modalName"></h3>
+<div class="modal-price" id="modalPrice"></div><p id="modalPix"></p>
+<p>Fabricação própria, com tag e logo da marca. Entrega no DF por R$ 10 ou retirada sem taxa. Troca por outra peça ou cor se não servir.</p>
+<b>Escolha o tamanho</b><div class="sizes" id="modalSizes"><button>P</button><button class="on">M</button><button>G</button><button>GG</button></div>
+<a class="modal-buy" id="modalBuy" href="#">Comprar esta peça →</a>
+<div class="modal-nav"><button id="modalPrev">← Anterior</button><button id="modalNext">Próxima →</button></div>
+</div></div></div>
 <script>
 "use strict";
 const pecas=[["Natascha Caramelo",170,"real-natascha-v2.jpg","natascha"],["Ana Clara",150,"real-ana-marsala-v2.jpg","ana-clara"],["Lari Bicolor",100,"real-aqua-v2.jpg","lari-bicolor"],["Clarice",110,"real-clarice-verde-v2.jpg","clarice"],["Estrella",140,"real-estrella-verde-v2.jpg","estrella"],["Julia Liso",120,"real-julia-liso-v2.jpg","julia-liso"],["Nanda",160,"real-nanda-v2.jpg","nanda"],["Capri",140,"real-capri-v2.jpg","capri"]];
 const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
-const card=p=>`<a class="piece" href="https://www.thgactivewear.com.br/#${p[3]}"><img loading="lazy" decoding="async" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${brl(p[1])}</span><small>${brl(p[1]*.95)} no Pix</small></div></a>`;
+const card=(p,i)=>`<button type="button" class="piece" data-piece="${i}" aria-label="Ver ${p[0]} em 3D"><img loading="lazy" decoding="async" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${brl(p[1])}</span><small>${brl(p[1]*.95)} no Pix · tocar pra ver em 3D</small></div></button>`;
 document.getElementById('grid').innerHTML=pecas.map(card).join('');
 const track=document.getElementById('cover');
 track.innerHTML=pecas.map(card).join('');
@@ -264,6 +295,39 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   };
   if(state==='mini')mini.classList.add('show');
   else if(state!=='done')setTimeout(open,reduced?100:750);
+})();
+
+
+// modal 3D da peça: clique não sai da bancada
+(function(){
+ const modal=document.getElementById('pieceModal'),img=document.getElementById('modalImg'),photo=document.getElementById('modalPhoto');
+ let cur=0,down=false,sx=0,ry=0;
+ function show(i){cur=(i+pecas.length)%pecas.length;const p=pecas[cur];
+  img.src='assets/'+p[2];img.alt=p[0];img.style.transform='perspective(900px) rotateY(0deg) scale(1.04)';
+  document.getElementById('modalName').textContent=p[0];
+  document.getElementById('modalPrice').textContent=brl(p[1]);
+  document.getElementById('modalPix').innerHTML='<b>'+brl(p[1]*.95)+' no Pix à vista</b> · cupom BEMVINDA10: '+brl(p[1]*.9)+' no Pix ou débito';
+  document.getElementById('modalBuy').href='https://www.thgactivewear.com.br/#'+p[3];
+ }
+ function open(i){show(i);modal.classList.add('open');document.body.classList.add('lock');document.getElementById('modalX').focus()}
+ function close(){modal.classList.remove('open');document.body.classList.remove('lock')}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-piece]');if(b)open(+b.dataset.piece)});
+ document.getElementById('modalX').onclick=close;
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ addEventListener('keydown',e=>{if(!modal.classList.contains('open'))return;
+  if(e.key==='Escape')close();if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+ document.getElementById('modalNext').onclick=()=>show(cur+1);
+ document.getElementById('modalPrev').onclick=()=>show(cur-1);
+ document.getElementById('modalSizes').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target))});
+ photo.addEventListener('pointerdown',e=>{down=true;sx=e.clientX;photo.setPointerCapture(e.pointerId)});
+ photo.addEventListener('pointermove',e=>{if(!down)return;ry=Math.max(-24,Math.min(24,(e.clientX-sx)/5));
+  img.style.transform=`perspective(900px) rotateY(${ry}deg) scale(1.07)`});
+ const end=()=>{down=false;img.style.transition='transform .45s cubic-bezier(.2,.9,.3,1.15)';
+  img.style.transform='perspective(900px) rotateY(0deg) scale(1.04)';
+  setTimeout(()=>img.style.transition='',470)};
+ photo.addEventListener('pointerup',end);photo.addEventListener('pointercancel',end);
 })();
 
 // copiar cupom
