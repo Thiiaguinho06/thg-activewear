@@ -78,3 +78,4 @@ Um e-commerce responsivo, pensado primeiro para o celular, onde a cliente monta 
 ---
 
 Projeto real da minha loja, construído com assistência de IA e refinado iterativamente a partir do uso real das clientes.
+
