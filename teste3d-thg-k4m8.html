@@ -1,42 +1,134 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>THG 3D · teste</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#fff5f7,#ffe3ec 55%,#ffd6e4);color:#4a2432;overflow-x:hidden}
-.hero{min-height:92svh;display:grid;place-items:center;padding:28px 18px;perspective:1100px}
-.stage{position:relative;width:min(430px,94vw);height:min(640px,78svh);transform-style:preserve-3d;will-change:transform}
-.card{position:absolute;inset:0;border-radius:34px;overflow:hidden;box-shadow:0 34px 70px rgba(150,40,80,.28);transform:translateZ(0)}
-.card img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)}
-.shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(60,10,30,.62))}
-.title{position:absolute;left:24px;right:24px;bottom:92px;color:#fff;transform:translateZ(70px);text-shadow:0 8px 28px rgba(0,0,0,.35)}
-.title small{letter-spacing:.28em;font-weight:700}.title h1{font-size:clamp(42px,12vw,64px);line-height:.95;margin:8px 0}.title p{margin:0;font-size:17px}
-.cta{position:absolute;left:24px;bottom:26px;transform:translateZ(90px);background:#c2185b;color:#fff;text-decoration:none;font-weight:800;padding:15px 22px;border-radius:999px;box-shadow:0 16px 34px rgba(194,24,91,.4)}
-.badge{position:absolute;top:22px;right:-8px;transform:translateZ(100px) rotate(6deg);background:#fff;color:#c2185b;font-weight:900;padding:12px 16px;border-radius:18px;box-shadow:0 18px 36px rgba(150,40,80,.25)}
-.float{position:absolute;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px rgba(150,40,80,.28);border:4px solid #fff}
-.float img{width:100%;height:100%;object-fit:cover;display:block}
-.f1{width:118px;height:158px;left:-22px;top:74px;transform:translateZ(80px) rotate(-7deg)}
-.f2{width:104px;height:140px;right:-18px;bottom:118px;transform:translateZ(60px) rotate(7deg)}
-.hint{text-align:center;margin:-34px 0 26px;color:#8a4a61;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;padding:8px 18px 44px;max-width:980px;margin:auto;perspective:900px}
-.piece{background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 18px 38px rgba(150,40,80,.16);transform-style:preserve-3d;transition:transform .35s;text-decoration:none;color:inherit}
-.piece:hover{transform:rotateY(-8deg) rotateX(5deg) translateY(-6px)}
-.piece img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}.piece div{padding:14px}.piece b{display:block}.piece span{color:#c2185b;font-weight:800}
-@media(max-width:520px){.f1{left:-6px;width:96px;height:130px}.f2{right:-4px;width:88px;height:118px}.badge{right:8px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>THG 3D · bancada de teste</title><style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#fff5f7,#ffe3ec 45%,#ffd6e4);color:#4a2432;overflow-x:hidden}
+a{color:inherit}.wrap{max-width:1080px;margin:auto;padding:0 18px}
+header{position:fixed;inset:14px 14px auto;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(18px);box-shadow:0 18px 40px rgba(150,40,80,.18);transform:translateZ(0)}
+header b{letter-spacing:.14em}header nav{display:flex;gap:14px;font-size:14px;font-weight:700}header nav a{text-decoration:none}
+.bag{background:#c2185b;color:#fff!important;padding:9px 15px;border-radius:999px}
+.hero{min-height:100svh;display:grid;place-items:center;padding:110px 18px 40px;perspective:1200px;position:relative}
+.blob{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;pointer-events:none}.b1{width:340px;height:340px;background:#ff8fb5;left:-90px;top:12%}.b2{width:300px;height:300px;background:#ffc2d6;right:-70px;bottom:8%}
+.stage{position:relative;width:min(440px,94vw);height:min(650px,76svh);transform-style:preserve-3d;will-change:transform}
+.card{position:absolute;inset:0;border-radius:36px;overflow:hidden;box-shadow:0 40px 80px rgba(150,40,80,.3)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transition:opacity .6s}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(60,10,30,.66))}
+.title{position:absolute;left:24px;right:24px;bottom:96px;color:#fff;transform:translateZ(80px);text-shadow:0 8px 28px rgba(0,0,0,.35)}
+.title small{letter-spacing:.3em;font-weight:800}.title h1{font-size:clamp(44px,12vw,68px);line-height:.94;margin:8px 0}.title p{margin:0;font-size:17px}
+.cta{position:absolute;left:24px;bottom:28px;transform:translateZ(100px);background:#c2185b;color:#fff;text-decoration:none;font-weight:900;padding:15px 22px;border-radius:999px;box-shadow:0 16px 34px rgba(194,24,91,.45)}
+.badge{position:absolute;top:24px;right:-8px;transform:translateZ(115px) rotate(6deg);background:#fff;color:#c2185b;font-weight:900;padding:12px 16px;border-radius:18px;box-shadow:0 18px 36px rgba(150,40,80,.28);animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{50%{margin-top:-9px}}
+.float{position:absolute;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px rgba(150,40,80,.3);border:4px solid #fff}.float img{width:100%;height:100%;object-fit:cover;display:block}
+.f1{width:118px;height:158px;left:-24px;top:76px;transform:translateZ(90px) rotate(-7deg)}.f2{width:104px;height:140px;right:-20px;bottom:122px;transform:translateZ(70px) rotate(7deg)}
+.dots{position:absolute;right:24px;bottom:38px;transform:translateZ(100px);display:flex;gap:7px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5)}.dots i.on{background:#fff;width:24px;border-radius:99px}
+.hint{text-align:center;color:#8a4a61;font-weight:700;margin:0 0 10px;padding:0 18px}
+.marquee{overflow:hidden;background:#c2185b;color:#fff;font-weight:900;letter-spacing:.12em;padding:13px 0;transform:rotate(-1.2deg) scale(1.03);box-shadow:0 18px 36px rgba(194,24,91,.3)}
+.marquee div{display:flex;gap:38px;white-space:nowrap;animation:slide 18s linear infinite;width:max-content}@keyframes slide{to{transform:translateX(-50%)}}
+section{padding:64px 0 8px}h2{font-size:clamp(30px,7vw,46px);margin:0 0 8px}.sub{color:#8a4a61;margin:0 0 26px;font-size:17px}
+.bene{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;perspective:900px}
+.bene article,.review{background:#fff;border-radius:28px;padding:24px;box-shadow:0 20px 42px rgba(150,40,80,.16);transform-style:preserve-3d;transition:transform .35s}
+.bene article:hover,.review:hover{transform:rotateY(-7deg) rotateX(4deg) translateY(-6px)}.bene span{font-size:30px}.bene h3{margin:12px 0 6px}.bene p,.review p{margin:0;color:#7c465a;line-height:1.5}
+.cover{perspective:1100px;overflow:hidden;padding:26px 0 34px}.track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 18px 26px;scrollbar-width:none}.track::-webkit-scrollbar{display:none}
+.cover .piece{flex:0 0 min(250px,72vw);scroll-snap-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;perspective:900px}
+.piece{position:relative;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 20px 42px rgba(150,40,80,.18);transform-style:preserve-3d;transition:transform .3s;text-decoration:none;display:block}
+.piece:hover{transform:rotateY(-9deg) rotateX(5deg) translateY(-7px)}
+.piece img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}.piece div{padding:15px}.piece b{display:block;font-size:17px}.piece span{color:#c2185b;font-weight:900}.piece small{display:block;color:#8a4a61;margin-top:3px}
+.piece:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s;pointer-events:none}.piece:hover:after{transform:translateX(120%)}
+.strip{display:flex;gap:14px;overflow-x:auto;padding:8px 18px 30px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.strip img{width:190px;height:300px;object-fit:cover;border-radius:28px;box-shadow:0 20px 40px rgba(150,40,80,.22);transform:rotate(-2deg)}.strip img:nth-child(even){transform:rotate(2deg) translateY(14px)}
+.reviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;perspective:900px}.stars{color:#c2185b;letter-spacing:3px;font-size:19px}
+.coupon{background:linear-gradient(135deg,#c2185b,#8e0f45);color:#fff;border-radius:34px;padding:36px 28px;text-align:center;box-shadow:0 30px 60px rgba(150,40,80,.35);transform:perspective(900px) rotateX(3deg)}
+.coupon b{font-size:clamp(34px,9vw,56px);letter-spacing:.06em}.coupon p{opacity:.92;line-height:1.55}
+.coupon button{background:#fff;color:#c2185b;border:0;font:inherit;font-weight:900;padding:14px 24px;border-radius:999px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+details{background:#fff;border-radius:22px;padding:18px 22px;margin-bottom:12px;box-shadow:0 14px 30px rgba(150,40,80,.13)}summary{font-weight:900;cursor:pointer}details p{color:#7c465a;line-height:1.55}
+footer{text-align:center;padding:54px 18px 90px;color:#8a4a61}footer b{color:#4a2432;letter-spacing:.14em}
+.reveal{opacity:0;transform:translateY(34px) rotateX(7deg);transition:opacity .7s,transform .7s}.reveal.in{opacity:1;transform:none}
+@media(max-width:560px){header nav a:not(.bag){display:none}.f1{left:-6px;width:96px;height:130px}.f2{right:-4px;width:88px;height:118px}.badge{right:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style></head><body>
-<section class="hero"><div class="stage" id="stage">
-<div class="card"><img src="assets/real-natascha-v2.jpg" alt="Look THG"><div class="shade"></div></div>
+<header><b>THG ACTIVEWEAR</b><nav><a href="#pecas">Peças</a><a href="#elas">Elas vestem</a><a href="#avaliacoes">Avaliações</a><a class="bag" href="https://www.thgactivewear.com.br/">Loja oficial →</a></nav></header>
+
+<section class="hero" style="padding-top:110px"><div class="blob b1"></div><div class="blob b2"></div>
+<div class="stage" id="stage">
+<div class="card"><img id="heroImg" src="assets/real-natascha-v2.jpg" alt="Look THG"><div class="shade"></div></div>
 <div class="float f1"><img src="assets/real-ana-marsala-v2.jpg" alt=""></div>
 <div class="float f2"><img src="assets/real-aqua-v2.jpg" alt=""></div>
 <div class="badge">10% OFF<br><small>BEMVINDA10</small></div>
 <div class="title"><small>THG ACTIVEWEAR</small><h1>Vista-se<br>de atitude</h1><p>Moda fitness feminina · Brasília/DF</p></div>
-<a class="cta" href="https://www.thgactivewear.com.br/">Ver a loja →</a>
+<a class="cta" href="#pecas">Ver as peças ↓</a><div class="dots" id="dots"></div>
 </div></section>
-<p class="hint">👆 Mexe o celular ou arrasta — teste 3D escondido</p>
-<main class="grid" id="grid"></main>
+<p class="hint">🧪 Bancada de teste 3D — mexe o celular, arrasta e rola. A loja oficial continua intacta.</p>
+
+<div class="marquee"><div id="mq"></div></div>
+
+<div class="wrap"><section class="reveal"><h2>Por que a THG?</h2><p class="sub">Tudo que a loja já faz, agora em profundidade.</p>
+<div class="bene">
+<article><span>🚚</span><h3>Entrega no DF · R$ 10</h3><p>Mesmo dia conforme a localidade, ou retirada sem taxa combinada no WhatsApp.</p></article>
+<article><span>💸</span><h3>5% OFF no Pix</h3><p>Pix à vista com desconto nas peças, direto no fechamento.</p></article>
+<article><span>💳</span><h3>Cartão e Pix parcelado</h3><p>Até 3x sem juros a partir de 2 peças. Pix parcelado pode aparecer no Mercado Pago.</p></article>
+<article><span>🔁</span><h3>Troca se não servir</h3><p>Troca por outra peça ou cor. Sem drama, sem burocracia.</p></article>
+</div></section></div>
+
+<section class="reveal"><div class="wrap"><h2>Destaques em 3D</h2><p class="sub">Arrasta pro lado — cada peça inclina como um card de verdade.</p></div>
+<div class="cover"><div class="track" id="cover"></div></div></section>
+
+<div class="wrap"><section id="pecas" class="reveal"><h2>As peças</h2><p class="sub">Toca numa peça pra abrir ela na loja oficial.</p>
+<div class="grid" id="grid"></div></section></div>
+
+<section id="elas" class="reveal"><div class="wrap"><h2>Elas vestem THG</h2><p class="sub">Foto real, treino real.</p></div>
+<div class="strip" id="strip"></div></section>
+
+<div class="wrap"><section id="avaliacoes" class="reveal"><h2>Quem comprou, aprovou</h2><p class="sub">Avaliações reais da loja.</p>
+<div class="reviews">
+<article class="review"><div class="stars">★★★★★</div><p>“Qualidade que surpreende, veste perfeito.”</p><b>— Thay</b></article>
+<article class="review"><div class="stars">★★★★★</div><p>“Entrega rápida e peça linda no corpo.”</p><b>— Ana Carolina</b></article>
+<article class="review"><div class="stars">★★★★★</div><p>“Já quero a próxima cor.”</p><b>— Lu</b></article>
+</div></section>
+
+<section class="reveal"><div class="coupon"><p>Primeira compra?</p><b>BEMVINDA10</b>
+<p>10% OFF pagando no <strong>Pix ou no débito</strong> — não vale no crédito nem no Pix parcelado, e não acumula com os 5% do Pix à vista (vale o maior).</p>
+<button id="copy">Copiar cupom</button></div></section>
+
+<section class="reveal"><h2>Perguntas rápidas</h2><p class="sub">O essencial, sem letra miúda.</p>
+<details><summary>Como recebo minha peça?</summary><p>Entrega no DF por R$ 10 (mesmo dia conforme a localidade) ou retirada sem taxa, combinada no WhatsApp.</p></details>
+<details><summary>E se não servir?</summary><p>Você troca por outra peça ou cor. Simples assim.</p></details>
+<details><summary>Quais as formas de pagamento?</summary><p>Pix à vista com 5% OFF, débito, crédito em até 3x sem juros a partir de 2 peças e Pix parcelado pelo Mercado Pago, quando liberado pra você.</p></details>
+<details><summary>Isso aqui é a loja?</summary><p>Não — é a bancada de teste 3D, escondida. A loja oficial segue em thgactivewear.com.br, sem nenhuma mudança.</p></details>
+</section></div>
+
+<footer><b>THG ACTIVEWEAR</b><p>Vista-se de atitude · Brasília/DF<br>Site criado por Thiago Oliveira · GitHub @Thiiaguinho06</p>
+<a class="cta" style="position:static;display:inline-block" href="https://www.thgactivewear.com.br/">Ir pra loja oficial →</a></footer>
+
 <script>
-const pecas=[["Natascha Caramelo","R$ 170","real-natascha-v2.jpg","natascha"],["Ana Clara","R$ 150","real-ana-marsala-v2.jpg","ana-clara"],["Lari Bicolor","R$ 100","real-aqua-v2.jpg","lari-bicolor"],["Clarice","R$ 110","real-clarice-verde-v2.jpg","clarice"],["Estrella","R$ 140","real-estrella-verde-v2.jpg","estrella"],["Julia Liso","R$ 120","real-julia-liso-v2.jpg","julia-liso"],["Nanda","R$ 160","real-nanda-v2.jpg","nanda"],["Capri","R$ 140","real-capri-v2.jpg","capri"]];
-document.getElementById('grid').innerHTML=pecas.map(p=>`<a class="piece" href="https://www.thgactivewear.com.br/#${p[3]}"><img loading="lazy" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${p[1]}</span></div></a>`).join('');
+const pecas=[["Natascha Caramelo",170,"real-natascha-v2.jpg","natascha"],["Ana Clara",150,"real-ana-marsala-v2.jpg","ana-clara"],["Lari Bicolor",100,"real-aqua-v2.jpg","lari-bicolor"],["Clarice",110,"real-clarice-verde-v2.jpg","clarice"],["Estrella",140,"real-estrella-verde-v2.jpg","estrella"],["Julia Liso",120,"real-julia-liso-v2.jpg","julia-liso"],["Nanda",160,"real-nanda-v2.jpg","nanda"],["Capri",140,"real-capri-v2.jpg","capri"]];
+const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
+const card=p=>`<a class="piece" href="https://www.thgactivewear.com.br/#${p[3]}"><img loading="lazy" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${brl(p[1])}</span><small>${brl(p[1]*.95)} no Pix</small></div></a>`;
+document.getElementById('grid').innerHTML=pecas.map(card).join('');
+document.getElementById('cover').innerHTML=pecas.map(card).join('');
+document.getElementById('strip').innerHTML=pecas.map(p=>`<img loading="lazy" src="assets/${p[2]}" alt="${p[0]}">`).join('');
+const mq="VISTA-SE DE ATITUDE ✦ FABRICAÇÃO PRÓPRIA ✦ TAG E LOGO DA MARCA ✦ ENTREGA NO DF R$ 10 ✦ 5% OFF NO PIX ✦ ";
+document.getElementById('mq').innerHTML=`<span>${mq.repeat(3)}</span><span>${mq.repeat(3)}</span>`;
+// hero rotativo
+const hero=["real-natascha-v2.jpg","real-ana-marsala-v2.jpg","real-aqua-v2.jpg"];let hi=0;
+const dots=document.getElementById('dots');dots.innerHTML=hero.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
+setInterval(()=>{hi=(hi+1)%hero.length;const img=document.getElementById('heroImg');img.style.opacity=0;
+setTimeout(()=>{img.src="assets/"+hero[hi];img.style.opacity=1;
+[...dots.children].forEach((d,i)=>d.className=i===hi?'on':'')},350)},4200);
+// tilt 3D do hero (mouse + giroscópio)
 const stage=document.getElementById('stage');let tx=0,ty=0,cx=0,cy=0;
-function set(x,y){tx=Math.max(-1,Math.min(1,x));ty=Math.max(-1,Math.min(1,y))}
+const set=(x,y)=>{tx=Math.max(-1,Math.min(1,x));ty=Math.max(-1,Math.min(1,y))};
 addEventListener('pointermove',e=>set(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1),{passive:true});
 addEventListener('deviceorientation',e=>{if(e.gamma!=null)set(e.gamma/28,(e.beta-45)/28)},{passive:true});
-(function loop(){cx+=(tx-cx)*.07;cy+=(ty-cy)*.07;stage.style.transform=`rotateY(${cx*13}deg) rotateX(${-cy*10}deg)`;requestAnimationFrame(loop)})();
+(function loop(){cx+=(tx-cx)*.07;cy+=(ty-cy)*.07;
+stage.style.transform=`rotateY(${cx*14}deg) rotateX(${-cy*11}deg)`;
+requestAnimationFrame(loop)})();
+// coverflow: inclina conforme a posição no trilho
+const track=document.getElementById('cover');
+function coverflow(){const mid=innerWidth/2;[...track.children].forEach(el=>{
+const r=el.getBoundingClientRect(),d=(r.left+r.width/2-mid)/mid;
+el.style.transform=`rotateY(${-d*26}deg) scale(${1-Math.min(Math.abs(d),1)*.12})`})}
+track.addEventListener('scroll',()=>requestAnimationFrame(coverflow),{passive:true});coverflow();
+// reveal ao rolar
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+// copiar cupom
+document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText('BEMVINDA10');e.target.textContent='Copiado ✓'}catch(_){e.target.textContent='BEMVINDA10'}};
 </script></body></html>
