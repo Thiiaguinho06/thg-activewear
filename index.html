@@ -9249,7 +9249,8 @@
     }, {passive:true});
     /* iPhone: o Safari só libera o giroscópio depois de um toque da pessoa */
     if (typeof DeviceOrientationEvent !== "undefined" &&
-        typeof DeviceOrientationEvent.requestPermission === "function") {
+        typeof DeviceOrientationEvent.requestPermission === "function" &&
+        window.matchMedia("(hover:none) and (pointer:coarse)").matches) {
       var motionBtn = document.createElement("button");
       motionBtn.type = "button";
       motionBtn.className = "bench-motion-btn";
