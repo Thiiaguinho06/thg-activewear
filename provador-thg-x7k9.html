@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Provador virtual · THG Activewear</title>
+<meta name="description" content="Prévia escondida do provador virtual da THG Activewear." />
+<style>
+  :root{
+    --blush:#fbeef2; --rose:#e58aa5; --rose-deep:#b83a63; --ink:#3d2430;
+    --body-soft:#6b4a57; --muted:#9a7585; --card:#fff; --line:#f3d7e0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--blush);color:var(--ink)}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:18px 0 6px}
+  .eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:.72rem;font-weight:700;color:var(--rose-deep)}
+  h1{margin:6px 0 4px;font-size:clamp(1.7rem,5vw,2.4rem)}
+  h1 .accent{color:var(--rose-deep)}
+  .sub{margin:0 auto;max-width:560px;color:var(--body-soft);line-height:1.55}
+  .badge{display:inline-block;margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.82rem;font-weight:600;color:var(--rose-deep)}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;margin-top:22px}
+  @media(min-width:820px){.grid{grid-template-columns:1.15fr .85fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:20px;box-shadow:0 12px 32px rgba(184,58,99,.08)}
+  .card h2{margin:0 0 6px;font-size:1.12rem}
+  .card p{margin:0 0 14px;color:var(--body-soft);line-height:1.55;font-size:.95rem}
+  .stage{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#f7dce6,#fbeef2);aspect-ratio:3/4;touch-action:none;user-select:none}
+  .stage .empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--body-soft)}
+  .stage img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage img.look{position:absolute;left:50%;top:52%;width:62%;transform:translate(-50%,-50%);border-radius:50%/42%;
+    -webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 58%,transparent 98%);
+            mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 58%,transparent 98%);
+    cursor:grab;touch-action:none}
+  .stage img.look:active{cursor:grabbing}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;border-radius:999px;
+    padding:13px 22px;font-weight:700;font-size:.98rem;background:var(--rose-deep);color:#fff;text-decoration:none}
+  .btn.ghost{background:#fff;color:var(--rose-deep);border:1.5px solid var(--rose)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .look-btn{border:2px solid transparent;background:var(--blush);border-radius:18px;padding:6px;cursor:pointer;text-align:center;font:inherit}
+  .look-btn img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:13px;display:block}
+  .look-btn span{display:block;font-size:.74rem;font-weight:700;margin-top:6px;line-height:1.25}
+  .look-btn small{color:var(--rose-deep);font-weight:700;font-size:.74rem}
+  .look-btn[aria-pressed="true"]{border-color:var(--rose-deep);background:#fff}
+  label.ctl{display:block;font-size:.86rem;font-weight:700;margin:14px 0 4px}
+  input[type=range]{width:100%;accent-color:var(--rose-deep)}
+  .privacy{background:#fff7fa;border:1px dashed var(--rose);border-radius:18px;padding:14px 16px;font-size:.9rem;line-height:1.55;color:var(--body-soft)}
+  .privacy strong{color:var(--rose-deep)}
+  .ai{margin-top:18px}
+  .ai .tag{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rose-deep)}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:26px;line-height:1.6}
+  footer a{color:var(--rose-deep);font-weight:700}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">THG Activewear · teste escondido</div>
+    <h1>Provador <span class="accent">virtual</span> 💜</h1>
+    <p class="sub">Suba uma foto sua, escolha um look da THG e veja a prévia no seu corpo. Arraste a peça pra posicionar do seu jeito.</p>
+    <span class="badge">🔒 Sua foto não sai do seu aparelho</span>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Sua foto com o look">
+      <h2>1 · Sua foto</h2>
+      <p>Foto de corpo inteiro, de frente, funciona melhor. Nada é enviado nem guardado: tudo acontece aqui, no seu celular.</p>
+      <div class="stage" id="stage">
+        <div class="empty" id="empty">
+          <strong>Sua foto aparece aqui</strong>
+          <span>Toque em “Escolher minha foto” pra começar.</span>
+        </div>
+        <img class="base" id="baseImg" alt="Sua foto" hidden />
+        <img class="look" id="lookImg" alt="Look THG sobre a sua foto" hidden draggable="false" />
+      </div>
+      <div class="row">
+        <label class="btn" for="photoInput">📷 Escolher minha foto</label>
+        <input class="sr" type="file" id="photoInput" accept="image/*" />
+        <button class="btn ghost" id="downloadBtn" type="button" disabled>Baixar prévia</button>
+        <button class="btn ghost" id="clearBtn" type="button" disabled>Apagar foto</button>
+      </div>
+
+      <label class="ctl" for="sizeCtl">Tamanho da peça</label>
+      <input type="range" id="sizeCtl" min="30" max="110" value="62" />
+      <label class="ctl" for="opacityCtl">Transparência da prévia</label>
+      <input type="range" id="opacityCtl" min="35" max="100" value="92" />
+      <label class="ctl" for="rotateCtl">Girar um pouquinho</label>
+      <input type="range" id="rotateCtl" min="-18" max="18" value="0" />
+    </section>
+
+    <section class="card" aria-label="Escolha o look">
+      <h2>2 · Escolha o look</h2>
+      <p>Toque numa peça pra ver sobre a sua foto. Preço cheio; no Pix à vista sai 5% OFF.</p>
+      <div class="looks" id="looks"></div>
+      <div class="row">
+        <a class="btn" id="pieceLink" href="https://www.thgactivewear.com.br/" target="_blank" rel="noopener">Ver esta peça no site</a>
+      </div>
+      <p id="pieceName" style="margin-top:12px;font-weight:700"></p>
+
+      <div class="privacy">
+        <strong>Privacidade, sem letra miúda:</strong> a foto que você escolhe fica só na memória desta aba.
+        A gente não recebe, não guarda e não compartilha. Fechou a aba, sumiu. O botão “Apagar foto” limpa na hora.
+      </div>
+
+      <div class="ai">
+        <div class="tag">Próximo nível · em breve</div>
+        <h2 style="margin-top:6px">Vestir de verdade, com IA</h2>
+        <p>Esta prévia é uma montagem ilustrativa pra você imaginar o look. A versão com IA — a peça vestida no seu corpo, seguindo suas curvas — entra quando ligarmos o serviço de provador por IA. Aí, antes de qualquer envio, a gente pede sua autorização na tela, e a foto continua sem ser guardada pela THG.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    THG Activewear · Vista-se de atitude<br />
+    <a href="https://www.thgactivewear.com.br/">Voltar pra loja</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var ASSETS = "assets/";
+  var LOOKS = [
+    { name: "Macacão Lari Bicolor", price: 100, photo: "real-aqua-v2.jpg", slug: "lari-bicolor" },
+    { name: "Macaquinho Natascha", price: 170, photo: "real-natascha-v2.jpg", slug: "natascha" },
+    { name: "Conjunto Ana Clara", price: 150, photo: "real-capri-v2.jpg", slug: "ana-clara" },
+    { name: "Conjunto Nanda", price: 160, photo: "real-nanda-v2.jpg", slug: "nanda" },
+    { name: "Conjunto Estrella", price: 140, photo: "real-estrella-verde-v2.jpg", slug: "estrella" },
+    { name: "Conjunto Júlia Canelado", price: 140, photo: "real-mocha-v2.jpg", slug: "julia-canelado" },
+    { name: "Conjunto Clarice", price: 110, photo: "real-clarice-verde-v2.jpg", slug: "clarice" },
+    { name: "Conjunto Julia", price: 120, photo: "real-julia-liso-v2.jpg", slug: "julia-liso" },
+    { name: "Macaquinho Ana", price: 160, photo: "real-ana-marsala-v2.jpg", slug: "ana" }
+  ];
+
+  var stage = document.getElementById("stage");
+  var empty = document.getElementById("empty");
+  var baseImg = document.getElementById("baseImg");
+  var lookImg = document.getElementById("lookImg");
+  var photoInput = document.getElementById("photoInput");
+  var downloadBtn = document.getElementById("downloadBtn");
+  var clearBtn = document.getElementById("clearBtn");
+  var sizeCtl = document.getElementById("sizeCtl");
+  var opacityCtl = document.getElementById("opacityCtl");
+  var rotateCtl = document.getElementById("rotateCtl");
+  var looksEl = document.getElementById("looks");
+  var pieceLink = document.getElementById("pieceLink");
+  var pieceName = document.getElementById("pieceName");
+
+  var objectUrl = null;
+  var pos = { x: 50, y: 52 }; /* % do palco */
+  var current = LOOKS[0];
+
+  function brl(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
+
+  function applyLook() {
+    lookImg.style.left = pos.x + "%";
+    lookImg.style.top = pos.y + "%";
+    lookImg.style.width = sizeCtl.value + "%";
+    lookImg.style.opacity = (opacityCtl.value / 100).toFixed(2);
+    lookImg.style.transform = "translate(-50%,-50%) rotate(" + rotateCtl.value + "deg)";
+  }
+
+  function selectLook(look, btn) {
+    current = look;
+    lookImg.src = ASSETS + look.photo;
+    lookImg.alt = look.name + " sobre a sua foto";
+    if (!baseImg.hidden) lookImg.hidden = false;
+    pieceName.textContent = look.name + " · " + brl(look.price) + " · no Pix " + brl(look.price * 0.95);
+    pieceLink.href = "https://www.thgactivewear.com.br/#" + look.slug;
+    var btns = looksEl.querySelectorAll(".look-btn");
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i] === btn ? "true" : "false");
+    applyLook();
+  }
+
+  LOOKS.forEach(function (look, idx) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "look-btn";
+    b.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
+    var img = document.createElement("img");
+    img.src = ASSETS + look.photo;
+    img.alt = look.name;
+    img.loading = "lazy";
+    var s = document.createElement("span");
+    s.textContent = look.name;
+    var small = document.createElement("small");
+    small.textContent = brl(look.price);
+    b.appendChild(img); b.appendChild(s); b.appendChild(small);
+    b.addEventListener("click", function () { selectLook(look, b); });
+    looksEl.appendChild(b);
+  });
+  selectLook(LOOKS[0], looksEl.querySelector(".look-btn"));
+
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file); /* só memória da aba, sem upload */
+    baseImg.src = objectUrl;
+    baseImg.hidden = false;
+    empty.hidden = true;
+    lookImg.hidden = false;
+    downloadBtn.disabled = false;
+    clearBtn.disabled = false;
+    applyLook();
+  });
+
+  clearBtn.addEventListener("click", function () {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    baseImg.removeAttribute("src");
+    baseImg.hidden = true;
+    lookImg.hidden = true;
+    empty.hidden = false;
+    photoInput.value = "";
+    downloadBtn.disabled = true;
+    clearBtn.disabled = true;
+  });
+
+  [sizeCtl, opacityCtl, rotateCtl].forEach(function (ctl) {
+    ctl.addEventListener("input", applyLook);
+  });
+
+  /* Arrastar a peça sobre a foto (mouse e toque) */
+  var dragging = null;
+  lookImg.addEventListener("pointerdown", function (ev) {
+    dragging = { id: ev.pointerId };
+    lookImg.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+  lookImg.addEventListener("pointermove", function (ev) {
+    if (!dragging || ev.pointerId !== dragging.id) return;
+    var r = stage.getBoundingClientRect();
+    pos.x = Math.min(92, Math.max(8, ((ev.clientX - r.left) / r.width) * 100));
+    pos.y = Math.min(94, Math.max(6, ((ev.clientY - r.top) / r.height) * 100));
+    applyLook();
+  });
+  ["pointerup", "pointercancel"].forEach(function (t) {
+    lookImg.addEventListener(t, function () { dragging = null; });
+  });
+
+  /* Baixar a prévia montada (canvas local, sem servidor) */
+  downloadBtn.addEventListener("click", function () {
+    if (baseImg.hidden) return;
+    var W = 900, H = 1200;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    function cover(img) {
+      var s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      var w = img.naturalWidth * s, h = img.naturalHeight * s;
+      return { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h };
+    }
+    var b = cover(baseImg);
+    ctx.drawImage(baseImg, b.x, b.y, b.w, b.h);
+    var lw = (sizeCtl.value / 100) * W;
+    var lh = lw * (lookImg.naturalHeight / lookImg.naturalWidth || 1.33);
+    ctx.save();
+    ctx.translate((pos.x / 100) * W, (pos.y / 100) * H);
+    ctx.rotate((rotateCtl.value * Math.PI) / 180);
+    ctx.globalAlpha = opacityCtl.value / 100;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, lw / 2, lh / 2, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(lookImg, -lw / 2, -lh / 2, lw, lh);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(184,58,99,.92)";
+    ctx.font = "700 30px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("THG Activewear · " + current.name, W / 2, H - 28);
+    var a = document.createElement("a");
+    a.download = "provador-thg-" + current.slug + ".jpg";
+    a.href = canvas.toDataURL("image/jpeg", 0.9);
+    a.click();
+  });
+
+  applyLook();
+})();
+</script>
+</body>
+</html>
