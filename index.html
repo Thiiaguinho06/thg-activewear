@@ -4,7 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<meta name="theme-color" content="#e3bcbf" />
+<meta name="theme-color" content="#c2185b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="THG" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 <meta name="description" content="THG Activewear — moda fitness feminina em Brasília/DF. Macacões, macaquinhos e conjuntos com 5% OFF no Pix e entrega no DF por R$ 10." />
 <link rel="icon" data-icon="favicon-v2.png" />
 <title>THG Activewear — Moda fitness feminina | Brasília/DF</title>
@@ -4468,6 +4474,8 @@
         <img class="footer-logo" data-photo="logo-thg-rodape-v2.png" width="480" height="507" alt="Logo THG Activewear — Vista-se de atitude" />
         <p class="footer-slogan">Vista-se de atitude</p>
         <p>Moda fitness feminina em Brasília/DF. Alta compressão, zero transparência — e entrega no DF por R$ 10.</p>
+        <button type="button" class="pwa-install-btn" id="pwa-install" hidden>Instalar app da THG</button>
+        <p class="pwa-install-msg" id="pwa-install-msg" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="footer-col">
         <h3>Categorias</h3>
@@ -9086,6 +9094,14 @@
     }
     .search-clear{width:30px;height:30px}
   }
+  .pwa-install-btn{
+    display:inline-flex;align-items:center;gap:8px;margin-top:16px;border:0;border-radius:999px;
+    background:#c2185b;color:#fff;font:inherit;font-weight:900;padding:12px 18px;cursor:pointer;
+    box-shadow:0 12px 26px rgba(194,24,91,.28);
+  }
+  .pwa-install-btn[hidden]{display:none!important}
+  .pwa-install-msg{margin:10px 0 0;color:#000;font-weight:700;line-height:1.45}
+  .pwa-install-msg[hidden]{display:none!important}
   /* Letras pretas onde sumiam (pedido 2026-12-23): a camada 3D
      clareou os fundos (destaque Satto era faixa preta com letra
      clara e virou card branco), então todo texto sobre fundo
@@ -9463,6 +9479,49 @@
       if(e.key==="Escape"){closeSearch();if(document.activeElement===input)input.blur();}
     });
   })();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("/sw.js").catch(function(){});
+    });
+  }
+  var btn = document.getElementById("pwa-install");
+  var msg = document.getElementById("pwa-install-msg");
+  if (!btn || !msg) return;
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (standalone) return;
+  var deferredPrompt = null;
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS) btn.hidden = false;
+  window.addEventListener("beforeinstallprompt", function(event){
+    event.preventDefault();
+    deferredPrompt = event;
+    btn.hidden = false;
+  });
+  window.addEventListener("appinstalled", function(){
+    btn.hidden = true;
+    msg.hidden = false;
+    msg.textContent = "App da THG instalado. Agora é só abrir pelo ícone na tela inicial.";
+  });
+  btn.addEventListener("click", function(){
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(choice){
+        if (choice && choice.outcome === "accepted") btn.hidden = true;
+        deferredPrompt = null;
+      }).catch(function(){ deferredPrompt = null; });
+      return;
+    }
+    msg.hidden = false;
+    msg.textContent = isIOS
+      ? "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início."
+      : "No navegador: abra o menu e toque em Instalar app ou Adicionar à tela inicial.";
+  });
 })();
 </script>
 </body>
