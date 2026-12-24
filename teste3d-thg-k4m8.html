@@ -1,0 +1,42 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>THG 3D · teste</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(160deg,#fff5f7,#ffe3ec 55%,#ffd6e4);color:#4a2432;overflow-x:hidden}
+.hero{min-height:92svh;display:grid;place-items:center;padding:28px 18px;perspective:1100px}
+.stage{position:relative;width:min(430px,94vw);height:min(640px,78svh);transform-style:preserve-3d;will-change:transform}
+.card{position:absolute;inset:0;border-radius:34px;overflow:hidden;box-shadow:0 34px 70px rgba(150,40,80,.28);transform:translateZ(0)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(60,10,30,.62))}
+.title{position:absolute;left:24px;right:24px;bottom:92px;color:#fff;transform:translateZ(70px);text-shadow:0 8px 28px rgba(0,0,0,.35)}
+.title small{letter-spacing:.28em;font-weight:700}.title h1{font-size:clamp(42px,12vw,64px);line-height:.95;margin:8px 0}.title p{margin:0;font-size:17px}
+.cta{position:absolute;left:24px;bottom:26px;transform:translateZ(90px);background:#c2185b;color:#fff;text-decoration:none;font-weight:800;padding:15px 22px;border-radius:999px;box-shadow:0 16px 34px rgba(194,24,91,.4)}
+.badge{position:absolute;top:22px;right:-8px;transform:translateZ(100px) rotate(6deg);background:#fff;color:#c2185b;font-weight:900;padding:12px 16px;border-radius:18px;box-shadow:0 18px 36px rgba(150,40,80,.25)}
+.float{position:absolute;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px rgba(150,40,80,.28);border:4px solid #fff}
+.float img{width:100%;height:100%;object-fit:cover;display:block}
+.f1{width:118px;height:158px;left:-22px;top:74px;transform:translateZ(80px) rotate(-7deg)}
+.f2{width:104px;height:140px;right:-18px;bottom:118px;transform:translateZ(60px) rotate(7deg)}
+.hint{text-align:center;margin:-34px 0 26px;color:#8a4a61;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;padding:8px 18px 44px;max-width:980px;margin:auto;perspective:900px}
+.piece{background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 18px 38px rgba(150,40,80,.16);transform-style:preserve-3d;transition:transform .35s;text-decoration:none;color:inherit}
+.piece:hover{transform:rotateY(-8deg) rotateX(5deg) translateY(-6px)}
+.piece img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}.piece div{padding:14px}.piece b{display:block}.piece span{color:#c2185b;font-weight:800}
+@media(max-width:520px){.f1{left:-6px;width:96px;height:130px}.f2{right:-4px;width:88px;height:118px}.badge{right:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<section class="hero"><div class="stage" id="stage">
+<div class="card"><img src="assets/real-natascha-v2.jpg" alt="Look THG"><div class="shade"></div></div>
+<div class="float f1"><img src="assets/real-ana-marsala-v2.jpg" alt=""></div>
+<div class="float f2"><img src="assets/real-aqua-v2.jpg" alt=""></div>
+<div class="badge">10% OFF<br><small>BEMVINDA10</small></div>
+<div class="title"><small>THG ACTIVEWEAR</small><h1>Vista-se<br>de atitude</h1><p>Moda fitness feminina · Brasília/DF</p></div>
+<a class="cta" href="https://www.thgactivewear.com.br/">Ver a loja →</a>
+</div></section>
+<p class="hint">👆 Mexe o celular ou arrasta — teste 3D escondido</p>
+<main class="grid" id="grid"></main>
+<script>
+const pecas=[["Natascha Caramelo","R$ 170","real-natascha-v2.jpg","natascha"],["Ana Clara","R$ 150","real-ana-marsala-v2.jpg","ana-clara"],["Lari Bicolor","R$ 100","real-aqua-v2.jpg","lari-bicolor"],["Clarice","R$ 110","real-clarice-verde-v2.jpg","clarice"],["Estrella","R$ 140","real-estrella-verde-v2.jpg","estrella"],["Julia Liso","R$ 120","real-julia-liso-v2.jpg","julia-liso"],["Nanda","R$ 160","real-nanda-v2.jpg","nanda"],["Capri","R$ 140","real-capri-v2.jpg","capri"]];
+document.getElementById('grid').innerHTML=pecas.map(p=>`<a class="piece" href="https://www.thgactivewear.com.br/#${p[3]}"><img loading="lazy" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${p[1]}</span></div></a>`).join('');
+const stage=document.getElementById('stage');let tx=0,ty=0,cx=0,cy=0;
+function set(x,y){tx=Math.max(-1,Math.min(1,x));ty=Math.max(-1,Math.min(1,y))}
+addEventListener('pointermove',e=>set(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1),{passive:true});
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)set(e.gamma/28,(e.beta-45)/28)},{passive:true});
+(function loop(){cx+=(tx-cx)*.07;cy+=(ty-cy)*.07;stage.style.transform=`rotateY(${cx*13}deg) rotateX(${-cy*10}deg)`;requestAnimationFrame(loop)})();
+</script></body></html>
