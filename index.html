@@ -8829,5 +8829,105 @@
 </script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script>(function(){var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.body.appendChild(s);})();</script>
+<!-- ===== Camada 3D fluida (2026-12-23) — só visual: não toca sacola/checkout/cupom/estoque ===== -->
+<style>
+  /* Tamanho único em todas as peças */
+  .card-color::after{content:" · tamanho único";color:var(--muted);font-weight:400}
+  /* Cards com profundidade */
+  .card{transform-style:preserve-3d;will-change:auto}
+  .card-photo{overflow:hidden}
+  .card-photo img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  @media (hover:hover) and (pointer:fine){
+    .card{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease}
+    .card.tilting{transition:box-shadow .35s ease;will-change:transform}
+    .card:hover{box-shadow:0 24px 48px -18px rgba(110,56,66,.35)}
+    .card:hover .card-photo img{transform:scale(1.06)}
+    .card-photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 62%);
+      transform:translateX(-120%);transition:transform .8s ease}
+    .card:hover .card-photo::after{transform:translateX(120%)}
+  }
+  /* Hero com parallax em camadas (variáveis --px/--py via JS) */
+  .hero{perspective:1200px}
+  .hero-panel{transform:translate3d(calc(var(--px,0)*10px),calc(var(--py,0)*8px),30px)}
+  .hero-photo{transform:translate3d(calc(var(--px,0)*-14px),calc(var(--py,0)*-10px),0)}
+  .hero-photo img{transform:scale(1.04)}
+  /* Letreiro inclinado */
+  .thg-marquee{overflow:hidden;background:var(--rose-dark,#6e3842);color:#fff;transform:rotate(-1.2deg) scale(1.02);
+    margin:-14px 0 6px;padding:10px 0;position:relative;z-index:2}
+  .thg-marquee-track{display:flex;gap:0;width:max-content;animation:thgMarquee 26s linear infinite;will-change:transform}
+  .thg-marquee span{white-space:nowrap;font-weight:700;letter-spacing:.14em;font-size:.82rem;text-transform:uppercase;padding-right:18px}
+  @keyframes thgMarquee{to{transform:translateX(-50%)}}
+  .thg-marquee.paused .thg-marquee-track{animation-play-state:paused}
+  /* Botões com resposta tátil */
+  .add-cart:active,.btn:active,.cart-btn:active{transform:scale(.97)}
+  @media (prefers-reduced-motion:reduce){
+    .thg-marquee-track{animation:none}
+    .hero-panel,.hero-photo{transform:none}
+    .card-photo img{transition:none}
+  }
+</style>
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Letreiro depois do hero */
+  var hero = document.getElementById("hero");
+  if (hero && !document.querySelector(".thg-marquee")) {
+    var m = document.createElement("div");
+    m.className = "thg-marquee"; m.setAttribute("aria-hidden","true");
+    var txt = "Vista-se de atitude ✦ Fabricação própria ✦ Tag e logo da marca ✦ Entrega no DF por R$ 10 ✦ 5% OFF no Pix ✦ ";
+    m.innerHTML = '<div class="thg-marquee-track"><span>'+txt.repeat(3)+'</span><span>'+txt.repeat(3)+'</span></div>';
+    hero.parentNode.insertBefore(m, hero.nextSibling);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function(e){ m.classList.toggle("paused", !e[0].isIntersecting); }).observe(m);
+    }
+  }
+  if (reduced) return;
+  var fine = window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+  /* Parallax do hero (mouse no desktop; leve no toque sem brigar com scroll) */
+  if (hero && fine) {
+    var raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+    function loop(){
+      cx += (tx-cx)*.08; cy += (ty-cy)*.08;
+      hero.style.setProperty("--px", cx.toFixed(3));
+      hero.style.setProperty("--py", cy.toFixed(3));
+      if (Math.abs(tx-cx)>.001 || Math.abs(ty-cy)>.001) raf = requestAnimationFrame(loop);
+      else raf = 0;
+    }
+    hero.addEventListener("pointermove", function(e){
+      var r = hero.getBoundingClientRect();
+      tx = ((e.clientX-r.left)/r.width - .5)*2;
+      ty = ((e.clientY-r.top)/r.height - .5)*2;
+      if (!raf) raf = requestAnimationFrame(loop);
+    }, {passive:true});
+    hero.addEventListener("pointerleave", function(){ tx=0; ty=0; if(!raf) raf=requestAnimationFrame(loop); });
+  }
+  /* Tilt 3D nos cards (delegação: cards são renderizados pelo JS da loja) */
+  if (fine) {
+    var current = null, traf = 0, lastE = null;
+    function apply(){
+      traf = 0;
+      if (!current || !lastE) return;
+      var r = current.getBoundingClientRect();
+      var dx = (lastE.clientX-r.left)/r.width - .5;
+      var dy = (lastE.clientY-r.top)/r.height - .5;
+      current.style.transform = "perspective(900px) rotateY("+(dx*7).toFixed(2)+"deg) rotateX("+(-dy*7).toFixed(2)+"deg) translateY(-4px)";
+    }
+    document.addEventListener("pointermove", function(e){
+      var card = e.target.closest ? e.target.closest(".card") : null;
+      if (card !== current) {
+        if (current) { current.classList.remove("tilting"); current.style.transform=""; }
+        current = card;
+        if (current) current.classList.add("tilting");
+      }
+      if (current) { lastE = e; if (!traf) traf = requestAnimationFrame(apply); }
+    }, {passive:true});
+    document.addEventListener("pointerleave", function(){
+      if (current) { current.classList.remove("tilting"); current.style.transform=""; current=null; }
+    });
+  }
+})();
+</script>
 </body>
 </html>
