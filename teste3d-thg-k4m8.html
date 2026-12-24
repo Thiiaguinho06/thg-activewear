@@ -86,7 +86,7 @@ footer{text-align:center;padding:54px 18px 90px;color:#8a4a61}footer b{color:#4a
 .modal-info small{letter-spacing:.26em;color:#c2185b;font-weight:900}
 .modal-info h3{font-size:clamp(32px,6vw,48px);line-height:1;margin:10px 0}
 .modal-price{font-size:32px;font-weight:900;color:#c2185b}.modal-info p{color:#7c465a;line-height:1.6}
-.sizes{display:flex;gap:9px;margin:18px 0}.sizes button{border:2px solid #ffd0df;background:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer}.sizes button.on{background:#c2185b;color:#fff;border-color:#c2185b}
+.size-unico{display:inline-flex;align-items:center;gap:8px;margin:4px 0 20px;background:#ffe3ec;color:#c2185b;border:2px solid #ffd0df;border-radius:999px;padding:10px 16px;font-weight:900}
 .modal-buy{display:block;text-align:center;background:#c2185b;color:#fff;text-decoration:none;font-weight:900;padding:16px;border-radius:999px;box-shadow:0 12px 26px rgba(194,24,91,.35)}
 .modal-nav{display:flex;gap:10px;margin-top:12px}.modal-nav button{flex:1;border:0;background:#ffe3ec;color:#c2185b;font:inherit;font-weight:900;padding:13px;border-radius:999px;cursor:pointer}
 .modal-x{position:absolute;z-index:2;top:14px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#c2185b;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.2)}
@@ -184,7 +184,7 @@ section{padding:48px 0 8px}
 <div class="modal-info"><small>THG ACTIVEWEAR · 3D</small><h3 id="modalName"></h3>
 <div class="modal-price" id="modalPrice"></div><p id="modalPix"></p>
 <p>Fabricação própria, com tag e logo da marca. Entrega no DF por R$ 10 ou retirada sem taxa. Troca por outra peça ou cor se não servir.</p>
-<b>Escolha o tamanho</b><div class="sizes" id="modalSizes"><button>P</button><button class="on">M</button><button>G</button><button>GG</button></div>
+<div><span class="size-unico">✓ Tamanho único</span></div>
 <a class="modal-buy" id="modalBuy" href="#">Comprar esta peça →</a>
 <div class="modal-nav"><button id="modalPrev">← Anterior</button><button id="modalNext">Próxima →</button></div>
 </div></div></div>
@@ -192,7 +192,7 @@ section{padding:48px 0 8px}
 "use strict";
 const pecas=[["Natascha Caramelo",170,"real-natascha-v2.jpg","natascha"],["Ana Clara",150,"real-ana-marsala-v2.jpg","ana-clara"],["Lari Bicolor",100,"real-aqua-v2.jpg","lari-bicolor"],["Clarice",110,"real-clarice-verde-v2.jpg","clarice"],["Estrella",140,"real-estrella-verde-v2.jpg","estrella"],["Julia Liso",120,"real-julia-liso-v2.jpg","julia-liso"],["Nanda",160,"real-nanda-v2.jpg","nanda"],["Capri",140,"real-capri-v2.jpg","capri"]];
 const brl=v=>"R$ "+v.toFixed(2).replace(".",",");
-const card=(p,i)=>`<button type="button" class="piece" data-piece="${i}" aria-label="Ver ${p[0]} em 3D"><img loading="lazy" decoding="async" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${brl(p[1])}</span><small>${brl(p[1]*.95)} no Pix · tocar pra ver em 3D</small></div></button>`;
+const card=(p,i)=>`<button type="button" class="piece" data-piece="${i}" aria-label="Ver ${p[0]} em 3D"><img loading="lazy" decoding="async" src="assets/${p[2]}" alt="${p[0]}"><div><b>${p[0]}</b><span>${brl(p[1])}</span><small>${brl(p[1]*.95)} no Pix · tamanho único · tocar pra ver em 3D</small></div></button>`;
 document.getElementById('grid').innerHTML=pecas.map(card).join('');
 const track=document.getElementById('cover');
 track.innerHTML=pecas.map(card).join('');
@@ -318,9 +318,6 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
   if(e.key==='Escape')close();if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
  document.getElementById('modalNext').onclick=()=>show(cur+1);
  document.getElementById('modalPrev').onclick=()=>show(cur-1);
- document.getElementById('modalSizes').addEventListener('click',e=>{
-  if(e.target.tagName!=='BUTTON')return;
-  [...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target))});
  photo.addEventListener('pointerdown',e=>{down=true;sx=e.clientX;photo.setPointerCapture(e.pointerId)});
  photo.addEventListener('pointermove',e=>{if(!down)return;ry=Math.max(-24,Math.min(24,(e.clientX-sx)/5));
   img.style.transform=`perspective(900px) rotateY(${ry}deg) scale(1.07)`});
