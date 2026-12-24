@@ -9274,6 +9274,62 @@
   @media (max-width:560px){
     .search-row.search-open,.search-row:focus-within{width:min(230px,46vw)!important}
   }
+  /* Letras pretas onde sumiam (pedido 2026-12-23): a camada 3D
+     clareou os fundos (destaque Satto era faixa preta com letra
+     clara e virou card branco), então todo texto sobre fundo
+     claro vai de preto. Branco fica só sobre foto, fundo escuro
+     e botão rosa. */
+  body{color:#000!important}
+  .section-title{color:#000!important}
+  .section-sub,.bench-hint{color:#000!important;opacity:1!important}
+  .destaque,.destaque-panel,.destaque-title,.destaque-title .script,
+  .destaque-sub,.destaque-sub strong,.destaque-badge{
+    color:#000!important;opacity:1!important;
+  }
+  .destaque-badge{border-color:#000!important;background:#fff!important}
+  .destaque-badge .pulse{background:#c2185b!important}
+  .benef h3,.benef p,.card-name,.card-detail,.card-color,
+  .card-color::after,.card .price,.card-stock,.photo-note{
+    color:#000!important;opacity:1!important;
+  }
+  .add-cart:disabled{color:#000!important}
+  .historia h2,.historia h3,.historia p,.historia li,
+  .faq h2,.faq summary,.faq-answer,.faq-answer p,
+  .avaliacoes h2,.avaliacoes h3,.avaliacoes p,.avaliacoes label,
+  .tamanhos h2,.tamanhos h3,.tamanhos p,.tamanhos li,
+  .como h2,.como h3,.como p,.embalagem h2,.embalagem h3,
+  .embalagem p,.embalagem li,.filtros h2,.filtros label,
+  .filtros-count,.notice,.notice p,.size-card,.como-step,
+  .embalagem-item,.av-card,.av-empty,.av-form{
+    color:#000!important;opacity:1!important;
+  }
+  .historia .accent,.faq .accent,.avaliacoes .accent,
+  .tamanhos .accent,.como .accent,.embalagem .accent,
+  .filtros .accent{color:#c2185b!important}
+  input,select,textarea{color:#000!important}
+  input::placeholder,textarea::placeholder{color:#444!important;opacity:1!important}
+  .search-results,.search-item,.search-item span,.search-item strong{
+    color:#000!important;opacity:1!important;
+  }
+  .filtro-chip:not([aria-pressed="true"]){color:#000!important;background:#fff!important}
+  .cart-drawer,.cart-drawer h2,.cart-drawer h3,.cart-drawer p,
+  .cart-drawer label,.cart-drawer dt,.cart-drawer dd,
+  .cart-note,.pay-method-note,.coupon-msg,.pay-return-text h2,
+  .pay-return-text p,.coupon-popup,.coupon-popup h2,
+  .coupon-popup-text,.coupon-popup-later,.coupon-popup-small{
+    color:#000!important;opacity:1!important;
+  }
+  .cart-drawer .checkout-btn,.cart-drawer .pay-online-btn,
+  .coupon-popup-copy,.coupon-popup-apply{color:#fff!important}
+  .coupon-popup-code{color:#c2185b!important}
+  /* Sobre foto/fundo escuro continua branco, pra não sumir ao contrário */
+  .bench-title,.bench-title h1,.bench-title p,.bench-title small,
+  .bench-cta,.bench-marquee,.cat-label,.cat-label strong,
+  .elas-item figcaption,.galeria-caption,.promo-panel,
+  .promo-panel h2,.promo-panel p,.promo-panel .big{
+    color:#fff!important;opacity:1!important;
+  }
+  .promo-panel{background:#111!important}
 </style>
 <script>
 (function(){
