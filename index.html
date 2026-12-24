@@ -9248,9 +9248,13 @@
       if (heroVisible) setTarget(gx, gy);
     }, {passive:true});
     /* iPhone: o Safari só libera o giroscópio depois de um toque da pessoa */
-    if (typeof DeviceOrientationEvent !== "undefined" &&
-        typeof DeviceOrientationEvent.requestPermission === "function" &&
-        window.matchMedia("(hover:none) and (pointer:coarse)").matches) {
+    var isTouchDevice = window.matchMedia("(pointer:coarse)").matches ||
+      (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
+    var isIOSDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var canRequestMotion = typeof DeviceOrientationEvent !== "undefined" &&
+      typeof DeviceOrientationEvent.requestPermission === "function";
+    if (isTouchDevice && (canRequestMotion || isIOSDevice)) {
       var motionBtn = document.createElement("button");
       motionBtn.type = "button";
       motionBtn.className = "bench-motion-btn";
@@ -9258,6 +9262,7 @@
       motionBtn.setAttribute("aria-label", "Ativar movimento do celular no site");
       stage.appendChild(motionBtn);
       motionBtn.addEventListener("click", function(){
+        if (!canRequestMotion) { motionBtn.remove(); return; }
         DeviceOrientationEvent.requestPermission().then(function(state){
           if (state === "granted") {
             motionBtn.remove();
