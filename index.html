@@ -9205,6 +9205,31 @@
   .queridinhos-grid .card:nth-child(3n).bench-live .card-photo::after,
   .rail .card:nth-child(3n).bench-live .card-photo::after{animation-delay:-3.6s}
   @keyframes benchCardShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+  /* Nossa história alinhada: respiro igual no card, lista e botões
+     na mesma largura, botões do mesmo tamanho (pedido 2026-12-23) */
+  .historia-grid{
+    padding:clamp(20px,4vw,40px)!important;box-sizing:border-box;
+    align-items:center!important;
+  }
+  .historia-photo,.historia-text{min-width:0;width:100%}
+  .historia-text p,.historia-list,.historia-actions{
+    width:100%;max-width:36rem;box-sizing:border-box;
+  }
+  .historia-list li{align-items:center;box-sizing:border-box;width:100%}
+  .historia-actions{
+    display:grid!important;grid-template-columns:1fr 1fr;gap:12px;
+    align-items:stretch;margin-top:22px;
+  }
+  .historia-actions .btn{
+    width:100%;min-height:56px;padding:14px 16px!important;box-sizing:border-box;
+    display:inline-flex;align-items:center;justify-content:center;text-align:center;
+    white-space:nowrap;letter-spacing:.12em;font-size:.9rem;
+  }
+  @media (max-width:640px){
+    .historia-grid{padding:20px!important}
+    .historia-actions{grid-template-columns:1fr}
+    .historia-actions .btn{min-height:54px}
+  }
   @media (prefers-reduced-motion:reduce){
     .bench-marquee-track,.bench-badge,.coupon-popup-code,
     .card.bench-live .card-photo img,.card.bench-live .card-badges,
