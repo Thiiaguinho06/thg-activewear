@@ -8734,6 +8734,12 @@
     text-decoration:none;font-weight:900;padding:15px 22px;border-radius:999px;
     box-shadow:0 12px 26px rgba(194,24,91,.4);backface-visibility:hidden;
   }
+  .bench-motion-btn{
+    position:absolute;top:24px;left:18px;z-index:5;border:0;border-radius:999px;
+    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:900;
+    padding:10px 14px;box-shadow:0 12px 26px rgba(150,40,80,.24);cursor:pointer;
+    transform:translateZ(105px);backface-visibility:hidden;
+  }
   .bench-badge{
     position:absolute;top:24px;right:-8px;background:#fff;color:#c2185b;font-weight:900;
     padding:12px 16px;border-radius:18px;box-shadow:0 14px 28px rgba(150,40,80,.24);
@@ -8959,7 +8965,13 @@
     .bench-card{box-shadow:0 20px 40px rgba(150,40,80,.26)}
     .bench-f1{left:-6px;width:96px;height:130px}
     .bench-f2{right:-4px;width:88px;height:118px}
-    .bench-badge{right:8px}
+    .bench-motion-btn{
+    position:absolute;top:24px;left:18px;z-index:5;border:0;border-radius:999px;
+    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:900;
+    padding:10px 14px;box-shadow:0 12px 26px rgba(150,40,80,.24);cursor:pointer;
+    transform:translateZ(105px);backface-visibility:hidden;
+  }
+  .bench-badge{right:8px}
     .benef,.cat-card,.card,.av-card,.av-form{box-shadow:0 10px 22px rgba(150,40,80,.13)!important}
     main>section,.vitrine{padding:48px 0 8px!important}
     .cart-drawer{border-radius:26px 26px 0 0!important}
@@ -9226,9 +9238,37 @@
       var t = e.touches[0];
       if (t) setTarget(t.clientX / innerWidth * 2 - 1, t.clientY / innerHeight * 2 - 1);
     }, {passive:true});
+    window.__thgGyro = {x:0, y:0};
     window.addEventListener("deviceorientation", function(e){
-      if (e.gamma != null && heroVisible) setTarget(e.gamma / 30, ((e.beta || 45) - 45) / 30);
+      if (e.gamma == null) return;
+      var gx = clamp(e.gamma / 30);
+      var gy = clamp(((e.beta || 45) - 45) / 30);
+      window.__thgGyro.x = gx;
+      window.__thgGyro.y = gy;
+      if (heroVisible) setTarget(gx, gy);
     }, {passive:true});
+    /* iPhone: o Safari só libera o giroscópio depois de um toque da pessoa */
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      var motionBtn = document.createElement("button");
+      motionBtn.type = "button";
+      motionBtn.className = "bench-motion-btn";
+      motionBtn.textContent = "Ativar movimento";
+      motionBtn.setAttribute("aria-label", "Ativar movimento do celular no site");
+      stage.appendChild(motionBtn);
+      motionBtn.addEventListener("click", function(){
+        DeviceOrientationEvent.requestPermission().then(function(state){
+          if (state === "granted") {
+            motionBtn.remove();
+          } else {
+            motionBtn.textContent = "Movimento não autorizado";
+            setTimeout(function(){ motionBtn.remove(); }, 2600);
+          }
+        }).catch(function(){
+          motionBtn.textContent = "Toque para tentar de novo";
+        });
+      });
+    }
     document.addEventListener("visibilitychange", function(){
       pageVisible = !document.hidden;
       document.body.classList.toggle("bench-paused", !heroVisible || !pageVisible);
@@ -9254,7 +9294,8 @@
         if (!s.on) continue;
         var bob = Math.sin(t / 900 + i * .9) * 5;
         var sway = Math.sin(t / 1300 + i * .9) * 1.6;
-        s.el.style.transform = "rotateY(" + (-s.a * 6 + sway).toFixed(2) + "deg) rotateX(" + (Math.cos(t / 1100 + i * .9) * 1.4).toFixed(2) + "deg) translate3d(0," + bob.toFixed(2) + "px,0) scale(" + (1 - Math.abs(s.a) * .02).toFixed(3) + ")";
+        var gyro = window.__thgGyro || {x:0, y:0};
+        s.el.style.transform = "rotateY(" + (-s.a * 6 + sway + gyro.x * 4).toFixed(2) + "deg) rotateX(" + (Math.cos(t / 1100 + i * .9) * 1.4 - gyro.y * 3).toFixed(2) + "deg) translate3d(" + (gyro.x * 4).toFixed(2) + "px," + bob.toFixed(2) + "px,0) scale(" + (1 - Math.abs(s.a) * .02).toFixed(3) + ")";
       }
     }
     function floatLoop(t){
