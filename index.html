@@ -4110,9 +4110,8 @@
       </div>
     </div>
     <nav class="main" aria-label="Categorias">
-      <a href="#conjuntos-legging">Conjuntos</a>
+      <a href="#conjuntos">Conjuntos</a>
       <a href="#macacoes-e-macaquinhos">Macacões e macaquinhos</a>
-      <a href="#conjuntos-short">Shorts</a>
       <a href="#elas-vestem">Fotos reais</a>
       <a href="#duvidas">Tamanhos</a>
       <a href="#duvidas">Dúvidas</a>
@@ -4229,17 +4228,13 @@
     <div class="wrap">
       <h2 class="section-title">Compre por <span class="accent">categoria</span></h2>
       <div class="cat-grid">
-        <a class="cat-card" href="#conjuntos-legging">
+        <a class="cat-card" href="#conjuntos">
           <img data-photo="real-conjunto-marsala-v2.jpg" alt="Modelo usando conjunto marsala de top e legging" loading="lazy" />
-          <span class="cat-label"><strong>Conjuntos com legging</strong><span>Ver peças →</span></span>
+          <span class="cat-label"><strong>Conjuntos</strong><span>Legging e short →</span></span>
         </a>
         <a class="cat-card" href="#macacoes-e-macaquinhos">
           <img data-photo="real-aqua-v2.jpg" alt="Modelo usando o Macacão Lari Bicolor verde-água" loading="lazy" />
           <span class="cat-label"><strong>Macacões e macaquinhos</strong><span>Ver peças →</span></span>
-        </a>
-        <a class="cat-card" href="#conjuntos-short">
-          <img data-photo="real-mocha-v2.jpg" alt="Modelo usando o Conjunto Júlia Canelado brownie com short" loading="lazy" />
-          <span class="cat-label"><strong>Conjuntos com short</strong><span>Ver peças →</span></span>
         </a>
       </div>
     </div>
@@ -4266,9 +4261,8 @@
           <span class="filtros-label" id="filtros-cat-label">Categoria</span>
           <div class="filtros-chips" id="filtros-categorias" role="group" aria-labelledby="filtros-cat-label">
             <button type="button" class="filtro-chip" data-cat="" aria-pressed="true">Todas</button>
-            <button type="button" class="filtro-chip" data-cat="Conjuntos com legging" aria-pressed="false">Conj. legging</button>
+            <button type="button" class="filtro-chip" data-cat="Conjuntos" aria-pressed="false">Conjuntos</button>
             <button type="button" class="filtro-chip" data-cat="Macacões e macaquinhos" aria-pressed="false">Macacões e macaquinhos</button>
-            <button type="button" class="filtro-chip" data-cat="Conjuntos com short" aria-pressed="false">Conj. short</button>
           </div>
         </div>
         <label class="filtros-group">
@@ -4478,9 +4472,8 @@
       <div class="footer-col">
         <h3>Categorias</h3>
         <ul>
-          <li><a href="#conjuntos-legging">Conjuntos com legging</a></li>
+          <li><a href="#conjuntos">Conjuntos</a></li>
           <li><a href="#macacoes-e-macaquinhos">Macacões e macaquinhos</a></li>
-          <li><a href="#conjuntos-short">Conjuntos com short</a></li>
           <li><a href="#elas-vestem">Fotos reais</a></li>
         </ul>
       </div>
@@ -5045,7 +5038,7 @@
      sharedPhoto:true = foto real de outra cor do mesmo modelo (sem selo "Foto real", com aviso da cor selecionada).
      Preços = tabela de venda da THG (Pix −5% aplicado na exibição). */
   var CATS = [
-    ["Conjuntos com legging", "conjuntos-legging", [
+    ["Conjuntos", "conjuntos", [
       { name:"Conjunto Ana Clara", detail:"Legging + top, poliamida aveludada de compressão · veste 34–42", price:150,
         variants:[
           {c:"Verde militar", s:"#556b2f", stock:1, img:["real-olivia-v2.jpg","real-olivia-2-v2.jpg","Ver outra foto"]},
@@ -5053,7 +5046,24 @@
           {c:"Azul tiffany", s:"#3eb8b0", stock:0, img:["real-capri-v2.jpg","real-capri-costas-v2.jpg","Ver as costas"]}
         ] },
       { name:"Conjunto Nanda", detail:"Legging e top, poliamida aveludada", price:160,
-        variants:[{c:"Brownie", s:"#7b4b2a", stock:2, img:["real-nanda-corpo-inteiro-v2.jpg","real-nanda-v2.jpg","Ver outra foto","real-nanda-detalhe-top-v2.jpg","Ver detalhe do top"]}] }
+        variants:[{c:"Brownie", s:"#7b4b2a", stock:2, img:["real-nanda-corpo-inteiro-v2.jpg","real-nanda-v2.jpg","Ver outra foto","real-nanda-detalhe-top-v2.jpg","Ver detalhe do top"]}] },
+      { name:"Conjunto Estrella", detail:"Short com bolsos + top um ombro só", price:140,
+        variants:[{c:"Verde militar", s:"#556b2f", stock:2, img:["real-estrella-verde-corpo-inteiro-v2.jpg","real-estrella-verde-v2.jpg","Ver outra foto","real-estrella-verde-costas-v2.jpg","Ver as costas"]}] },
+      { name:"Conjunto Júlia Canelado", detail:"Short + top um ombro só, canelado · veste 34–42", price:140,
+        variants:[
+          {c:"Brownie", s:"#7b4b2a", stock:1, img:["real-mocha-v2.jpg","real-mocha-detalhe-v2.jpg","Ver detalhe do top"]},
+          {c:"Cacau", s:"#4e342e", stock:1, img:11},
+          {c:"Preto", s:"#111111", stock:0, img:11,
+           note:"Foto ilustrativa do modelo — a cor selecionada é o preto (esgotado)."}
+        ] },
+      { name:"Conjunto Clarice", detail:"Short + top em poliamida", price:110,
+        variants:[
+          {c:"Verde militar", s:"#556b2f", stock:1, img:["real-clarice-verde-v2.jpg","real-clarice-verde-costas-v2.jpg","Ver as costas"]},
+          {c:"Telha", s:"#b85c38", stock:0, img:21,
+           note:"Foto ilustrativa do modelo — a cor selecionada é o telha (esgotado)."}
+        ] },
+      { name:"Conjunto Julia", detail:"Short + top em poliamida", price:120,
+        variants:[{c:"Brownie", s:"#7b4b2a", stock:2, img:["real-julia-liso-v2.jpg"]}] }
     ]],
     ["Macacões e macaquinhos", "macacoes-e-macaquinhos", [
       { name:"Macacão Satto", detail:"Poliamida com zíper e decote nas costas · veste 34–44", price:180,
@@ -5091,25 +5101,6 @@
           {c:"Lilás", s:"#b794c4", stock:1, sharedPhoto:true, img:["real-natascha-v2.jpg"],
            note:"Foto na cor caramelo — a cor selecionada é o lilás."}
         ] }
-    ]],
-    ["Conjuntos com short", "conjuntos-short", [
-      { name:"Conjunto Estrella", detail:"Short com bolsos + top um ombro só", price:140,
-        variants:[{c:"Verde militar", s:"#556b2f", stock:2, img:["real-estrella-verde-corpo-inteiro-v2.jpg","real-estrella-verde-v2.jpg","Ver outra foto","real-estrella-verde-costas-v2.jpg","Ver as costas"]}] },
-      { name:"Conjunto Júlia Canelado", detail:"Short + top um ombro só, canelado · veste 34–42", price:140,
-        variants:[
-          {c:"Brownie", s:"#7b4b2a", stock:1, img:["real-mocha-v2.jpg","real-mocha-detalhe-v2.jpg","Ver detalhe do top"]},
-          {c:"Cacau", s:"#4e342e", stock:1, img:11},
-          {c:"Preto", s:"#111111", stock:0, img:11,
-           note:"Foto ilustrativa do modelo — a cor selecionada é o preto (esgotado)."}
-        ] },
-      { name:"Conjunto Clarice", detail:"Short + top em poliamida", price:110,
-        variants:[
-          {c:"Verde militar", s:"#556b2f", stock:1, img:["real-clarice-verde-v2.jpg","real-clarice-verde-costas-v2.jpg","Ver as costas"]},
-          {c:"Telha", s:"#b85c38", stock:0, img:21,
-           note:"Foto ilustrativa do modelo — a cor selecionada é o telha (esgotado)."}
-        ] },
-      { name:"Conjunto Julia", detail:"Short + top em poliamida", price:120,
-        variants:[{c:"Brownie", s:"#7b4b2a", stock:2, img:["real-julia-liso-v2.jpg"]}] }
     ]]
   ];
 
@@ -7153,8 +7144,7 @@
     var panel = document.getElementById("search-results");
     var CAT_SYNONYMS = {
       "Macacões e macaquinhos": "macacao macacoes macaquinho macaquinhos longo comprido curto curtinho",
-      "Conjuntos com legging": "conjunto conjuntos legging calca",
-      "Conjuntos com short": "conjunto conjuntos short shorts bermuda"
+      "Conjuntos": "conjunto conjuntos legging calca short shorts bermuda"
     };
     /* Índice montado na hora da busca: peça nova do admin entra
        e peça oculta/removida sai, sem recarregar a página */
@@ -7661,6 +7651,9 @@
     var categoriaNorm = normKey(categoria);
     if (categoriaNorm === "macacoes" || categoriaNorm === "macaquinhos") {
       categoriaNorm = normKey("Macacões e macaquinhos");
+    }
+    if (categoriaNorm === "conjuntos com legging" || categoriaNorm === "conjuntos com short") {
+      categoriaNorm = normKey("Conjuntos");
     }
     CATS.forEach(function (c) { if (normKey(c[0]) === categoriaNorm) cat = c; });
     if (!cat) {
