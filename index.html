@@ -9118,6 +9118,10 @@
   .bench-reveal{opacity:0;transform:translate3d(0,28px,0);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.3,1)}
   .bench-reveal.in{opacity:1;transform:translate3d(0,0,0)}
 
+  .bench-cover-card{transition:box-shadow .3s ease!important}
+  .queridinhos-grid,.rail{scroll-snap-type:x proximity!important;cursor:grab}
+  .queridinhos-grid.bench-dragging,.rail.bench-dragging{cursor:grabbing;scroll-snap-type:none!important;user-select:none}
+  .queridinhos-grid.bench-dragging *,.rail.bench-dragging *{pointer-events:none!important}
   @media (hover:hover) and (pointer:fine){
     .benef:hover,.cat-card:hover,.av-card:hover{transform:rotateY(-7deg) rotateX(4deg) translateY(-6px)}
     .card:hover{box-shadow:0 24px 48px rgba(150,40,80,.24)!important}
@@ -9198,7 +9202,7 @@
     oldHero.parentNode.insertBefore(hero, oldHero);
     var hint = document.createElement("p");
     hint.className = "bench-hint";
-    hint.textContent = "Mexe o celular ou arrasta — a loja em 3D, com compra de verdade.";
+    hint.textContent = "Vista-se de Atitude!";
     hero.parentNode.insertBefore(hint, oldHero);
     var marquee = document.createElement("div");
     marquee.className = "bench-marquee";
@@ -9283,11 +9287,31 @@
         var r = el.getBoundingClientRect();
         if (r.right < -80 || r.left > innerWidth + 80) continue;
         var d = Math.max(-1, Math.min(1, (r.left + r.width / 2 - mid) / mid));
-        el.style.transform = "rotateY(" + (-d * 24).toFixed(2) + "deg) scale(" + (1 - Math.abs(d) * .11).toFixed(3) + ") translateZ(0)";
+        var a = Math.abs(d) < .18 ? 0 : d; el.style.transform = "rotateY(" + (-a * 10).toFixed(2) + "deg) scale(" + (1 - Math.abs(a) * .04).toFixed(3) + ") translateZ(0)";
       }
     }
     function queue(){ if (!raf && !reduced) raf = requestAnimationFrame(apply); }
     track.addEventListener("scroll", queue, {passive:true});
+    /* Arrastar com o mouse no PC (e dedo): trilho rola de verdade */
+    var down=false,startX=0,startScroll=0,moved=false,pid=null;
+    track.addEventListener("pointerdown",function(e){
+      if(e.pointerType!=="mouse")return;
+      down=true;moved=false;pid=e.pointerId;startX=e.clientX;startScroll=track.scrollLeft;
+    });
+    track.addEventListener("pointermove",function(e){
+      if(!down||e.pointerId!==pid)return;
+      var dx=e.clientX-startX;
+      if(Math.abs(dx)>5&&!moved){moved=true;track.classList.add("bench-dragging");try{track.setPointerCapture(pid)}catch(_){}}
+      if(moved){track.scrollLeft=startScroll-dx;queue();}
+    });
+    function endDrag(e){
+      if(!down)return;down=false;track.classList.remove("bench-dragging");
+      if(moved){var kill=function(ev){ev.preventDefault();ev.stopPropagation();};track.addEventListener("click",kill,{capture:true,once:true});setTimeout(function(){track.removeEventListener("click",kill,{capture:true});},80);}
+      moved=false;pid=null;queue();
+    }
+    track.addEventListener("pointerup",endDrag);
+    track.addEventListener("pointercancel",endDrag);
+
     window.addEventListener("resize", queue);
     queue();
     /* Cards novos (banco/admin) entram no coverflow sozinhos */
