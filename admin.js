@@ -106,15 +106,26 @@
     var n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 9999 ? n : null;
   }
+  // Categorias da loja hoje (o site normaliza as antigas na
+  // leitura, mas cadastro/edição novos só usam estas duas).
+  var CATEGORIES = ["Conjuntos", "Macacões e macaquinhos"];
+  function normalizeCategory(categoria) {
+    var c = String(categoria || "").trim().toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (c === "conjuntos" || c.indexOf("conjuntos com") === 0) return "Conjuntos";
+    if (c === "macacoes" || c === "macaquinhos" ||
+        c === "macacoes e macaquinhos") return "Macacões e macaquinhos";
+    return "";
+  }
   // Cadastro de produto novo (botão "Adicionar produto").
   function validProductInput(input) {
     input = input || {};
     var nome = String(input.nome || "").trim();
-    var categoria = String(input.categoria || "").trim();
+    var categoria = normalizeCategory(input.categoria);
     var descricao = String(input.descricao || "").trim();
     var preco = validPrice(input.preco);
     if (nome.length < 2 || nome.length > 80) throw new Error("Nome da peça: de 2 a 80 letras.");
-    if (!categoria || categoria.length > 60) throw new Error("Escolhe a categoria da peça.");
+    if (!categoria) throw new Error("Escolhe a categoria da peça: Conjuntos ou Macacões e macaquinhos.");
     if (descricao.length > 140) throw new Error("Descrição muito longa (máx. 140 letras).");
     if (preco === null) throw new Error("Preço de venda inválido.");
     var seen = {}, variantes = [];
@@ -211,6 +222,102 @@
       throw new Error("Foto muito pesada (máx. 5 MB).");
     }
     return file;
+  }
+  // Editar peça existente (nome, categoria, descrição).
+  // A foto de capa troca à parte, pelo upload de sempre.
+  function validProductEditInput(input) {
+    input = input || {};
+    var nome = String(input.nome || "").trim();
+    var categoria = normalizeCategory(input.categoria);
+    var descricao = String(input.descricao || "").trim();
+    if (nome.length < 2 || nome.length > 80) throw new Error("Nome da peça: de 2 a 80 letras.");
+    if (!categoria) throw new Error("Escolhe a categoria da peça: Conjuntos ou Macacões e macaquinhos.");
+    if (descricao.length > 140) throw new Error("Descrição muito longa (máx. 140 letras).");
+    return { nome: nome, categoria: categoria, descricao: descricao || null };
+  }
+  // Cor nova em peça existente.
+  function validVariantInput(input, existing) {
+    input = input || {};
+    var cor = String(input.cor || "").trim();
+    if (!cor || cor.length > 40) throw new Error("Nome da cor: de 1 a 40 letras.");
+    var estoque = validStock(input.estoque);
+    if (estoque === null) throw new Error("Estoque inicial inválido (0 a 9999).");
+    var seen = (Array.isArray(existing) ? existing : []).some(function (v) {
+      return String((v && v.cor) || "").trim().toLowerCase() === cor.toLowerCase();
+    });
+    if (seen) throw new Error("Essa peça já tem a cor " + cor + ".");
+    if (Array.isArray(existing) && existing.length >= 12) {
+      throw new Error("Máximo de 12 cores por peça.");
+    }
+    return { cor: cor, estoque: estoque };
+  }
+  // Galeria por peça: até 4 fotos + 1 vídeo curto.
+  var MAX_MEDIA_PHOTOS = 4;
+  var MAX_MEDIA_VIDEOS = 1;
+  var VIDEO_TYPES = ["video/mp4", "video/webm"];
+  var MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+  function validMediaFile(file) {
+    if (!file) throw new Error("Escolhe uma foto ou um vídeo curto da peça.");
+    if (PHOTO_TYPES.indexOf(file.type) !== -1) {
+      validPhotoFile(file);
+      return { tipo: "foto", file: file };
+    }
+    if (VIDEO_TYPES.indexOf(file.type) !== -1) {
+      if (!file.size || file.size > MAX_VIDEO_BYTES) {
+        throw new Error("Vídeo muito pesado (máx. 25 MB). " +
+          "Grava um vídeo curto, de uns 10–15 segundos em pé, ou comprime antes de enviar.");
+      }
+      return { tipo: "video", file: file };
+    }
+    throw new Error("Mídia precisa ser foto JPG/PNG/WebP ou vídeo MP4/WebM.");
+  }
+  function mediaCounts(midias) {
+    var fotos = 0, videos = 0;
+    (Array.isArray(midias) ? midias : []).forEach(function (m) {
+      if (m && m.tipo === "video") videos++;
+      else if (m && m.tipo === "foto") fotos++;
+    });
+    return { fotos: fotos, videos: videos };
+  }
+  function assertMediaRoom(midias, tipo) {
+    var c = mediaCounts(midias);
+    if (tipo === "foto" && c.fotos >= MAX_MEDIA_PHOTOS) {
+      throw new Error("Essa peça já tem 4 fotos na galeria. Remove uma pra colocar outra.");
+    }
+    if (tipo === "video" && c.videos >= MAX_MEDIA_VIDEOS) {
+      throw new Error("Essa peça já tem um vídeo. Remove o atual pra colocar outro.");
+    }
+  }
+  // Mídia só vale se for do bucket "produtos" da própria loja.
+  function validProductMediaUrl(url, base) {
+    var prefix = String(base || "").replace(/\/+$/, "") +
+      "/storage/v1/object/public/produtos/midia-";
+    if (typeof url !== "string" || url.length > 300 ||
+        url.indexOf(prefix) !== 0) return null;
+    return /\.(jpg|mp4|webm)$/.test(url) ? url : null;
+  }
+  function friendlyMediaError(e) {
+    var msg = String((e && e.message) || "");
+    if (/42501|42P01|PGRST204|PGRST205|produto_midias|row-level security/i.test(msg)) {
+      return new Error("Falta rodar o SQL da galeria no Supabase " +
+        "(supabase-midias-produtos.sql). Depois disso foto e vídeo por peça funcionam; " +
+        "o resto do painel continua normal.");
+    }
+    return e;
+  }
+  // Resumo de estoque da aba Produtos, dos dados já carregados.
+  function stockSummary(products) {
+    var total = 0, esgotadas = 0, baixo = 0;
+    (Array.isArray(products) ? products : []).forEach(function (p) {
+      (p && Array.isArray(p.variantes) ? p.variantes : []).forEach(function (v) {
+        var n = Number(v && v.estoque);
+        if (!Number.isFinite(n) || n < 0) n = 0;
+        total += n;
+        if (n === 0) esgotadas++;
+        else if (n <= 2) baixo++;
+      });
+    });
+    return { total: total, esgotadas: esgotadas, baixo: baixo };
   }
   // Erro típico de SQL novo ainda não rodado vira recado claro.
   function friendlyDbError(e) {
@@ -428,12 +535,146 @@
       logout: function () { saveSession(null); },
       listProducts: async function () {
         try {
-          return await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)&order=nome.asc");
+          // Com a galeria (SQL de mídias rodado).
+          return await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)&order=nome.asc");
         } catch (e) {
-          // Colunas foto_url/descricao ainda não existem (SQL novo
-          // não rodado): lista como antes, sem quebrar o painel.
-          return rest("/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)&order=nome.asc");
+          try {
+            // Tabela de mídias ainda não existe: lista sem galeria
+            // e avisa a tela (mediaUnavailable), sem quebrar nada.
+            var semMidias = await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)&order=nome.asc");
+            semMidias.mediaUnavailable = true;
+            return semMidias;
+          } catch (e2) {
+            // Colunas foto_url/descricao ainda não existem (SQL
+            // novo não rodado): lista como antes.
+            var antigo = await rest("/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)&order=nome.asc");
+            antigo.mediaUnavailable = true;
+            return antigo;
+          }
         }
+      },
+      // Editar nome/categoria/descrição (foto de capa à parte).
+      updateProduct: function (id, input) {
+        var data = validProductEditInput(input);
+        return patchOne("produtos", id, data).catch(function (e) {
+          throw friendlyDbError(e);
+        });
+      },
+      updateProductCover: function (id, fotoUrl) {
+        if (!validProductMediaUrl(fotoUrl, base) &&
+            String(fotoUrl || "").indexOf(
+              base + "/storage/v1/object/public/produtos/produto-") !== 0) {
+          throw new Error("Foto de capa inválida.");
+        }
+        return patchOne("produtos", id, { foto_url: fotoUrl })
+          .catch(function (e) { throw friendlyDbError(e); });
+      },
+      addVariant: async function (productId, input, existing) {
+        if (!isId(productId)) throw new Error("Registro inválido.");
+        var data = validVariantInput(input, existing);
+        try {
+          var created = await rest("/variantes", {
+            method: "POST",
+            body: JSON.stringify({
+              produto_id: Number(productId), cor: data.cor, estoque: data.estoque
+            })
+          });
+          if (!Array.isArray(created) || !created.length) {
+            throw new Error("A cor não foi cadastrada — este login não tem permissão de dono.");
+          }
+          return created[0];
+        } catch (e) {
+          throw friendlyDbError(e);
+        }
+      },
+      deleteVariant: async function (variantId) {
+        if (!isId(variantId)) throw new Error("Registro inválido.");
+        try {
+          var data = await rest("/variantes?id=eq." + Number(variantId),
+            { method: "DELETE" });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi removido — este login não tem permissão de dono.");
+          }
+          return true;
+        } catch (e) {
+          if (/23503|foreign key/i.test(String(e.message || ""))) {
+            throw new Error("O banco não deixou remover essa cor (tem registro ligado a ela). " +
+              "Deixa o estoque dela em 0 pra pausar a venda.");
+          }
+          throw friendlyDbError(e);
+        }
+      },
+      // Sobe foto (JPG já comprimido) ou vídeo curto da galeria
+      // pro bucket "produtos" como midia-* e devolve {path,url,tipo}.
+      uploadProductMedia: async function (file, tipo) {
+        var checked = validMediaFile(file);
+        if (tipo && tipo !== checked.tipo) {
+          throw new Error("Tipo de mídia não confere com o arquivo.");
+        }
+        await ensureFresh();
+        var ext = checked.tipo === "video"
+          ? (file.type === "video/webm" ? ".webm" : ".mp4")
+          : ".jpg";
+        var name = "midia-" + Date.now() + "-" +
+          Math.random().toString(36).slice(2, 10) + ext;
+        var resp = await fetchFn(base + "/storage/v1/object/produtos/" + name, {
+          method: "POST",
+          headers: {
+            apikey: anonKey,
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": checked.tipo === "video" ? file.type : "image/jpeg",
+            "x-upsert": "false"
+          },
+          body: file
+        });
+        if (!resp.ok) {
+          var data = await resp.json().catch(function () { return null; });
+          throw friendlyMediaError(new Error("Upload da mídia recusado (HTTP " +
+            resp.status + ") " + ((data && (data.message || data.error)) || "")));
+        }
+        return {
+          path: name, tipo: checked.tipo,
+          url: base + "/storage/v1/object/public/produtos/" + name
+        };
+      },
+      createProductMedia: async function (productId, media, existing) {
+        if (!isId(productId)) throw new Error("Registro inválido.");
+        if (!media || !validProductMediaUrl(media.url, base) ||
+            (media.tipo !== "foto" && media.tipo !== "video")) {
+          throw new Error("Mídia inválida.");
+        }
+        assertMediaRoom(existing, media.tipo);
+        var ordem = (Array.isArray(existing) ? existing : []).reduce(
+          function (max, m) { return Math.max(max, Number(m && m.ordem) || 0); }, -1) + 1;
+        try {
+          var created = await rest("/produto_midias", {
+            method: "POST",
+            body: JSON.stringify({
+              produto_id: Number(productId), tipo: media.tipo,
+              url: media.url, ordem: ordem
+            })
+          });
+          if (!Array.isArray(created) || !created.length) {
+            throw new Error("A mídia não foi salva — este login não tem permissão de dono.");
+          }
+          return created[0];
+        } catch (e) {
+          throw friendlyMediaError(e);
+        }
+      },
+      deleteProductMedia: async function (media) {
+        if (!media || !isId(media.id)) throw new Error("Registro inválido.");
+        try {
+          var data = await rest("/produto_midias?id=eq." + Number(media.id),
+            { method: "DELETE" });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi removido — este login não tem permissão de dono.");
+          }
+        } catch (e) {
+          throw friendlyMediaError(e);
+        }
+        await this.removeProductPhoto(media.url);
+        return true;
       },
       updatePrice: function (id, price) {
         var p = validPrice(price);
@@ -539,7 +780,7 @@
       // Remove produto + variantes de vez (a foto do bucket sai
       // junto). Avaliação ligada à peça pode barrar no banco —
       // nesse caso o recado manda ocultar em vez de remover.
-      deleteProduct: async function (id, fotoUrl) {
+      deleteProduct: async function (id, fotoUrl, midias) {
         if (!isId(id)) throw new Error("Registro inválido.");
         try {
           await rest("/variantes?produto_id=eq." + Number(id), { method: "DELETE" });
@@ -555,6 +796,11 @@
           throw friendlyDbError(e);
         }
         await this.removeProductPhoto(fotoUrl);
+        // Arquivos da galeria saem junto (as linhas caem no
+        // cascade do banco; arquivo órfão não trava a remoção).
+        var self = this;
+        await Promise.all((Array.isArray(midias) ? midias : []).map(
+          function (m) { return self.removeProductPhoto(m && m.url); }));
         return true;
       },
       listCoupons: async function () {
@@ -668,8 +914,14 @@
 
   var api = {
     createClient: createClient, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL,
+    CATEGORIES: CATEGORIES, normalizeCategory: normalizeCategory,
     validReviewPhotoUrl: validReviewPhotoUrl,
     validProductInput: validProductInput, validPhotoFile: validPhotoFile,
+    validProductEditInput: validProductEditInput,
+    validVariantInput: validVariantInput,
+    validMediaFile: validMediaFile, validProductMediaUrl: validProductMediaUrl,
+    mediaCounts: mediaCounts, assertMediaRoom: assertMediaRoom,
+    stockSummary: stockSummary, friendlyMediaError: friendlyMediaError,
     validCouponInput: validCouponInput, validEmail: validEmail,
     parseRecoveryHash: parseRecoveryHash,
     friendlyAuthError: friendlyAuthError
@@ -685,6 +937,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
   var coupons = [], couponLoadError = "";
+  var mediaUnavailable = false;
+  var editingIds = {}, mediaOpenIds = {};
   var recoveryAccessToken = null, recoveryRefreshToken = null;
   var savingNewPassword = false;
 
@@ -739,8 +993,9 @@
     $("remove-modal-confirm").textContent = "Removendo…";
     showError("remove-modal-error", "");
     try {
-      await act(function () { return client.deleteProduct(prod.id, prod.foto_url); },
-        "Produto removido");
+      await act(function () {
+        return client.deleteProduct(prod.id, prod.foto_url, prod.produto_midias);
+      }, "Produto removido");
     } catch (e) {
       // Ex.: avaliação ligada barra o delete — aviso dentro da
       // janela (o toast fica atrás dela) e nada é apagado.
@@ -759,7 +1014,7 @@
     pendingRemove = null;
     removeReturnFocus = null;
     $("remove-modal").classList.add("hidden");
-    products = await client.listProducts(); renderProducts();
+    await refreshProducts();
   }
 
   // Link de edição da avaliação (thg-edit-link-v1): token de 32
@@ -792,7 +1047,85 @@
     }
   }
 
+  // Confirmação de remover cor: mesma janela do painel.
+  var pendingRemoveVariant = null, removeVariantReturnFocus = null,
+      removingVariant = false;
+  function openRemoveVariantModal(product, variant, trigger) {
+    pendingRemoveVariant = { product: product, variant: variant };
+    removeVariantReturnFocus = trigger || null;
+    $("remove-variant-name").textContent = variant.cor + " — " + product.nome;
+    showError("remove-variant-error", "");
+    $("remove-variant-modal").classList.remove("hidden");
+    $("remove-variant-cancel").focus();
+  }
+  function closeRemoveVariantModal() {
+    if (removingVariant) return;
+    pendingRemoveVariant = null;
+    $("remove-variant-modal").classList.add("hidden");
+    if (removeVariantReturnFocus && document.contains(removeVariantReturnFocus)) {
+      removeVariantReturnFocus.focus();
+    }
+    removeVariantReturnFocus = null;
+  }
+  async function confirmRemoveVariantModal() {
+    if (!pendingRemoveVariant || removingVariant) return;
+    var target = pendingRemoveVariant;
+    removingVariant = true;
+    $("remove-variant-cancel").disabled = true;
+    $("remove-variant-confirm").disabled = true;
+    $("remove-variant-confirm").textContent = "Removendo…";
+    showError("remove-variant-error", "");
+    try {
+      await act(function () { return client.deleteVariant(target.variant.id); },
+        "Cor removida");
+    } catch (e) {
+      showError("remove-variant-error", e.message);
+      removingVariant = false;
+      $("remove-variant-cancel").disabled = false;
+      $("remove-variant-confirm").disabled = false;
+      $("remove-variant-confirm").textContent = "Remover cor";
+      $("remove-variant-cancel").focus();
+      return;
+    }
+    removingVariant = false;
+    $("remove-variant-cancel").disabled = false;
+    $("remove-variant-confirm").disabled = false;
+    $("remove-variant-confirm").textContent = "Remover cor";
+    pendingRemoveVariant = null;
+    removeVariantReturnFocus = null;
+    $("remove-variant-modal").classList.add("hidden");
+    await refreshProducts();
+  }
+
+  function renderStockSummary() {
+    var s = stockSummary(products);
+    $("stock-summary").innerHTML =
+      '<div class="stat"><strong>' + s.total + '</strong><span>peças em estoque</span></div>' +
+      '<div class="stat' + (s.esgotadas ? " alert" : "") + '"><strong>' + s.esgotadas +
+        '</strong><span>cores esgotadas</span></div>' +
+      '<div class="stat' + (s.baixo ? " warn" : "") + '"><strong>' + s.baixo +
+        '</strong><span>estoque baixo (1–2)</span></div>';
+    showError("media-warning", mediaUnavailable
+      ? "Galeria de foto e vídeo ainda não ativada: falta rodar o SQL " +
+        "supabase-midias-produtos.sql no Supabase. O resto do painel funciona normal."
+      : "");
+  }
+
+  function productMedia(p) {
+    return (Array.isArray(p.produto_midias) ? p.produto_midias : [])
+      .filter(function (m) {
+        return m && (m.tipo === "foto" || m.tipo === "video") &&
+          validProductMediaUrl(m.url, cfg.SUPABASE_URL);
+      })
+      .slice()
+      .sort(function (a, b) {
+        return (Number(a.ordem) || 0) - (Number(b.ordem) || 0) ||
+          (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
+  }
+
   function renderProducts() {
+    renderStockSummary();
     var q = $("search").value.trim().toLowerCase();
     var html = "";
     products.forEach(function (p) {
@@ -813,19 +1146,90 @@
         '<input inputmode="decimal" id="price-' + p.id + '" value="' + Number(p.preco).toFixed(2).replace(".", ",") + '">' +
         '<button type="button" class="shrink" data-price="' + p.id + '">Salvar preço</button></div>' +
         '<div class="product-actions">' +
+        '<button type="button" class="secondary" data-edit-product="' + p.id + '">' +
+          (editingIds[p.id] ? "Fechar edição" : "Editar peça") + "</button>" +
+        '<button type="button" class="secondary" data-media-product="' + p.id + '">' +
+          (mediaOpenIds[p.id] ? "Fechar galeria" : "Foto e vídeo") + "</button>" +
         (p.ativo
           ? '<button type="button" class="secondary" data-hide-product="' + p.id + '">Ocultar peça</button>'
           : '<button type="button" data-show-product="' + p.id + '">Mostrar peça</button>') +
         '<button type="button" class="danger" data-remove-product="' + p.id + '">Remover produto</button>' +
         "</div>";
+      if (editingIds[p.id]) {
+        var catAtual = normalizeCategory(p.categoria) || "Conjuntos";
+        html += '<div class="edit-box">' +
+          '<label for="edit-name-' + p.id + '">Nome da peça</label>' +
+          '<input id="edit-name-' + p.id + '" maxlength="80" value="' + esc(p.nome) + '">' +
+          '<label for="edit-category-' + p.id + '">Categoria</label>' +
+          '<select id="edit-category-' + p.id + '">' +
+          CATEGORIES.map(function (c) {
+            return '<option' + (c === catAtual ? " selected" : "") + ">" + esc(c) + "</option>";
+          }).join("") + "</select>" +
+          '<label for="edit-detail-' + p.id + '">Descrição curta</label>' +
+          '<input id="edit-detail-' + p.id + '" maxlength="140" value="' +
+            esc(p.descricao || "") + '" placeholder="Ex.: Poliamida de compressão · veste 34–42">' +
+          '<label for="edit-photo-' + p.id + '">Foto de capa (trocar, opcional)</label>' +
+          '<input id="edit-photo-' + p.id + '" type="file" accept="image/jpeg,image/png,image/webp">' +
+          '<p class="note">Sem escolher foto nova, a capa atual continua.</p>' +
+          '<div class="row"><button type="button" data-edit-save="' + p.id + '">Salvar edição</button>' +
+          '<button type="button" class="secondary" data-edit-cancel="' + p.id + '">Cancelar</button></div>' +
+          "</div>";
+      }
+      if (mediaOpenIds[p.id]) {
+        var midias = productMedia(p);
+        var counts = mediaCounts(midias);
+        html += '<div class="edit-box"><p class="meta"><strong>Galeria da peça</strong> — ' +
+          counts.fotos + "/4 fotos · " + counts.videos + "/1 vídeo. " +
+          "A foto de capa continua sendo a principal do card.</p>";
+        if (mediaUnavailable) {
+          html += '<p class="note">Galeria ainda não ativada no banco ' +
+            "(falta o SQL supabase-midias-produtos.sql).</p>";
+        } else {
+          if (midias.length) {
+            html += '<div class="media-grid">' + midias.map(function (m) {
+              return '<div class="media-item">' +
+                (m.tipo === "video"
+                  ? '<video src="' + esc(m.url) + '" muted loop playsinline preload="metadata"' +
+                    (foto ? ' poster="' + esc(foto) + '"' : "") + "></video>"
+                  : '<img src="' + esc(m.url) + '" alt="Foto da galeria de ' +
+                    esc(p.nome) + '" loading="lazy">') +
+                '<div class="media-actions"><span class="badge">' +
+                (m.tipo === "video" ? "Vídeo" : "Foto") + "</span>" +
+                '<button type="button" class="danger" data-media-remove="' + m.id +
+                '" data-media-product-id="' + p.id + '" aria-label="Remover mídia">✕</button>' +
+                "</div></div>";
+            }).join("") + "</div>";
+          } else {
+            html += '<p class="note">Nenhuma foto ou vídeo na galeria ainda.</p>';
+          }
+          html += '<label for="media-file-' + p.id + '">Adicionar foto ou vídeo curto</label>' +
+            '<input id="media-file-' + p.id + '" type="file" ' +
+            'accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">' +
+            '<p class="note">Foto JPG/PNG/WebP até 5 MB (o painel comprime). ' +
+            "Vídeo MP4/WebM até 25 MB — curto, uns 10–15 segundos em pé.</p>" +
+            '<p><button type="button" data-media-add="' + p.id + '">Enviar mídia</button></p>';
+        }
+        html += "</div>";
+      }
       vars.forEach(function (v) {
         html += '<div class="variant"><span class="cor">' + esc(v.cor) +
           (Number(v.estoque) === 0 ? ' <span class="stock-zero">esgotado</span>' : "") + "</span>" +
           '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="-1" aria-label="Diminuir estoque">−</button>' +
           '<input inputmode="numeric" id="stock-' + v.id + '" value="' + Number(v.estoque) + '" aria-label="Estoque de ' + esc(v.cor) + '">' +
           '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="1" aria-label="Aumentar estoque">+</button>' +
-          '<button type="button" data-stock-save="' + v.id + '">OK</button></div>';
+          '<button type="button" data-stock-save="' + v.id + '">OK</button>' +
+          '<button type="button" class="danger remove-variant" data-remove-variant="' + v.id +
+          '" data-variant-product-id="' + p.id + '" aria-label="Remover cor ' + esc(v.cor) + '"' +
+          (vars.length <= 1 ? ' disabled title="A peça precisa de pelo menos uma cor"' : "") +
+          ">✕</button></div>";
       });
+      html += '<div class="add-variant-row">' +
+        '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
+        '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Lilás"></div>' +
+        '<div class="stock"><label for="new-variant-estoque-' + p.id + '">Estoque</label>' +
+        '<input id="new-variant-estoque-' + p.id + '" inputmode="numeric" value="1"></div>' +
+        '<button type="button" class="secondary" data-add-variant="' + p.id + '">＋ Cor</button>' +
+        "</div>";
       html += "</article>";
     });
     $("products").innerHTML = html || '<p class="meta">Nenhuma peça encontrada.</p>';
@@ -985,10 +1389,16 @@
     }).join("") || '<p class="meta">' + (reviewsApproved ? "Nenhuma avaliação no site ainda." : "Nenhuma avaliação oculta. 🎉") + "</p>";
   }
 
+  async function refreshProducts(render) {
+    products = await client.listProducts();
+    mediaUnavailable = !!products.mediaUnavailable;
+    if (render !== false) renderProducts();
+  }
+
   async function loadAll() {
     showError("panel-error", "");
     try {
-      products = await client.listProducts();
+      await refreshProducts(false);
       orders = await client.listOrders();
       reviews = await client.listReviews(reviewsApproved);
       renderProducts(); renderOrders(); renderReviews();
@@ -1152,11 +1562,19 @@
       if (ev.key === "Escape" && !$("remove-coupon-modal").classList.contains("hidden")) {
         closeRemoveCouponModal();
       }
+      if (ev.key === "Escape" && !$("remove-variant-modal").classList.contains("hidden")) {
+        closeRemoveVariantModal();
+      }
     });
     $("remove-coupon-cancel").addEventListener("click", closeRemoveCouponModal);
     $("remove-coupon-confirm").addEventListener("click", confirmRemoveCouponModal);
     $("remove-coupon-modal").addEventListener("click", function (ev) {
       if (ev.target === $("remove-coupon-modal")) closeRemoveCouponModal();
+    });
+    $("remove-variant-cancel").addEventListener("click", closeRemoveVariantModal);
+    $("remove-variant-confirm").addEventListener("click", confirmRemoveVariantModal);
+    $("remove-variant-modal").addEventListener("click", function (ev) {
+      if (ev.target === $("remove-variant-modal")) closeRemoveVariantModal();
     });
 
     // ---- Criar cupom ----
@@ -1308,7 +1726,7 @@
         toast("Produto cadastrado ✔ Já aparece no site.");
         $("add-product-form").classList.add("hidden");
         resetAddForm();
-        products = await client.listProducts(); renderProducts();
+        await refreshProducts();
       } catch (e) {
         showError("add-product-error", e.message);
       }
@@ -1342,10 +1760,129 @@
         }
         return null;
       };
-      if (t.dataset.price) {
+      var findProduct = function (id) {
+        return products.filter(function (x) {
+          return String(x.id) === String(id);
+        })[0] || null;
+      };
+      if (t.dataset.editProduct) {
+        var epid = t.dataset.editProduct;
+        editingIds[epid] = !editingIds[epid];
+        renderProducts();
+      } else if (t.dataset.editCancel) {
+        editingIds[t.dataset.editCancel] = false;
+        renderProducts();
+      } else if (t.dataset.editSave) {
+        var esid = t.dataset.editSave;
+        var eprod = findProduct(esid);
+        if (!eprod) return;
+        var editInput = {
+          nome: $("edit-name-" + esid).value,
+          categoria: $("edit-category-" + esid).value,
+          descricao: $("edit-detail-" + esid).value
+        };
+        var coverFile = $("edit-photo-" + esid).files[0];
+        t.disabled = true;
+        try {
+          validProductEditInput(editInput);
+          if (coverFile) validPhotoFile(coverFile);
+          await client.updateProduct(esid, editInput);
+          if (coverFile) {
+            var coverBlob = await compressPhoto(coverFile);
+            var cover = await client.uploadProductPhoto(coverBlob);
+            try {
+              await client.updateProductCover(esid, cover.url);
+            } catch (coverErr) {
+              await client.removeProductPhoto(cover.url);
+              throw coverErr;
+            }
+            if (eprod.foto_url && eprod.foto_url !== cover.url) {
+              await client.removeProductPhoto(eprod.foto_url);
+            }
+          }
+          editingIds[esid] = false;
+          toast("Peça atualizada ✔");
+          await refreshProducts();
+        } catch (e) {
+          toast(e.message, true);
+          t.disabled = false;
+        }
+      } else if (t.dataset.mediaProduct) {
+        var mpid = t.dataset.mediaProduct;
+        mediaOpenIds[mpid] = !mediaOpenIds[mpid];
+        renderProducts();
+      } else if (t.dataset.mediaAdd) {
+        var maid = t.dataset.mediaAdd;
+        var mprod = findProduct(maid);
+        if (!mprod) return;
+        var mediaFile = $("media-file-" + maid).files[0];
+        t.disabled = true;
+        try {
+          var checked = validMediaFile(mediaFile);
+          assertMediaRoom(productMedia(mprod), checked.tipo);
+          var uploadFile = checked.tipo === "foto"
+            ? await compressPhoto(mediaFile)
+            : mediaFile;
+          var uploaded = await client.uploadProductMedia(uploadFile, checked.tipo);
+          try {
+            await client.createProductMedia(maid, uploaded, productMedia(mprod));
+          } catch (mediaErr) {
+            await client.removeProductPhoto(uploaded.url);
+            throw mediaErr;
+          }
+          toast(checked.tipo === "video" ? "Vídeo enviado ✔" : "Foto enviada ✔");
+          await refreshProducts();
+        } catch (e) {
+          toast(e.message, true);
+          t.disabled = false;
+        }
+      } else if (t.dataset.mediaRemove) {
+        var mrprod = findProduct(t.dataset.mediaProductId);
+        if (!mrprod) return;
+        var media = productMedia(mrprod).filter(function (m) {
+          return String(m.id) === String(t.dataset.mediaRemove);
+        })[0];
+        if (!media) return;
+        if (!window.confirm("Remover esta " +
+          (media.tipo === "video" ? "mídia (vídeo)" : "foto") +
+          " da galeria da peça?")) return;
+        await act(function () { return client.deleteProductMedia(media); },
+          "Mídia removida ✔");
+        await refreshProducts();
+      } else if (t.dataset.addVariant) {
+        var avid = t.dataset.addVariant;
+        var aprod = findProduct(avid);
+        if (!aprod) return;
+        var variantInput = {
+          cor: $("new-variant-cor-" + avid).value,
+          estoque: $("new-variant-estoque-" + avid).value
+        };
+        t.disabled = true;
+        try {
+          validVariantInput(variantInput, aprod.variantes || []);
+          await client.addVariant(avid, variantInput, aprod.variantes || []);
+          toast("Cor adicionada ✔");
+          await refreshProducts();
+        } catch (e) {
+          toast(e.message, true);
+          t.disabled = false;
+        }
+      } else if (t.dataset.removeVariant) {
+        var rvprod = findProduct(t.dataset.variantProductId);
+        if (!rvprod) return;
+        var rvariant = (rvprod.variantes || []).filter(function (v) {
+          return String(v.id) === String(t.dataset.removeVariant);
+        })[0];
+        if (!rvariant) return;
+        if ((rvprod.variantes || []).length <= 1) {
+          toast("A peça precisa de pelo menos uma cor.", true);
+          return;
+        }
+        openRemoveVariantModal(rvprod, rvariant, t);
+      } else if (t.dataset.price) {
         var pid = t.dataset.price;
         await act(function () { return client.updatePrice(pid, $("price-" + pid).value); }, "Preço salvo ✔");
-        products = await client.listProducts(); renderProducts();
+        await refreshProducts();
       } else if (t.dataset.stockDelta) {
         var v = findVariant(t.dataset.stockDelta);
         if (!v) return;
@@ -1363,7 +1900,7 @@
         var hid = show ? t.dataset.showProduct : t.dataset.hideProduct;
         await act(function () { return client.setActive(hid, show); },
           show ? "Peça visível no site ✔" : "Peça oculta do site");
-        products = await client.listProducts(); renderProducts();
+        await refreshProducts();
       } else if (t.dataset.removeProduct) {
         var rid2 = t.dataset.removeProduct;
         var prod = products.filter(function (x) { return String(x.id) === String(rid2); })[0];

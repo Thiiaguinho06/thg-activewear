@@ -57,6 +57,23 @@ label{font-size:.82rem;font-weight:700;color:var(--muted);display:block;margin:.
 .modal-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
 .modal-actions button{flex:1;min-width:9rem;min-height:3rem;font-size:1rem}
 button.danger-solid{background:var(--bad);color:#fff}
+.stock-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
+.stock-summary .stat{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.7rem .5rem;text-align:center}
+.stock-summary .stat strong{display:block;font-size:1.35rem;line-height:1.1}
+.stock-summary .stat span{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stock-summary .stat.alert strong{color:var(--bad)}
+.stock-summary .stat.warn strong{color:#b26a00}
+.edit-box{border-top:1px dashed var(--line);margin-top:.8rem;padding-top:.2rem}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.6rem;margin:.6rem 0}
+.media-item{border:1px solid var(--line);border-radius:.8rem;overflow:hidden;background:var(--blush-soft)}
+.media-item img,.media-item video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#000}
+.media-item .media-actions{display:flex;align-items:center;gap:.3rem;padding:.35rem}
+.media-item .media-actions .badge{flex:1;text-align:center}
+.media-item .media-actions button{padding:.35rem .55rem}
+.variant .remove-variant{padding:.45rem .6rem}
+.add-variant-row{display:flex;gap:.5rem;align-items:end;margin:.6rem 0 .2rem}
+.add-variant-row .grow{flex:1}.add-variant-row .stock{width:5.2rem;flex:0 0 auto}
+@media (max-width:420px){.stock-summary .stat strong{font-size:1.15rem}.product-actions button{min-width:7rem}}
 </style>
 </head>
 <body>
@@ -106,6 +123,8 @@ button.danger-solid{background:var(--bad);color:#fff}
     <div id="panel-error" class="error hidden" role="alert"></div>
 
     <div id="tab-produtos">
+      <div id="stock-summary" class="stock-summary" aria-label="Resumo de estoque"></div>
+      <div id="media-warning" class="error hidden" role="alert"></div>
       <p><button type="button" id="add-product-toggle" class="add">＋ Adicionar produto</button></p>
       <form id="add-product-form" class="card hidden">
         <h3>Produto novo</h3>
@@ -115,11 +134,8 @@ button.danger-solid{background:var(--bad);color:#fff}
         <input id="new-name" maxlength="80" placeholder="Ex.: Conjunto Aurora" required>
         <label for="new-category">Categoria</label>
         <select id="new-category">
-          <option>Macacões</option>
-          <option>Macaquinhos</option>
-          <option>Conjuntos com legging</option>
-          <option>Conjuntos com short</option>
-          <option>Novidades</option>
+          <option>Conjuntos</option>
+          <option>Macacões e macaquinhos</option>
         </select>
         <label for="new-price">Preço de venda (R$)</label>
         <input id="new-price" inputmode="decimal" placeholder="Ex.: 150,00" required>
@@ -216,6 +232,21 @@ button.danger-solid{background:var(--bad);color:#fff}
     <div class="modal-actions">
       <button type="button" id="remove-coupon-cancel" class="secondary">Cancelar</button>
       <button type="button" id="remove-coupon-confirm" class="danger-solid">Remover definitivamente</button>
+    </div>
+  </div>
+</div>
+<div id="remove-variant-modal" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="remove-variant-title" aria-describedby="remove-variant-text">
+    <h3 id="remove-variant-title">Remover cor?</h3>
+    <div id="remove-variant-text">
+      <p>Remover a cor <span class="piece" id="remove-variant-name"></span> de vez?</p>
+      <p>Ela some do card da loja e o estoque dela sai do painel. <strong>Isso é definitivo, não tem volta.</strong></p>
+      <p>Pra só pausar a venda dessa cor, deixa o estoque dela em <strong>0</strong>.</p>
+    </div>
+    <div id="remove-variant-error" class="error hidden" role="alert"></div>
+    <div class="modal-actions">
+      <button type="button" id="remove-variant-cancel" class="secondary">Cancelar</button>
+      <button type="button" id="remove-variant-confirm" class="danger-solid">Remover cor</button>
     </div>
   </div>
 </div>

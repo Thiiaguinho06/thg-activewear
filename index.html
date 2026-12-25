@@ -5143,19 +5143,22 @@
        Peça de cor única mostra a bolinha dela também: assim a
        linha das cores tem a mesma altura em todos os cards e
        preço/botão alinham entre vizinhos. */
+    function swatchButtonsHtml() {
+      return variants.map(function (v, idx) {
+        return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
+          ' data-idx="' + idx + '" aria-pressed="false"' +
+          ' aria-label="Cor ' + escapeHtml(v.c) + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
+          ' title="' + escapeHtml(v.c) + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
+          '<span class="swatch-dot" style="--sw:' +
+            (/^[#a-zA-Z0-9(),. %+-]+$/.test(String(v.s || "")) ? v.s : "#e3bcbf") +
+            '" aria-hidden="true"></span>' +
+          '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
+      }).join("");
+    }
     var swatchesHtml =
       '<div class="color-picker">' +
         '<div class="swatches" role="group" aria-label="Escolha a cor">' +
-        variants.map(function (v, idx) {
-          return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
-            ' data-idx="' + idx + '" aria-pressed="false"' +
-            ' aria-label="Cor ' + escapeHtml(v.c) + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
-            ' title="' + escapeHtml(v.c) + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
-            '<span class="swatch-dot" style="--sw:' +
-              (/^[#a-zA-Z0-9(),. %+-]+$/.test(String(v.s || "")) ? v.s : "#e3bcbf") +
-              '" aria-hidden="true"></span>' +
-            '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
-        }).join("") +
+        swatchButtonsHtml() +
         "</div></div>";
 
     var card = document.createElement("article");
@@ -5176,6 +5179,16 @@
         /* Segunda foto (costas/detalhe): aparece no hover do desktop;
            no celular quem troca a foto continua sendo o botão */
         '<img class="card-photo-alt" alt="" aria-hidden="true" loading="lazy" decoding="async" />' +
+        /* Composição sobreposta da galeria (foto+vídeo do banco):
+           mídia da frente maior, próxima atrás deslocada. Fica
+           oculta sem mídia — card segue como sempre foi. */
+        '<div class="card-media-stack" hidden>' +
+          '<div class="card-media-frame card-media-back" aria-hidden="true"></div>' +
+          '<div class="card-media-frame card-media-front"></div>' +
+          '<button type="button" class="card-media-play" hidden aria-label="Tocar vídeo da peça">▶</button>' +
+          '<button type="button" class="card-media-expand" aria-label="Ampliar fotos da peça">⤢ Ampliar</button>' +
+          '<div class="card-media-dots" aria-hidden="true"></div>' +
+        "</div>" +
         '<button type="button" class="photo-toggle" hidden></button>' +
       "</div>" +
       '<div class="card-body">' +
@@ -5203,14 +5216,165 @@
     var noteEl = card.querySelector(".photo-note");
     var actionsEl = card.querySelector(".card-actions");
     var priceEl = card.querySelector(".price");
+    var detailEl = card.querySelector(".card-detail");
     var swatchBtns = card.querySelectorAll(".swatch");
+    var mediaStack = card.querySelector(".card-media-stack");
+    var mediaFront = card.querySelector(".card-media-front");
+    var mediaBack = card.querySelector(".card-media-back");
+    var mediaDots = card.querySelector(".card-media-dots");
+    var mediaPlayBtn = card.querySelector(".card-media-play");
+    var mediaExpandBtn = card.querySelector(".card-media-expand");
+    var mediaItems = [];      /* [{tipo:"foto"|"video",url}] da composição */
+    var mediaIdx = 0;         /* item da frente */
+    var mediaVisible = false; /* card na tela (IntersectionObserver) */
+    var mediaVideoEl = null;  /* <video> reutilizado da frente */
+    var mediaSwapping = false;
 
     function variantPhoto(v) {
       /* Peça cadastrada no admin: foto vem do bucket "produtos"
          do Supabase (URL já validada na sincronização) */
       if (v.imgUrl) return v.imgUrl;
-      return Array.isArray(v.img) ? ASSET_BASE + v.img[0] : ASSET_BASE + "img-" + pad(v.img) + "-v2.jpg";
+      if (Array.isArray(v.img)) return ASSET_BASE + v.img[0];
+      if (typeof v.img === "number") return ASSET_BASE + "img-" + pad(v.img) + "-v2.jpg";
+      return model.coverUrl || "";
     }
+
+    /* Itens da composição sobreposta, na ordem de exibição:
+       vídeo primeiro (frente), depois foto de capa e fotos da
+       galeria; a foto da cor entra se ainda não estiver na lista.
+       Sem mídia do banco = lista vazia e o card fica como hoje.
+       Uma foto só (sem vídeo) também não vira composição. */
+    function buildMediaItems(v) {
+      var midias = Array.isArray(model.media) ? model.media : [];
+      if (!midias.length) return [];
+      var items = [], seen = {};
+      function push(tipo, url) {
+        if (!url || seen[url]) return;
+        seen[url] = true;
+        items.push({ tipo: tipo, url: url });
+      }
+      midias.forEach(function (m) { if (m.tipo === "video") push("video", m.url); });
+      push("foto", model.coverUrl);
+      midias.forEach(function (m) { if (m.tipo === "foto") push("foto", m.url); });
+      push("foto", variantPhoto(v));
+      var temVideo = items.some(function (i) { return i.tipo === "video"; });
+      if (!temVideo && items.length < 2) return [];
+      if (temVideo && items.length < 2) return [];
+      return items;
+    }
+
+    function mediaPoster() {
+      for (var i = 0; i < mediaItems.length; i++) {
+        if (mediaItems[i].tipo === "foto") return mediaItems[i].url;
+      }
+      return model.coverUrl || "";
+    }
+
+    function pauseMediaVideo() {
+      if (mediaVideoEl && !mediaVideoEl.paused) mediaVideoEl.pause();
+    }
+
+    /* Vídeo só toca mudo, em loop, quando está na frente, o card
+       está visível na tela e a cliente não pediu menos movimento.
+       O src só entra na primeira vez que o card aparece (lazy). */
+    function syncMediaVideo() {
+      var front = mediaItems[mediaIdx];
+      var isVideoFront = !!front && front.tipo === "video";
+      mediaPlayBtn.hidden = !(isVideoFront && REDUCED);
+      if (!isVideoFront || !mediaVideoEl) { pauseMediaVideo(); return; }
+      if (mediaVideoEl.getAttribute("src") !== front.url) {
+        if (!mediaVisible) return;
+        mediaVideoEl.src = front.url;
+      }
+      if (mediaVisible && !REDUCED && document.visibilityState !== "hidden") {
+        var p = mediaVideoEl.play();
+        if (p && p.catch) p.catch(function () { /* autoplay barrado: fica o poster */ });
+      } else {
+        pauseMediaVideo();
+      }
+    }
+
+    function paintMediaFrame(frame, item, v) {
+      frame.innerHTML = "";
+      if (!item) return;
+      if (item.tipo === "video") {
+        if (!mediaVideoEl) {
+          mediaVideoEl = document.createElement("video");
+          mediaVideoEl.muted = true;
+          mediaVideoEl.loop = true;
+          mediaVideoEl.playsInline = true;
+          mediaVideoEl.setAttribute("playsinline", "");
+          mediaVideoEl.preload = "none";
+          mediaVideoEl.setAttribute("aria-label",
+            "Vídeo de " + name + " na cor " + v.c);
+        }
+        mediaVideoEl.poster = mediaPoster();
+        frame.appendChild(mediaVideoEl);
+      } else {
+        var img = document.createElement("img");
+        img.src = item.url;
+        img.alt = name + " na cor " + v.c + " — foto da THG Activewear";
+        img.loading = "lazy";
+        img.decoding = "async";
+        frame.appendChild(img);
+      }
+    }
+
+    function renderMediaStack(v) {
+      mediaItems = buildMediaItems(v);
+      var active = mediaItems.length >= 2;
+      mediaStack.hidden = !active;
+      photoWrap.classList.toggle("has-media-stack", active);
+      if (!active) {
+        pauseMediaVideo();
+        mediaFront.innerHTML = "";
+        mediaBack.innerHTML = "";
+        mediaDots.innerHTML = "";
+        return;
+      }
+      if (mediaIdx >= mediaItems.length) mediaIdx = 0;
+      paintMediaFrame(mediaFront, mediaItems[mediaIdx], v);
+      paintMediaFrame(mediaBack,
+        mediaItems[(mediaIdx + 1) % mediaItems.length], v);
+      mediaDots.innerHTML = mediaItems.map(function (_, i) {
+        return '<i class="' + (i === mediaIdx ? "on" : "") + '"></i>';
+      }).join("");
+      photoWrap.setAttribute("aria-label",
+        "Foto e vídeo de " + name + " na cor " + v.c +
+        " — toque para ver a próxima mídia");
+      syncMediaVideo();
+    }
+
+    /* Toque/clique no conjunto traz a próxima mídia pra frente
+       (a de trás assume, com a animação de troca). Ampliar fica
+       no botão próprio, pra não brigar com a troca. */
+    function advanceMedia() {
+      if (mediaItems.length < 2 || mediaSwapping) return;
+      var v = variants[selected];
+      if (REDUCED) {
+        mediaIdx = (mediaIdx + 1) % mediaItems.length;
+        renderMediaStack(v);
+        return;
+      }
+      mediaSwapping = true;
+      mediaStack.classList.add("swapping");
+      setTimeout(function () {
+        mediaIdx = (mediaIdx + 1) % mediaItems.length;
+        mediaStack.classList.remove("swapping");
+        mediaSwapping = false;
+        renderMediaStack(variants[selected]);
+      }, 240);
+    }
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        mediaVisible = entries[0].isIntersecting;
+        syncMediaVideo();
+      }, { rootMargin: "60px", threshold: 0.15 }).observe(photoWrap);
+    } else {
+      mediaVisible = true;
+    }
+    document.addEventListener("visibilitychange", syncMediaVideo);
 
     function update() {
       var price = model.price;
@@ -5240,8 +5404,10 @@
       realBadge.hidden = !isReal;
       /* Hover recomeça do zero a cada cor: sem segunda foto velha */
       altEl.removeAttribute("src");
+      /* Descrição pode ter sido editada no admin (banco manda) */
+      if (detailEl && model.detail) detailEl.textContent = model.detail;
       /* Badge de tecido/compressão tirado da descrição da peça */
-      var d = detail.toLowerCase();
+      var d = String(model.detail || detail).toLowerCase();
       var fabric = d.indexOf("alta compressão") !== -1 ? "Alta compressão"
         : d.indexOf("compressão") !== -1 ? "Compressão"
         : d.indexOf("canelad") !== -1 ? "Canelado"
@@ -5250,8 +5416,13 @@
       fabricBadge.textContent = fabric;
       fabricBadge.hidden = !fabric;
       /* Segunda foto só existe nas peças embutidas (v.img array);
-         peça do admin tem imgUrl e nenhuma segunda foto */
-      if (Array.isArray(v.img) && v.img[1]) {
+         peça do admin tem imgUrl e nenhuma segunda foto.
+         Com galeria do banco, quem manda é a composição
+         sobreposta e o botão de trocar foto sai de cena. */
+      renderMediaStack(v);
+      if (!mediaStack.hidden) {
+        toggleBtn.hidden = true;
+      } else if (Array.isArray(v.img) && v.img[1]) {
         toggleBtn.hidden = false;
         toggleBtn.textContent = v.img[2];
         toggleBtn.setAttribute("aria-label", v.img[2] + " — " + name + " na cor " + v.c);
@@ -5275,8 +5446,18 @@
           '<div class="price-pix">' + brl(price * 0.95) + "<small>no Pix · 5% OFF</small></div>"
         : '<div class="price-consult">Consulte o valor<small>direto no WhatsApp</small></div>';
 
+      /* Cor nova cadastrada no admin entra na bolinha sem
+         recarregar a página */
+      if (swatchBtns.length !== variants.length) {
+        var swatchesEl = card.querySelector(".swatches");
+        if (swatchesEl) {
+          swatchesEl.innerHTML = swatchButtonsHtml();
+          swatchBtns = card.querySelectorAll(".swatch");
+        }
+      }
       swatchBtns.forEach(function (btn, idx) {
         var sv = variants[idx];
+        if (!sv) return;
         btn.setAttribute("aria-pressed", idx === selected ? "true" : "false");
         btn.classList.toggle("soldout", !sv.stock);
         btn.setAttribute("aria-label", "Cor " + sv.c +
@@ -5322,12 +5503,15 @@
       }
     }
 
-    swatchBtns.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        userPicked = true;
-        selected = parseInt(btn.getAttribute("data-idx"), 10);
-        update();
-      });
+    /* Delegação: bolinha de cor nova (admin) já nasce clicável.
+       Trocar de cor recomeça a galeria pelo vídeo/capa. */
+    card.querySelector(".swatches").addEventListener("click", function (e) {
+      var btn = e.target.closest(".swatch");
+      if (!btn) return;
+      userPicked = true;
+      selected = parseInt(btn.getAttribute("data-idx"), 10);
+      mediaIdx = 0;
+      update();
     });
 
     function preloadNext() {
@@ -5345,7 +5529,7 @@
        trocou pelo botão, o hover não atropela a escolha dela. */
     var hoverFine = window.matchMedia("(hover: hover) and (pointer: fine)");
     photoWrap.addEventListener("mouseenter", function () {
-      if (!hoverFine.matches || photoIdx !== 0) return;
+      if (!hoverFine.matches || photoIdx !== 0 || !mediaStack.hidden) return;
       var v = variants[selected];
       if (!Array.isArray(v.img) || !v.img[1]) return;
       var src = ASSET_BASE + v.img[1];
@@ -5365,23 +5549,58 @@
     photoWrap.setAttribute("role", "button");
     function openPhotoZoom() {
       var v = variants[selected];
-      var files = v.imgUrl ? [v.imgUrl]
-        : Array.isArray(v.img)
-          ? (v.img[3] ? [v.img[0], v.img[1], v.img[3]] : v.img[1] ? [v.img[0], v.img[1]] : [v.img[0]])
-            .map(function (f) { return ASSET_BASE + f; })
-          : [variantPhoto(v)];
+      var files, startIdx = photoIdx;
+      if (!mediaStack.hidden && mediaItems.length) {
+        /* Zoom abre nas fotos da galeria (vídeo fica no card) */
+        files = mediaItems.filter(function (i) { return i.tipo === "foto"; })
+          .map(function (i) { return i.url; });
+        var front = mediaItems[mediaIdx];
+        startIdx = front && front.tipo === "foto"
+          ? Math.max(0, files.indexOf(front.url)) : 0;
+      } else {
+        files = v.imgUrl ? [v.imgUrl]
+          : Array.isArray(v.img)
+            ? (v.img[3] ? [v.img[0], v.img[1], v.img[3]] : v.img[1] ? [v.img[0], v.img[1]] : [v.img[0]])
+              .map(function (f) { return ASSET_BASE + f; })
+            : [variantPhoto(v)];
+      }
+      if (!files.length) files = [variantPhoto(v)];
       if (window.__thgOpenPhotoZoom) {
-        window.__thgOpenPhotoZoom(files, Math.min(photoIdx, files.length - 1),
+        window.__thgOpenPhotoZoom(files, Math.min(startIdx, files.length - 1),
           name + " — cor " + v.c + (model.price ? " · " + brl(model.price * 0.95) + " no Pix" : ""),
           photoEl.alt, photoWrap);
       }
     }
+    mediaExpandBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      openPhotoZoom();
+    });
+    mediaPlayBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!mediaVideoEl) return;
+      var front = mediaItems[mediaIdx];
+      if (front && mediaVideoEl.getAttribute("src") !== front.url) {
+        mediaVideoEl.src = front.url;
+      }
+      mediaPlayBtn.hidden = true;
+      var p = mediaVideoEl.play();
+      if (p && p.catch) p.catch(function () { mediaPlayBtn.hidden = false; });
+    });
     photoWrap.addEventListener("click", function (e) {
-      if (e.target.closest(".photo-toggle")) return;
+      if (e.target.closest(".photo-toggle") ||
+          e.target.closest(".card-media-expand") ||
+          e.target.closest(".card-media-play")) return;
+      /* Com galeria, tocar no conjunto alterna a mídia da frente;
+         sem galeria, tocar amplia como sempre */
+      if (!mediaStack.hidden) { advanceMedia(); return; }
       openPhotoZoom();
     });
     photoWrap.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPhotoZoom(); }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (!mediaStack.hidden) advanceMedia();
+        else openPhotoZoom();
+      }
     });
     toggleBtn.addEventListener("click", function () {
       var v = variants[selected];
@@ -5403,6 +5622,7 @@
       if (idx >= 0 && idx < variants.length) {
         userPicked = true;
         selected = idx;
+        mediaIdx = 0;
         update();
       }
     };
@@ -7627,6 +7847,35 @@
     return typeof url === "string" && url.length <= 300 &&
       url.indexOf(prefix) === 0 ? url : null;
   }
+  /* Mídia da galeria só vale se for midia-* do bucket da própria
+     loja, casando extensão com o tipo — link de fora nunca entra */
+  function validProductMediaUrl(url, tipo) {
+    var prefix = SUPABASE_URL + "/storage/v1/object/public/produtos/midia-";
+    if (typeof url !== "string" || url.length > 300 ||
+        url.indexOf(prefix) !== 0) return null;
+    if (tipo === "foto") return /\.jpg$/.test(url) ? url : null;
+    if (tipo === "video") return /\.(mp4|webm)$/.test(url) ? url : null;
+    return null;
+  }
+  function parseProductMedia(dbProduct) {
+    var rows = Array.isArray(dbProduct.produto_midias)
+      ? dbProduct.produto_midias : [];
+    var fotos = 0, videos = 0;
+    return rows
+      .filter(function (m) {
+        return m && (m.tipo === "foto" || m.tipo === "video") &&
+          validProductMediaUrl(m.url, m.tipo);
+      })
+      .sort(function (a, b) {
+        return (Number(a.ordem) || 0) - (Number(b.ordem) || 0) ||
+          (Number(a.id) || 0) - (Number(b.id) || 0);
+      })
+      .filter(function (m) {
+        if (m.tipo === "foto") return ++fotos <= 4;
+        return ++videos <= 1;
+      })
+      .map(function (m) { return { tipo: m.tipo, url: m.url }; });
+  }
 
   /* Peça que só existe no banco (cadastrada no admin): entra na
      vitrine da categoria dela com o mesmo card das demais. Se a
@@ -7653,7 +7902,8 @@
     var model = {
       name: nome, detail: detail,
       price: Math.round(preco * 100) / 100,
-      variants: variantes, dynamic: true, hidden: false
+      variants: variantes, dynamic: true, hidden: false,
+      coverUrl: foto, media: parseProductMedia(dbProduct)
     };
     var cat = null;
     var categoriaNorm = normKey(categoria);
@@ -7716,16 +7966,20 @@
 
   function syncCatalogFromSupabase() {
     if (!supabaseEnabled()) return; /* chave placeholder: nem tenta */
-    /* Com foto/descrição (SQL novo rodado); se as colunas ainda
-       não existirem, tenta de novo do jeito antigo — o site nunca
-       quebra por causa disso */
-    supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)")
+    /* Com galeria (SQL de mídias rodado); sem a tabela, tenta com
+       foto/descrição; sem as colunas, do jeito antigo — o site
+       nunca quebra por causa de SQL ainda não rodado */
+    supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)")
       .then(function (res) {
         if (res.ok) return res.json();
-        return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)")
+        return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)")
           .then(function (res2) {
-            if (!res2.ok) throw new Error("supabase");
-            return res2.json();
+            if (res2.ok) return res2.json();
+            return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)")
+              .then(function (res3) {
+                if (!res3.ok) throw new Error("supabase");
+                return res3.json();
+              });
           });
       })
       .then(function (data) {
@@ -7755,12 +8009,36 @@
           if (isFinite(preco) && preco > 0) {
             model.price = Math.round(preco * 100) / 100;
           }
+          /* Edição no admin reflete na peça embutida também:
+             descrição, foto de capa e galeria foto+vídeo */
+          var descricao = String(dbProduct.descricao || "").trim().slice(0, 140);
+          if (descricao) model.detail = descricao;
+          var capa = validProductPhotoUrl(dbProduct.foto_url);
+          if (capa) model.coverUrl = capa;
+          model.media = parseProductMedia(dbProduct);
           if (Array.isArray(dbProduct.variantes)) {
             var seenColors = {};
             dbProduct.variantes.forEach(function (dbVariant) {
               if (!dbVariant || typeof dbVariant.cor !== "string") return;
               var variant = matchByName(dbVariant.cor, model.variants, function (v) { return v.c; });
-              if (!variant) return; /* cor sem card no site: ignora */
+              if (!variant) {
+                /* Cor nova cadastrada no admin em peça embutida:
+                   entra no card com a foto de capa (ou a da
+                   primeira cor, avisando que é de outra cor) */
+                var corNova = String(dbVariant.cor).trim().slice(0, 40);
+                if (!corNova || model.variants.length >= 12) return;
+                var primeira = model.variants[0] || {};
+                variant = {
+                  c: corNova, s: swatchFor(corNova), stock: 0,
+                  imgUrl: model.coverUrl || primeira.imgUrl || null,
+                  img: model.coverUrl || primeira.imgUrl ? undefined : primeira.img,
+                  sharedPhoto: !model.coverUrl && !primeira.imgUrl,
+                  note: !model.coverUrl && !primeira.imgUrl
+                    ? "Foto de outra cor — a cor selecionada é " + corNova + "."
+                    : undefined
+                };
+                model.variants.push(variant);
+              }
               seenColors[normKey(variant.c)] = true;
               var estoque = parseInt(dbVariant.estoque, 10);
               if (isFinite(estoque) && estoque >= 0) variant.stock = estoque;
@@ -9167,6 +9445,79 @@
     color:#fff!important;opacity:1!important;
   }
   .promo-panel{background:#111!important}
+
+  /* ---------- Galeria da peça: composição sobreposta ----------
+     Vídeo/foto principal na frente, maior; a próxima mídia atrás,
+     deslocada pra cima/esquerda aparecendo no canto. Cantos bem
+     arredondados e borda fina clara no espírito blush da marca.
+     Só entra quando a peça tem mídia no banco (2+ itens); sem
+     mídia, o card fica exatamente como sempre foi. */
+  .card-media-stack{
+    position:absolute;inset:0;z-index:2;overflow:hidden;
+    background:linear-gradient(160deg,#fff5f7,#ffe3ec 55%,#ffd6e4);
+  }
+  .card-media-stack[hidden]{display:none!important}
+  .card-photo.has-media-stack>.card-badges,
+  .card-photo.has-media-stack>.soldout-badge,
+  .card-photo.has-media-stack>.real-badge{z-index:6}
+  .card-media-frame{
+    position:absolute;overflow:hidden;background:#ffe3ec;
+    border:1.5px solid rgba(255,255,255,.9);
+    box-shadow:0 16px 34px rgba(150,40,80,.28);
+    transition:transform .45s cubic-bezier(.2,.7,.3,1),opacity .35s ease;
+    will-change:transform,opacity;
+  }
+  .card-media-frame img,.card-media-frame video{
+    width:100%!important;height:100%!important;object-fit:cover!important;
+    display:block;animation:none!important;
+  }
+  .card-media-front{
+    left:13%;top:9%;width:82%;height:86%;z-index:2;
+    border-radius:26px;transform:rotate(1.2deg);
+  }
+  .card-media-back{
+    left:4%;top:3.5%;width:72%;height:78%;z-index:1;
+    border-radius:24px;transform:rotate(-3deg);opacity:.96;
+  }
+  .card-media-stack.swapping .card-media-front{
+    transform:rotate(-2deg) translate3d(-7%,-3%,0) scale(.94);opacity:.55;
+  }
+  .card-media-stack.swapping .card-media-back{
+    transform:rotate(1.2deg) translate3d(9%,5%,0) scale(1.08);
+  }
+  .card.sold-out .card-media-frame img,
+  .card.sold-out .card-media-frame video{filter:grayscale(.85);opacity:.55}
+  .card-media-dots{
+    position:absolute;right:12px;bottom:12px;z-index:5;display:flex;gap:6px;
+    padding:6px 8px;border-radius:999px;background:rgba(74,36,50,.38);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  }
+  .card-media-dots i{
+    width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);
+    transition:width .3s ease,background .3s ease;
+  }
+  .card-media-dots i.on{background:#fff;width:18px;border-radius:99px}
+  .card-media-expand,.card-media-play{
+    position:absolute;z-index:5;border:0;cursor:pointer;
+    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;
+    font-size:12px;font-weight:900;border-radius:999px;
+    box-shadow:0 10px 22px rgba(150,40,80,.26);
+  }
+  .card-media-expand{left:12px;bottom:12px;padding:8px 12px}
+  .card-media-play{
+    left:50%;top:50%;transform:translate(-38%,-50%);
+    width:54px;height:54px;border-radius:50%;font-size:19px;padding:0;
+  }
+  .card-media-play[hidden],.card-media-expand[hidden]{display:none!important}
+  @media (max-width:560px){
+    .card-media-front{left:12%;top:8.5%;width:84%;height:87%;border-radius:22px}
+    .card-media-back{left:3.5%;top:3%;width:74%;height:79%;border-radius:20px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card-media-frame{transition:none}
+    .card-media-stack.swapping .card-media-front,
+    .card-media-stack.swapping .card-media-back{transform:none;opacity:1}
+  }
 </style>
 <script>
 (function(){
@@ -9429,7 +9780,9 @@
     }).observe(vitrines, {childList:true});
   }
 
-  /* Elas vestem: deslize contínuo e fluido, pausa ao tocar/passar o mouse */
+  /* Elas vestem: deslize contínuo e fluido; mouse por cima NÃO
+     pausa (continua passando) — pausa só enquanto a pessoa está
+     tocando/arrastando, e retoma ao soltar */
   (function(){
     var track=document.querySelector(".elas-track");
     if(!track||reduced)return;
@@ -9447,8 +9800,8 @@
       raf=requestAnimationFrame(loop);
     }
     function kick(){last=0;if(!raf&&visible&&!paused)raf=requestAnimationFrame(loop);}
-    ["pointerdown","touchstart","mouseenter"].forEach(function(ev){track.addEventListener(ev,function(){paused=true;pos=track.scrollLeft;},{passive:true});});
-    ["pointerup","pointercancel","touchend","mouseleave"].forEach(function(ev){track.addEventListener(ev,function(){paused=false;pos=track.scrollLeft;kick();},{passive:true});});
+    ["pointerdown","touchstart"].forEach(function(ev){track.addEventListener(ev,function(){paused=true;pos=track.scrollLeft;},{passive:true});});
+    ["pointerup","pointercancel","touchend"].forEach(function(ev){track.addEventListener(ev,function(){paused=false;pos=track.scrollLeft;kick();},{passive:true});});
     track.addEventListener("scroll",function(){if(paused)pos=track.scrollLeft;},{passive:true});
     if("IntersectionObserver" in window)new IntersectionObserver(function(es){visible=es[0].isIntersecting;kick();},{threshold:.05}).observe(track);
     else{visible=true;kick();}
