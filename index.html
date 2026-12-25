@@ -8713,8 +8713,17 @@
   .bench-blob{position:absolute;border-radius:50%;opacity:.55;pointer-events:none;transform:translateZ(0)}
   .bench-b1{width:340px;height:340px;background:radial-gradient(circle,#ff8fb5 0%,rgba(255,143,181,0) 68%);left:-90px;top:12%}
   .bench-b2{width:300px;height:300px;background:radial-gradient(circle,#ffc2d6 0%,rgba(255,194,214,0) 68%);right:-70px;bottom:8%}
+  /* Logo da marca bem clarinha no fundo do hero, atrás do card */
+  .bench-logo-bg{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(880px,120vw);height:auto;opacity:.09;pointer-events:none;
+    mix-blend-mode:multiply;user-select:none;
+  }
+  @media (max-width:640px){
+    .bench-logo-bg{width:175vw;opacity:.08;top:47%}
+  }
   .bench-stage{
-    position:relative;width:min(440px,94vw);height:min(650px,76svh);
+    position:relative;z-index:1;width:min(440px,94vw);height:min(650px,76svh);
     transform-style:preserve-3d;will-change:transform;touch-action:pan-y;
   }
   .bench-card{
@@ -9190,6 +9199,7 @@
     hero.id = "inicio-3d";
     hero.setAttribute("aria-label", "THG Activewear — Vista-se de atitude");
     hero.innerHTML =
+      '<img class="bench-logo-bg" data-photo="logo-thg-cabecalho-v2.png" alt="" aria-hidden="true" decoding="async">' +
       '<div class="bench-blob bench-b1"></div><div class="bench-blob bench-b2"></div>' +
       '<div class="bench-stage" id="bench-stage">' +
         '<div class="bench-card"><img id="bench-hero-img" data-photo="real-natascha-v2.jpg" alt="Look THG Activewear" fetchpriority="high" decoding="async"><div class="bench-shade"></div></div>' +
