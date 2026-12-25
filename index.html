@@ -4897,6 +4897,26 @@
     if (exact) return exact;
     return prefix.length === 1 ? prefix[0] : null;
   }
+  /* Identidade estável das 14 peças embutidas: id no banco ->
+     nome original no site. Renomear no admin muda só o nome
+     exibido; quem casa banco x card é o id, nunca o nome novo.
+     Peça nova do admin (id fora deste mapa) nunca casa com uma
+     embutida só por reutilizar o nome dela. */
+  var EMBEDDED_DB_IDS = {
+    1: "Macacão Stheffany", 2: "Macacão Satto",
+    3: "Macacão Lari Bicolor", 4: "Macacão Lari Canelado",
+    5: "Macacão Alícia", 6: "Macaquinho Ana",
+    7: "Macaquinho Natascha", 8: "Macaquinho Rafaela",
+    9: "Conjunto Ana Clara", 10: "Conjunto Nanda",
+    11: "Conjunto Júlia Canelado", 12: "Conjunto Julia",
+    13: "Conjunto Clarice", 14: "Conjunto Estrella"
+  };
+  function modelIdentityKey(model) {
+    if (!model) return "";
+    if (model.dbId != null) return "db:" + model.dbId;
+    if (model.embeddedName) return "emb:" + canonicalNameKey(model.embeddedName);
+    return "name:" + canonicalNameKey(model.name);
+  }
   function supabaseEnabled() {
     return !!SUPABASE_URL && !!SUPABASE_ANON_KEY &&
       SUPABASE_ANON_KEY !== "COLAR_AQUI_A_CHAVE_PUBLICA";
@@ -5112,6 +5132,21 @@
     ]]
   ];
 
+  /* Marca cada modelo embutido com a identidade dele (nome
+     original + id no banco), antes de qualquer renomeação */
+  (function () {
+    var byEmbeddedName = {};
+    Object.keys(EMBEDDED_DB_IDS).forEach(function (id) {
+      byEmbeddedName[canonicalNameKey(EMBEDDED_DB_IDS[id])] = Number(id);
+    });
+    CATS.forEach(function (cat) {
+      cat[2].forEach(function (model) {
+        var id = byEmbeddedName[canonicalNameKey(model.name)];
+        if (id) { model.embeddedName = model.name; model.dbId = id; }
+      });
+    });
+  })();
+
   function brl(v) {
     return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
@@ -5120,6 +5155,10 @@
   function buildCard(model, catName, opts) {
     opts = opts || {};
     var name = model.name, detail = model.detail;
+    /* Slug do link direto fica o original: renomear no admin
+       muda o título, mas link já compartilhado continua abrindo
+       este card */
+    var shareSlug = shortSlug(name);
     /* Preço e estoque são lidos do modelo a cada update(): quando o
        Supabase responde, ele atualiza o modelo e o card se redesenha
        com os valores do banco (sem banco, valem os embutidos). */
@@ -5217,6 +5256,7 @@
     var actionsEl = card.querySelector(".card-actions");
     var priceEl = card.querySelector(".price");
     var detailEl = card.querySelector(".card-detail");
+    var nameEl = card.querySelector(".card-name");
     var swatchBtns = card.querySelectorAll(".swatch");
     var mediaStack = card.querySelector(".card-media-stack");
     var mediaFront = card.querySelector(".card-media-front");
@@ -5308,6 +5348,8 @@
           mediaVideoEl.setAttribute("aria-label",
             "Vídeo de " + name + " na cor " + v.c);
         }
+        mediaVideoEl.setAttribute("aria-label",
+          "Vídeo de " + name + " na cor " + v.c);
         mediaVideoEl.poster = mediaPoster();
         frame.appendChild(mediaVideoEl);
       } else {
@@ -5377,6 +5419,10 @@
     document.addEventListener("visibilitychange", syncMediaVideo);
 
     function update() {
+      /* Nome pode ter sido editado no admin (banco manda):
+         título, textos, sacola e compartilhamento acompanham */
+      name = model.name;
+      if (nameEl) nameEl.textContent = name;
       var price = model.price;
       var v = variants[selected];
       var soldOut = !v.stock;
@@ -5472,7 +5518,7 @@
         (price ? " — " + brl(price * 0.95) + " no Pix (5% OFF)" : "") +
         (soldOut ? " (essa cor está esgotada, mas tem outras opções no site)" :
           v.stock === 1 ? " — e é a última peça nessa cor!" : "") +
-        " Vê aqui: " + SITE_URL + "#" + shortSlug(name);
+        " Vê aqui: " + SITE_URL + "#" + shareSlug;
       var shareHref = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
       var shareHtml =
         '<a class="share-btn" href="' + shareHref + '" target="_blank" rel="noopener" aria-label="Compartilhar ' +
@@ -5498,7 +5544,7 @@
               WA_ICON + "Pedir direto</a>" + shareHtml +
           "</div>";
         actionsEl.querySelector(".add-cart").addEventListener("click", function () {
-          addToCart({ name: name, color: v.c, price: price, stock: v.stock, photo: variantPhoto(v) });
+          addToCart({ name: name, identity: modelIdentityKey(model), color: v.c, price: price, stock: v.stock, photo: variantPhoto(v) });
         });
       }
     }
@@ -6466,14 +6512,14 @@
 
   function addToCart(product) {
     if (!product.stock) return; /* peça esgotada nunca entra na sacola */
-    var key = product.name + "|" + product.color;
+    var key = (product.identity || product.name) + "|" + product.color;
     var existing = null;
     cart.forEach(function (item) { if (item.key === key) existing = item; });
     if (existing) {
       if (existing.qty < existing.stock) existing.qty++;
     } else {
       cart.push({
-        key: key, name: product.name, color: product.color,
+        key: key, name: product.name, identity: product.identity || null, color: product.color,
         price: product.price, stock: product.stock, photo: product.photo, qty: 1
       });
     }
@@ -7384,7 +7430,7 @@
         var colors = m.variants.map(function (v) { return v.c; }).join(" ");
         return {
           entry: entry,
-          hay: normalizeText(m.name + " " + m.detail + " " + entry.catName + " " +
+          hay: normalizeText(m.name + " " + (m.embeddedName || "") + " " + m.detail + " " + entry.catName + " " +
             (CAT_SYNONYMS[entry.catName] || "") + " " + colors)
         };
       });
@@ -7807,11 +7853,25 @@
     if (cart.length) {
       var models = allModels();
       cart = cart.filter(function (item) {
-        var model = matchByName(item.name, models, function (m) { return m.name; });
+        /* Identidade primeiro: peça renomeada no admin continua
+           sendo a mesma na sacola (nome exibido acompanha) */
+        var model = null;
+        if (item.identity) {
+          models.forEach(function (m) {
+            if (modelIdentityKey(m) === item.identity) model = m;
+          });
+        }
+        if (!model) {
+          model = matchByName(item.name, models, function (m) { return m.name; }) ||
+            matchByName(item.name, models, function (m) { return m.embeddedName || ""; });
+        }
         if (!model) return true;
         if (model.hidden) return false; /* ocultada/removida no admin */
         var variant = matchByName(item.color, model.variants, function (v) { return v.c; });
         if (!variant) return true;
+        item.name = model.name;
+        item.identity = modelIdentityKey(model);
+        item.key = item.identity + "|" + item.color;
         item.price = model.price;
         item.stock = variant.stock;
         if (item.qty > item.stock) item.qty = item.stock;
@@ -7877,6 +7937,99 @@
       .map(function (m) { return { tipo: m.tipo, url: m.url }; });
   }
 
+  /* Categoria do banco -> vitrine atual da loja. Nomes antigos
+     (Macacões, Macaquinhos, Conjuntos com legging/short) caem nas
+     duas vitrines de hoje; categoria desconhecida mantém o nome
+     dela e ganha vitrine própria, como peça nova do admin. */
+  function normalizeCategoryName(categoria) {
+    var nome = String(categoria || "").trim().slice(0, 60);
+    var key = normKey(nome);
+    if (key === "macacoes" || key === "macaquinhos" ||
+        key === "macacoes e macaquinhos") return "Macacões e macaquinhos";
+    if (key === "conjuntos" || key === "conjuntos com legging" ||
+        key === "conjuntos com short") return "Conjuntos";
+    return nome || "Novidades";
+  }
+  function findCategory(categoria) {
+    var alvo = normKey(normalizeCategoryName(categoria));
+    var found = null;
+    CATS.forEach(function (c) { if (normKey(c[0]) === alvo) found = c; });
+    return found;
+  }
+  function ensureCategory(categoria) {
+    var cat = findCategory(categoria);
+    if (cat) return cat;
+    var nome = normalizeCategoryName(categoria);
+    cat = [nome, slugify(nome) || "novidades", []];
+    CATS.push(cat);
+    var vitrinesEl = document.getElementById("vitrines");
+    if (vitrinesEl) vitrinesEl.appendChild(buildVitrine(cat, CATS.length - 1));
+    return cat;
+  }
+  function updateVitrineCounter(cat) {
+    var section = document.getElementById(cat[1]);
+    if (!section) return;
+    var sub = section.querySelector(".section-sub");
+    if (sub) sub.textContent = cat[2].length +
+      (cat[2].length === 1 ? " modelo" : " modelos") +
+      " · preço no Pix já com 5% OFF aplicado";
+  }
+  /* Trocar a categoria no admin move o card de vitrine de
+     verdade: modelo sai da lista antiga, entra na nova, o card
+     muda de trilho e busca/filtros leem a categoria nova.
+     "Os queridinhos" não se move (é destaque, não categoria). */
+  function moveModelToCategory(model, categoria) {
+    if (!categoria || !String(categoria).trim()) return;
+    var target = ensureCategory(categoria);
+    var current = null;
+    CATS.forEach(function (c) {
+      if (c[2].indexOf(model) !== -1) current = c;
+    });
+    if (current === target) {
+      CARD_REGISTRY.forEach(function (entry) {
+        if (entry.model === model) entry.catName = target[0];
+      });
+      return;
+    }
+    if (current) current[2].splice(current[2].indexOf(model), 1);
+    target[2].push(model);
+    var section = document.getElementById(target[1]);
+    var rail = section ? section.querySelector(".rail") : null;
+    CARD_REGISTRY.forEach(function (entry) {
+      if (entry.model !== model) return;
+      entry.catName = target[0];
+      if (rail) rail.appendChild(entry.card);
+    });
+    if (current) updateVitrineCounter(current);
+    updateVitrineCounter(target);
+    window.dispatchEvent(new Event("resize"));
+  }
+  /* Select de avaliações acompanha renomeação: a opção da peça
+     passa a valer o nome novo do banco (casada pela identidade,
+     não pelo texto antigo) */
+  function syncReviewProductOptions(models) {
+    var select = document.getElementById("av-produto");
+    if (!select) return;
+    models.forEach(function (model) {
+      var key = modelIdentityKey(model);
+      var opt = null;
+      Array.prototype.forEach.call(select.options, function (o) {
+        if (o.dataset && o.dataset.modelKey === key) opt = o;
+      });
+      if (!opt && model.embeddedName) {
+        Array.prototype.forEach.call(select.options, function (o) {
+          if (!opt && o.value === model.embeddedName &&
+              !(o.dataset && o.dataset.modelKey)) opt = o;
+        });
+      }
+      if (opt) {
+        opt.value = model.name;
+        opt.textContent = model.name;
+        if (opt.dataset) opt.dataset.modelKey = key;
+      }
+    });
+  }
+
   /* Peça que só existe no banco (cadastrada no admin): entra na
      vitrine da categoria dela com o mesmo card das demais. Se a
      categoria for nova, ganha uma vitrine própria no fim. */
@@ -7901,38 +8054,21 @@
       "Peça nova da THG Activewear";
     var model = {
       name: nome, detail: detail,
+      dbId: dbProduct.id != null ? Number(dbProduct.id) : null,
       price: Math.round(preco * 100) / 100,
       variants: variantes, dynamic: true, hidden: false,
       coverUrl: foto, media: parseProductMedia(dbProduct)
     };
-    var cat = null;
-    var categoriaNorm = normKey(categoria);
-    if (categoriaNorm === "macacoes" || categoriaNorm === "macaquinhos") {
-      categoriaNorm = normKey("Macacões e macaquinhos");
-    }
-    if (categoriaNorm === "conjuntos com legging" || categoriaNorm === "conjuntos com short") {
-      categoriaNorm = normKey("Conjuntos");
-    }
-    CATS.forEach(function (c) { if (normKey(c[0]) === categoriaNorm) cat = c; });
-    if (!cat) {
-      cat = [categoria, slugify(categoria) || "novidades", []];
-      CATS.push(cat);
-      var vitrinesEl = document.getElementById("vitrines");
-      if (vitrinesEl) vitrinesEl.appendChild(buildVitrine(cat, CATS.length - 1));
-      /* buildVitrine já montou os cards dos itens dela (nenhum
-         ainda); o card desta peça entra logo abaixo */
-    }
+    /* ensureCategory cria a vitrine se for categoria nova;
+       buildVitrine monta os cards dela (nenhum ainda) e o card
+       desta peça entra logo abaixo */
+    var cat = ensureCategory(categoria);
     cat[2].push(model);
     var section = document.getElementById(cat[1]);
     var rail = section ? section.querySelector(".rail") : null;
     if (rail) rail.appendChild(buildCard(model, cat[0]));
     /* Contador "N modelos" da vitrine acompanha */
-    if (section) {
-      var sub = section.querySelector(".section-sub");
-      if (sub) sub.textContent = cat[2].length +
-        (cat[2].length === 1 ? " modelo" : " modelos") +
-        " · preço no Pix já com 5% OFF aplicado";
-    }
+    updateVitrineCounter(cat);
     /* Cor nova também entra no filtro rápido de cores */
     var corSel = document.getElementById("filtros-cor");
     if (corSel) {
@@ -7954,11 +8090,12 @@
     /* E a peça nova pode receber avaliação */
     var avSelect = document.getElementById("av-produto");
     if (avSelect && !Array.prototype.some.call(avSelect.options, function (o) {
-      return o.value === nome;
+      return o.dataset && o.dataset.modelKey === modelIdentityKey(model);
     })) {
       var avOpt = document.createElement("option");
       avOpt.value = nome;
       avOpt.textContent = nome;
+      if (avOpt.dataset) avOpt.dataset.modelKey = modelIdentityKey(model);
       avSelect.appendChild(avOpt);
     }
     return model;
@@ -7991,7 +8128,30 @@
           if (dbProduct.id != null) {
             DB_PRODUCTS.push({ id: dbProduct.id, nome: dbProduct.nome });
           }
-          var model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
+          /* Identidade estável: id das 14 embutidas manda.
+             Renomear no admin não duplica nem perde o card, e
+             peça nova reutilizando nome de embutida removida
+             entra como peça nova, sem roubar o card dela. */
+          var dbId = dbProduct.id != null ? Number(dbProduct.id) : null;
+          var embeddedName = dbId != null ? EMBEDDED_DB_IDS[dbId] : null;
+          var model = null;
+          if (embeddedName) {
+            models.forEach(function (m) {
+              if (m.embeddedName &&
+                  canonicalNameKey(m.embeddedName) === canonicalNameKey(embeddedName)) {
+                model = m;
+              }
+            });
+          } else if (dbId != null && isFinite(dbId)) {
+            /* Id fora do mapa: só casa por nome com peça que já
+               veio do admin nesta carga, nunca com embutida */
+            model = matchByName(dbProduct.nome,
+              models.filter(function (m) { return !m.embeddedName; }),
+              function (m) { return m.name; });
+          } else {
+            /* Sem id (formato antigo): casamento por nome, como antes */
+            model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
+          }
           if (!model) {
             /* Peça cadastrada no admin: aparece sozinha na vitrine
                (oculta no banco, nem entra) */
@@ -8000,7 +8160,13 @@
             if (!model) return;
             models.push(model);
           }
-          seen[canonicalNameKey(model.name)] = true;
+          if (dbId != null && isFinite(dbId)) model.dbId = dbId;
+          /* Nome e categoria do admin valem no card: renomear
+             troca o título, trocar a categoria move de vitrine */
+          var nomeNovo = String(dbProduct.nome || "").trim().slice(0, 80);
+          if (nomeNovo) model.name = nomeNovo;
+          moveModelToCategory(model, dbProduct.categoria);
+          seen[modelIdentityKey(model)] = true;
           /* Ocultar no admin (ativo=false) esconde o card; a
              leitura pública pode nem trazer a peça oculta — nesse
              caso ela cai na regra de "sumiu do banco" abaixo */
@@ -8053,8 +8219,9 @@
            removida no admin: some da vitrine. (Banco fora do ar
            ou vazio não chega aqui — o fallback mantém tudo.) */
         models.forEach(function (m) {
-          if (!seen[canonicalNameKey(m.name)]) m.hidden = true;
+          if (!seen[modelIdentityKey(m)]) m.hidden = true;
         });
+        syncReviewProductOptions(models);
         refreshCardsFromCatalog();
       })
       .catch(function () { /* fallback: dados embutidos, sem erro visível */ });
@@ -8119,6 +8286,7 @@
       var opt = document.createElement("option");
       opt.value = m.name;
       opt.textContent = m.name;
+      if (opt.dataset) opt.dataset.modelKey = modelIdentityKey(m);
       productSelect.appendChild(opt);
     });
     productSelect.addEventListener("change", function () {
@@ -8455,7 +8623,16 @@
       var dbProduct = produtoNome
         ? matchByName(produtoNome, DB_PRODUCTS, function (p) { return p.nome; })
         : null;
-      return dbProduct ? dbProduct.id : null;
+      if (dbProduct) return dbProduct.id;
+      /* Opção ainda com o nome original de peça renomeada:
+         resolve pelo mapa de identidade */
+      var ids = Object.keys(EMBEDDED_DB_IDS);
+      for (var i = 0; i < ids.length; i++) {
+        if (canonicalNameKey(EMBEDDED_DB_IDS[ids[i]]) === canonicalNameKey(produtoNome)) {
+          return Number(ids[i]);
+        }
+      }
+      return null;
     }
     function applyProductSelection(produtoId) {
       if (produtoId == null) {
@@ -8467,7 +8644,16 @@
         if (String(p.id) === String(produtoId)) dbProduct = p;
       });
       if (!dbProduct) return false; /* catálogo ainda não chegou */
-      var model = matchByName(dbProduct.nome, allModels(), function (m) { return m.name; });
+      var embeddedName = EMBEDDED_DB_IDS[Number(produtoId)];
+      var model = null;
+      allModels().forEach(function (m) {
+        if (String(m.dbId) === String(produtoId)) model = m;
+        else if (!model && embeddedName && m.embeddedName &&
+            canonicalNameKey(m.embeddedName) === canonicalNameKey(embeddedName)) model = m;
+      });
+      if (!model) {
+        model = matchByName(dbProduct.nome, allModels(), function (m) { return m.name; });
+      }
       productSelect.value = model ? model.name : "";
       return true;
     }

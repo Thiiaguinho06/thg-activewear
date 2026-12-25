@@ -117,6 +117,31 @@
         c === "macacoes e macaquinhos") return "Macacões e macaquinhos";
     return "";
   }
+  // Bolinha de cor: mesmo mapa do site (index.html). Cor
+  // conhecida pinta a bolinha dela; desconhecida fica blush
+  // clarinha no site até ensinarmos a cor nova.
+  var SWATCH_COLORS = {
+    "preto": "#111111", "branco": "#ffffff", "off white": "#f5efe4",
+    "vermelho": "#b3232a", "vinho": "#722f37", "marsala": "#722f37",
+    "rosa": "#e88ca0", "rosa bailarina": "#e8a0b4", "pink": "#e0218a",
+    "fucsia": "#c2187a", "lilas": "#b794c4", "roxo": "#7b5ea7",
+    "roxo ametista": "#7b5ea7", "azul": "#3a6ea5", "azul sereno": "#7fb3d5",
+    "azul tiffany": "#3eb8b0", "verde agua": "#3fae9c",
+    "verde militar": "#556b2f", "verde": "#2e7d46", "amarelo": "#f2d24b",
+    "laranja": "#e67e22", "telha": "#b85c38", "terracota": "#c1663e",
+    "caramelo": "#c68e4e", "brownie": "#7b4b2a", "cacau": "#4e342e",
+    "marrom": "#5d4037", "bege": "#d9c3a5", "nude": "#dcbfa8",
+    "cinza": "#9e9e9e", "grafite": "#424242"
+  };
+  function swatchPreviewFor(cor) {
+    var key = String(cor || "").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    if (!key) return { hex: "#e3bcbf", known: false, empty: true };
+    return SWATCH_COLORS[key]
+      ? { hex: SWATCH_COLORS[key], known: true, empty: false }
+      : { hex: "#e3bcbf", known: false, empty: false };
+  }
   // Cadastro de produto novo (botão "Adicionar produto").
   function validProductInput(input) {
     input = input || {};
@@ -923,6 +948,7 @@
     mediaCounts: mediaCounts, assertMediaRoom: assertMediaRoom,
     stockSummary: stockSummary, friendlyMediaError: friendlyMediaError,
     validCouponInput: validCouponInput, validEmail: validEmail,
+    swatchPreviewFor: swatchPreviewFor,
     parseRecoveryHash: parseRecoveryHash,
     friendlyAuthError: friendlyAuthError
   };
@@ -949,6 +975,27 @@
   }
   function money(v) {
     return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+  // Prévia da bolinha ao digitar a cor (peça nova e cor nova
+  // em peça existente): pinta ao vivo com o mapa do site.
+  function colorPreviewHtml() {
+    return '<span class="color-preview"><span class="color-preview-dot" aria-hidden="true"></span>' +
+      '<span class="color-preview-note"></span></span>';
+  }
+  function paintColorPreview(input) {
+    if (!input) return;
+    var wrap = input.closest ? input.closest(".grow") : null;
+    if (!wrap) return;
+    var dot = wrap.querySelector(".color-preview-dot");
+    var note = wrap.querySelector(".color-preview-note");
+    if (!dot || !note) return;
+    var preview = swatchPreviewFor(input.value);
+    dot.style.background = preview.hex;
+    note.textContent = preview.empty
+      ? "Digite a cor pra ver a bolinha do site."
+      : preview.known
+        ? "Bolinha no site: assim, cor reconhecida."
+        : "Cor nova: no site a bolinha fica blush clarinha até ensinarmos essa cor.";
   }
   function toast(msg, err) {
     var t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
@@ -1212,7 +1259,8 @@
         html += "</div>";
       }
       vars.forEach(function (v) {
-        html += '<div class="variant"><span class="cor">' + esc(v.cor) +
+        html += '<div class="variant"><span class="color-preview-dot" aria-hidden="true" style="background:' +
+          swatchPreviewFor(v.cor).hex + '"></span><span class="cor">' + esc(v.cor) +
           (Number(v.estoque) === 0 ? ' <span class="stock-zero">esgotado</span>' : "") + "</span>" +
           '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="-1" aria-label="Diminuir estoque">−</button>' +
           '<input inputmode="numeric" id="stock-' + v.id + '" value="' + Number(v.estoque) + '" aria-label="Estoque de ' + esc(v.cor) + '">' +
@@ -1225,7 +1273,8 @@
       });
       html += '<div class="add-variant-row">' +
         '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
-        '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Lilás"></div>' +
+        '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Lilás">' +
+        colorPreviewHtml() + '</div>' +
         '<div class="stock"><label for="new-variant-estoque-' + p.id + '">Estoque</label>' +
         '<input id="new-variant-estoque-' + p.id + '" inputmode="numeric" value="1"></div>' +
         '<button type="button" class="secondary" data-add-variant="' + p.id + '">＋ Cor</button>' +
@@ -1233,6 +1282,8 @@
       html += "</article>";
     });
     $("products").innerHTML = html || '<p class="meta">Nenhuma peça encontrada.</p>';
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[id^="new-variant-cor-"]'), paintColorPreview);
   }
 
   function couponDiscountLabel(c) {
@@ -1623,10 +1674,12 @@
       row.className = "variant-row";
       row.innerHTML =
         '<div class="grow"><label>Cor</label>' +
-        '<input class="new-cor" maxlength="40" placeholder="Ex.: Marsala" value="' + esc(cor || "") + '"></div>' +
+        '<input class="new-cor" maxlength="40" placeholder="Ex.: Marsala" value="' + esc(cor || "") + '">' +
+        colorPreviewHtml() + '</div>' +
         '<div class="stock"><label>Estoque</label>' +
         '<input class="new-estoque" inputmode="numeric" value="' + esc(estoque == null ? "1" : estoque) + '"></div>' +
         '<button type="button" class="secondary" aria-label="Tirar esta cor">✕</button>';
+      paintColorPreview(row.querySelector(".new-cor"));
       row.querySelector("button").addEventListener("click", function () {
         if ($("new-variants").children.length > 1) row.remove();
         else toast("A peça precisa de pelo menos uma cor.", true);
@@ -1749,6 +1802,12 @@
     });
     $("reviews-approved").addEventListener("click", async function () {
       reviewsApproved = true; reviews = await act(function () { return client.listReviews(true); }); renderReviews();
+    });
+
+    document.body.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (t.classList && t.classList.contains("new-cor")) paintColorPreview(t);
+      else if (t.id && t.id.indexOf("new-variant-cor-") === 0) paintColorPreview(t);
     });
 
     document.body.addEventListener("click", async function (ev) {
