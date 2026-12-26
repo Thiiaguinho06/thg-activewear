@@ -1187,7 +1187,7 @@
         ? p.foto_url : null;
       html += '<article class="card"><div class="row"><h3>' + esc(p.nome) + '</h3>' +
         '<span class="badge shrink' + (p.ativo ? "" : " off") + '">' + (p.ativo ? "Na loja" : "Oculta") + "</span></div>" +
-        '<p class="meta">' + esc(p.categoria || "") + "</p>" +
+        '<p class="meta">' + esc(normalizeCategory(p.categoria) || p.categoria || "") + "</p>" +
         (foto ? '<img class="product-photo" src="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '" loading="lazy">' : "") +
         '<label>Preço de venda (R$)</label><div class="row">' +
         '<input inputmode="decimal" id="price-' + p.id + '" value="' + Number(p.preco).toFixed(2).replace(".", ",") + '">' +
@@ -1216,7 +1216,9 @@
           '<input id="edit-detail-' + p.id + '" maxlength="140" value="' +
             esc(p.descricao || "") + '" placeholder="Ex.: Poliamida de compressão · veste 34–42">' +
           '<label for="edit-photo-' + p.id + '">Foto de capa (trocar, opcional)</label>' +
-          '<input id="edit-photo-' + p.id + '" type="file" accept="image/jpeg,image/png,image/webp">' +
+          '<div class="file-picker"><span class="file-picker-btn">📷 Escolher foto</span>' +
+          '<span class="file-name">Nenhum arquivo escolhido</span>' +
+          '<input id="edit-photo-' + p.id + '" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
           '<p class="note">Sem escolher foto nova, a capa atual continua.</p>' +
           '<div class="row"><button type="button" data-edit-save="' + p.id + '">Salvar edição</button>' +
           '<button type="button" class="secondary" data-edit-cancel="' + p.id + '">Cancelar</button></div>' +
@@ -1250,8 +1252,10 @@
             html += '<p class="note">Nenhuma foto ou vídeo na galeria ainda.</p>';
           }
           html += '<label for="media-file-' + p.id + '">Adicionar foto ou vídeo curto</label>' +
+            '<div class="file-picker"><span class="file-picker-btn">📷 Escolher foto ou vídeo</span>' +
+            '<span class="file-name">Nenhum arquivo escolhido</span>' +
             '<input id="media-file-' + p.id + '" type="file" ' +
-            'accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">' +
+            'accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></div>' +
             '<p class="note">Foto JPG/PNG/WebP até 5 MB (o painel comprime). ' +
             "Vídeo MP4/WebM até 25 MB — curto, uns 10–15 segundos em pé.</p>" +
             '<p><button type="button" data-media-add="' + p.id + '">Enviar mídia</button></p>';
@@ -2034,6 +2038,14 @@
 
     document.body.addEventListener("change", async function (ev) {
       var t = ev.target;
+      if (t.type === "file") {
+        var picker = t.closest ? t.closest(".file-picker") : null;
+        var nameEl = picker ? picker.querySelector(".file-name") : null;
+        if (nameEl) {
+          nameEl.textContent = t.files && t.files[0]
+            ? t.files[0].name : "Nenhum arquivo escolhido";
+        }
+      }
       if (t.dataset.orderStatus) {
         if (!window.confirm("Mudar o status deste pedido para “" + STATUS_LABEL[t.value] + "”?")) {
           renderOrders(); return;
