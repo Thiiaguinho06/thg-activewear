@@ -94,6 +94,19 @@ button.danger-solid{background:var(--bad);color:#fff}
 .file-picker:focus-within{border-color:var(--wine);box-shadow:0 0 0 3px rgba(227,188,191,.4)}
 .file-name{font-size:.84rem;color:var(--muted);font-weight:600;word-break:break-all;min-width:0}
 #search{border-radius:999px;padding-left:1.1rem;box-shadow:0 3px 12px rgba(143,29,44,.05)}
+.grade-picker{display:flex;gap:.45rem;padding:.35rem;background:#fff7f8;border:1px solid var(--line);border-radius:999px}
+.grade-picker button{flex:1;background:transparent;color:var(--muted);box-shadow:none;padding:.55rem .3rem;font-size:.92rem}
+.grade-picker button:hover{color:var(--ink);transform:none}
+.grade-picker button[aria-pressed="true"]{background:linear-gradient(135deg,#a32436,var(--wine));color:#fff;box-shadow:0 6px 16px rgba(143,29,44,.25)}
+.grade-picker button:disabled{opacity:.45;cursor:not-allowed}
+.size-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem}
+.size-cell label{margin:.15rem 0 .3rem;text-align:center;font-size:.78rem}
+.size-cell input{text-align:center;padding:.65rem .2rem}
+.variant-row.grade,.add-variant-row.grade{flex-wrap:wrap}
+.variant-row.grade .grow,.add-variant-row.grade .grow{flex:1 1 100%}
+.variant-row.grade .size-grid,.add-variant-row.grade .size-grid{flex:1;min-width:12rem}
+.size-note{flex:1 1 100%;margin:.1rem 0 0}
+.badge.size-badge{background:var(--ink);color:#fff;padding:.14rem .5rem;font-size:.7rem}
 @media (max-width:520px){main{padding:.9rem .7rem 4rem}.card{padding:1rem}.tabs button{font-size:.84rem;padding:.5rem .15rem}.stock-summary{gap:.45rem}.stock-summary .stat{padding:.7rem .3rem}.stock-summary .stat strong{font-size:1.3rem}.product-actions button{min-width:calc(50% - .5rem)}.row{flex-wrap:wrap}.variant{gap:.35rem}.variant input{width:3.9rem}}
 </style>
 </head>
@@ -146,6 +159,7 @@ button.danger-solid{background:var(--bad);color:#fff}
     <div id="tab-produtos">
       <div id="stock-summary" class="stock-summary" aria-label="Resumo de estoque"></div>
       <div id="media-warning" class="error hidden" role="alert"></div>
+      <div id="sizes-warning" class="error hidden" role="alert"></div>
       <p><button type="button" id="add-product-toggle" class="add">＋ Adicionar produto</button></p>
       <form id="add-product-form" class="card hidden">
         <h3>Produto novo</h3>
@@ -165,6 +179,12 @@ button.danger-solid{background:var(--bad);color:#fff}
         <label for="new-photo">Foto da peça</label>
         <div class="file-picker"><span class="file-picker-btn">📷 Escolher foto</span><span class="file-name">Nenhum arquivo escolhido</span><input id="new-photo" type="file" accept="image/jpeg,image/png,image/webp" required></div>
         <img id="new-photo-preview" class="product-photo hidden" alt="Prévia da foto da peça">
+        <label>Grade de tamanhos</label>
+        <div class="grade-picker" role="group" aria-label="Grade de tamanhos">
+          <button type="button" id="grade-unico" aria-pressed="true">Tamanho único</button>
+          <button type="button" id="grade-grade" aria-pressed="false">P / M / G / GG</button>
+        </div>
+        <p class="note" id="grade-note">Peça tamanho único, como as atuais.</p>
         <label>Cores e estoque inicial</label>
         <div id="new-variants"></div>
         <p><button type="button" id="add-variant" class="secondary">＋ Adicionar cor</button></p>
@@ -258,16 +278,16 @@ button.danger-solid{background:var(--bad);color:#fff}
 </div>
 <div id="remove-variant-modal" class="modal-backdrop hidden">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="remove-variant-title" aria-describedby="remove-variant-text">
-    <h3 id="remove-variant-title">Remover cor?</h3>
+    <h3 id="remove-variant-title">Remover variante?</h3>
     <div id="remove-variant-text">
-      <p>Remover a cor <span class="piece" id="remove-variant-name"></span> de vez?</p>
-      <p>Ela some do card da loja e o estoque dela sai do painel. <strong>Isso é definitivo, não tem volta.</strong></p>
-      <p>Pra só pausar a venda dessa cor, deixa o estoque dela em <strong>0</strong>.</p>
+      <p>Remover <span class="piece" id="remove-variant-name"></span> de vez?</p>
+      <p>Some do card da loja e o estoque sai do painel. <strong>Isso é definitivo, não tem volta.</strong></p>
+      <p>Pra só pausar a venda, deixa o estoque em <strong>0</strong>.</p>
     </div>
     <div id="remove-variant-error" class="error hidden" role="alert"></div>
     <div class="modal-actions">
       <button type="button" id="remove-variant-cancel" class="secondary">Cancelar</button>
-      <button type="button" id="remove-variant-confirm" class="danger-solid">Remover cor</button>
+      <button type="button" id="remove-variant-confirm" class="danger-solid">Remover</button>
     </div>
   </div>
 </div>

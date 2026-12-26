@@ -142,7 +142,57 @@
       ? { hex: SWATCH_COLORS[key], known: true, empty: false }
       : { hex: "#e3bcbf", known: false, empty: false };
   }
+  // Tamanhos: peça atual é tamanho único; a segunda leva tem
+  // grade P/M/G (GG depois). A variante guarda o tamanho na
+  // coluna `tamanho` (supabase-tamanhos.sql); sem a coluna, o
+  // painel funciona como hoje e só a grade fica indisponível.
+  var SIZES = ["P", "M", "G", "GG"];
+  var SIZE_UNICO = "Único";
+  function normalizeSize(v) {
+    var t = String(v == null ? "" : v).trim().toUpperCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (SIZES.indexOf(t) !== -1) return t;
+    return SIZE_UNICO; // "Único", vazio ou desconhecido
+  }
+  // Tamanhos com grade presentes nas variantes da peça, na
+  // ordem P/M/G/GG. Vazio = peça tamanho único.
+  function productSizes(variantes) {
+    var found = {};
+    (Array.isArray(variantes) ? variantes : []).forEach(function (v) {
+      var t = normalizeSize(v && v.tamanho);
+      if (t !== SIZE_UNICO) found[t] = true;
+    });
+    return SIZES.filter(function (t) { return found[t]; });
+  }
+  function variantLabel(v) {
+    var cor = String((v && v.cor) || "").trim();
+    var t = normalizeSize(v && v.tamanho);
+    return t === SIZE_UNICO ? cor : cor + " · " + t;
+  }
+  // Expande {tamanhos:{P:1,M:2,...}} em variantes por tamanho.
+  // Tamanho em branco não cadastra (ex.: GG que ainda não
+  // chegou); preenchido tem que ser estoque válido.
+  function expandSizeStocks(cor, tamanhos) {
+    var rows = [];
+    SIZES.forEach(function (t) {
+      var raw = tamanhos ? tamanhos[t] : null;
+      if (raw == null || String(raw).trim() === "") return;
+      var estoque = validStock(raw);
+      if (estoque === null) {
+        throw new Error("Estoque do tamanho " + t + " da cor " + cor +
+          " inválido (0 a 9999, ou deixa em branco).");
+      }
+      rows.push({ cor: cor, tamanho: t, estoque: estoque });
+    });
+    if (!rows.length) {
+      throw new Error("Preenche o estoque de pelo menos um tamanho da cor " + cor + ".");
+    }
+    return rows;
+  }
+
   // Cadastro de produto novo (botão "Adicionar produto").
+  // input.grade: "unico" (padrão) ou "grade" (P/M/G/GG).
+  // Variante única: {cor, estoque}; com grade: {cor, tamanhos}.
   function validProductInput(input) {
     input = input || {};
     var nome = String(input.nome || "").trim();
@@ -153,7 +203,8 @@
     if (!categoria) throw new Error("Escolhe a categoria da peça: Conjuntos ou Macacões e macaquinhos.");
     if (descricao.length > 140) throw new Error("Descrição muito longa (máx. 140 letras).");
     if (preco === null) throw new Error("Preço de venda inválido.");
-    var seen = {}, variantes = [];
+    var grade = input.grade === "grade" ? "grade" : "unico";
+    var seen = {}, variantes = [], cores = 0;
     (Array.isArray(input.variantes) ? input.variantes : []).forEach(function (v) {
       var cor = String((v && v.cor) || "").trim();
       if (!cor) return;
@@ -161,14 +212,21 @@
       var key = cor.toLowerCase();
       if (seen[key]) throw new Error("Cor repetida: " + cor + ".");
       seen[key] = true;
-      var estoque = validStock(v.estoque);
-      if (estoque === null) throw new Error("Estoque de " + cor + " inválido (0 a 9999).");
-      variantes.push({ cor: cor, estoque: estoque });
+      cores++;
+      if (grade === "grade") {
+        expandSizeStocks(cor, v.tamanhos).forEach(function (row) {
+          variantes.push(row);
+        });
+      } else {
+        var estoque = validStock(v.estoque);
+        if (estoque === null) throw new Error("Estoque de " + cor + " inválido (0 a 9999).");
+        variantes.push({ cor: cor, tamanho: SIZE_UNICO, estoque: estoque });
+      }
     });
     if (!variantes.length) throw new Error("Coloca pelo menos uma cor com o estoque inicial.");
-    if (variantes.length > 12) throw new Error("Máximo de 12 cores por peça.");
+    if (cores > 12) throw new Error("Máximo de 12 cores por peça.");
     return {
-      nome: nome, categoria: categoria,
+      nome: nome, categoria: categoria, grade: grade,
       descricao: descricao || null, preco: preco, variantes: variantes
     };
   }
@@ -260,21 +318,48 @@
     if (descricao.length > 140) throw new Error("Descrição muito longa (máx. 140 letras).");
     return { nome: nome, categoria: categoria, descricao: descricao || null };
   }
-  // Cor nova em peça existente.
+  // Cor nova em peça existente: respeita a grade da peça.
+  // Peça com tamanhos pede estoque por tamanho ({tamanhos});
+  // tamanho único continua {cor, estoque}, como sempre.
   function validVariantInput(input, existing) {
     input = input || {};
     var cor = String(input.cor || "").trim();
     if (!cor || cor.length > 40) throw new Error("Nome da cor: de 1 a 40 letras.");
-    var estoque = validStock(input.estoque);
-    if (estoque === null) throw new Error("Estoque inicial inválido (0 a 9999).");
-    var seen = (Array.isArray(existing) ? existing : []).some(function (v) {
+    var list = Array.isArray(existing) ? existing : [];
+    var seen = list.some(function (v) {
       return String((v && v.cor) || "").trim().toLowerCase() === cor.toLowerCase();
     });
     if (seen) throw new Error("Essa peça já tem a cor " + cor + ".");
-    if (Array.isArray(existing) && existing.length >= 12) {
+    var distinctCores = {};
+    list.forEach(function (v) {
+      distinctCores[String((v && v.cor) || "").trim().toLowerCase()] = true;
+    });
+    if (Object.keys(distinctCores).length >= 12) {
       throw new Error("Máximo de 12 cores por peça.");
     }
-    return { cor: cor, estoque: estoque };
+    if (productSizes(list).length) {
+      var rows = expandSizeStocks(cor, input.tamanhos);
+      return {
+        cor: cor, variantes: rows,
+        estoque: rows.reduce(function (sum, r) { return sum + r.estoque; }, 0)
+      };
+    }
+    var estoque = validStock(input.estoque);
+    if (estoque === null) throw new Error("Estoque inicial inválido (0 a 9999).");
+    return {
+      cor: cor, estoque: estoque,
+      variantes: [{ cor: cor, tamanho: SIZE_UNICO, estoque: estoque }]
+    };
+  }
+  // Erro de coluna `tamanho` ainda não criada vira recado claro.
+  function friendlySizeError(e) {
+    var msg = String((e && e.message) || "");
+    if (/tamanho|PGRST204/i.test(msg)) {
+      return new Error("Falta rodar o SQL dos tamanhos no Supabase " +
+        "(supabase-tamanhos.sql). Depois disso a grade P/M/G/GG funciona; " +
+        "o resto do painel continua normal.");
+    }
+    return e;
   }
   // Galeria por peça: até 4 fotos + 1 vídeo curto.
   var MAX_MEDIA_PHOTOS = 4;
@@ -559,24 +644,27 @@
       updatePasswordWithRecoveryToken: updatePasswordWithRecoveryToken,
       logout: function () { saveSession(null); },
       listProducts: async function () {
-        try {
-          // Com a galeria (SQL de mídias rodado).
-          return await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)&order=nome.asc");
-        } catch (e) {
+        // Do mais completo pro mais antigo: galeria (mídias),
+        // tamanhos (coluna tamanho) e foto/descrição são SQLs
+        // separados — faltando um, lista sem ele e avisa a tela
+        // (mediaUnavailable / sizesUnavailable), sem quebrar.
+        var attempts = [
+          { q: "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho),produto_midias(id,tipo,url,ordem)" },
+          { q: "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho)", media: true },
+          { q: "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)", sizes: true },
+          { q: "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)", media: true, sizes: true },
+          { q: "id,nome,categoria,preco,ativo,variantes(id,cor,estoque)", media: true, sizes: true }
+        ];
+        var lastError = null;
+        for (var i = 0; i < attempts.length; i++) {
           try {
-            // Tabela de mídias ainda não existe: lista sem galeria
-            // e avisa a tela (mediaUnavailable), sem quebrar nada.
-            var semMidias = await rest("/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)&order=nome.asc");
-            semMidias.mediaUnavailable = true;
-            return semMidias;
-          } catch (e2) {
-            // Colunas foto_url/descricao ainda não existem (SQL
-            // novo não rodado): lista como antes.
-            var antigo = await rest("/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)&order=nome.asc");
-            antigo.mediaUnavailable = true;
-            return antigo;
-          }
+            var data = await rest("/produtos?select=" + attempts[i].q + "&order=nome.asc");
+            if (attempts[i].media) data.mediaUnavailable = true;
+            if (attempts[i].sizes) data.sizesUnavailable = true;
+            return data;
+          } catch (e) { lastError = e; }
         }
+        throw lastError;
       },
       // Editar nome/categoria/descrição (foto de capa à parte).
       updateProduct: function (id, input) {
@@ -597,19 +685,24 @@
       addVariant: async function (productId, input, existing) {
         if (!isId(productId)) throw new Error("Registro inválido.");
         var data = validVariantInput(input, existing);
+        // Tamanho só vai no corpo quando há grade: peça tamanho
+        // único cadastra igual a antes, mesmo sem a coluna
+        // `tamanho` no banco (o padrão dela é 'Único').
+        var rows = data.variantes.map(function (v) {
+          var row = { produto_id: Number(productId), cor: v.cor, estoque: v.estoque };
+          if (v.tamanho !== SIZE_UNICO) row.tamanho = v.tamanho;
+          return row;
+        });
         try {
           var created = await rest("/variantes", {
-            method: "POST",
-            body: JSON.stringify({
-              produto_id: Number(productId), cor: data.cor, estoque: data.estoque
-            })
+            method: "POST", body: JSON.stringify(rows)
           });
-          if (!Array.isArray(created) || !created.length) {
+          if (!Array.isArray(created) || created.length !== rows.length) {
             throw new Error("A cor não foi cadastrada — este login não tem permissão de dono.");
           }
-          return created[0];
+          return created;
         } catch (e) {
-          throw friendlyDbError(e);
+          throw friendlyDbError(friendlySizeError(e));
         }
       },
       deleteVariant: async function (variantId) {
@@ -623,8 +716,8 @@
           return true;
         } catch (e) {
           if (/23503|foreign key/i.test(String(e.message || ""))) {
-            throw new Error("O banco não deixou remover essa cor (tem registro ligado a ela). " +
-              "Deixa o estoque dela em 0 pra pausar a venda.");
+            throw new Error("O banco não deixou remover (tem registro ligado). " +
+              "Deixa o estoque em 0 pra pausar a venda.");
           }
           throw friendlyDbError(e);
         }
@@ -781,7 +874,9 @@
           }
           product = created[0];
           var rows = data.variantes.map(function (v) {
-            return { produto_id: product.id, cor: v.cor, estoque: v.estoque };
+            var row = { produto_id: product.id, cor: v.cor, estoque: v.estoque };
+            if (v.tamanho !== SIZE_UNICO) row.tamanho = v.tamanho;
+            return row;
           });
           var vars = await rest("/variantes", {
             method: "POST", body: JSON.stringify(rows)
@@ -799,7 +894,7 @@
               { method: "DELETE" }).catch(function () {});
           }
           await this.removeProductPhoto(photo.url);
-          throw friendlyDbError(e);
+          throw friendlyDbError(friendlySizeError(e));
         }
       },
       // Remove produto + variantes de vez (a foto do bucket sai
@@ -947,6 +1042,9 @@
     validMediaFile: validMediaFile, validProductMediaUrl: validProductMediaUrl,
     mediaCounts: mediaCounts, assertMediaRoom: assertMediaRoom,
     stockSummary: stockSummary, friendlyMediaError: friendlyMediaError,
+    SIZES: SIZES, SIZE_UNICO: SIZE_UNICO, normalizeSize: normalizeSize,
+    productSizes: productSizes, variantLabel: variantLabel,
+    friendlySizeError: friendlySizeError,
     validCouponInput: validCouponInput, validEmail: validEmail,
     swatchPreviewFor: swatchPreviewFor,
     parseRecoveryHash: parseRecoveryHash,
@@ -963,7 +1061,27 @@
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
   var coupons = [], couponLoadError = "";
-  var mediaUnavailable = false;
+  var mediaUnavailable = false, sizesUnavailable = false;
+  var newGrade = "unico"; // cadastro novo: "unico" ou "grade"
+  function syncGradePicker() {
+    if (sizesUnavailable) newGrade = "unico";
+    var unico = $("grade-unico"), grade = $("grade-grade");
+    if (unico) unico.setAttribute("aria-pressed", newGrade === "unico" ? "true" : "false");
+    if (grade) {
+      grade.setAttribute("aria-pressed", newGrade === "grade" ? "true" : "false");
+      grade.disabled = sizesUnavailable;
+      grade.title = sizesUnavailable
+        ? "Libera depois de rodar o supabase-tamanhos.sql" : "";
+    }
+    var note = $("grade-note");
+    if (note) {
+      note.textContent = sizesUnavailable
+        ? "Grade P/M/G/GG libera depois de rodar o supabase-tamanhos.sql no Supabase."
+        : newGrade === "grade"
+          ? "Estoque por tamanho em cada cor — deixa em branco o tamanho que ainda não chegou (ex.: GG)."
+          : "Peça tamanho único, como as atuais.";
+    }
+  }
   var editingIds = {}, mediaOpenIds = {};
   var recoveryAccessToken = null, recoveryRefreshToken = null;
   var savingNewPassword = false;
@@ -1100,7 +1218,7 @@
   function openRemoveVariantModal(product, variant, trigger) {
     pendingRemoveVariant = { product: product, variant: variant };
     removeVariantReturnFocus = trigger || null;
-    $("remove-variant-name").textContent = variant.cor + " — " + product.nome;
+    $("remove-variant-name").textContent = variantLabel(variant) + " — " + product.nome;
     showError("remove-variant-error", "");
     $("remove-variant-modal").classList.remove("hidden");
     $("remove-variant-cancel").focus();
@@ -1124,20 +1242,21 @@
     showError("remove-variant-error", "");
     try {
       await act(function () { return client.deleteVariant(target.variant.id); },
-        "Cor removida");
+        normalizeSize(target.variant.tamanho) === SIZE_UNICO
+          ? "Cor removida" : "Tamanho removido");
     } catch (e) {
       showError("remove-variant-error", e.message);
       removingVariant = false;
       $("remove-variant-cancel").disabled = false;
       $("remove-variant-confirm").disabled = false;
-      $("remove-variant-confirm").textContent = "Remover cor";
+      $("remove-variant-confirm").textContent = "Remover";
       $("remove-variant-cancel").focus();
       return;
     }
     removingVariant = false;
     $("remove-variant-cancel").disabled = false;
     $("remove-variant-confirm").disabled = false;
-    $("remove-variant-confirm").textContent = "Remover cor";
+    $("remove-variant-confirm").textContent = "Remover";
     pendingRemoveVariant = null;
     removeVariantReturnFocus = null;
     $("remove-variant-modal").classList.add("hidden");
@@ -1149,12 +1268,17 @@
     $("stock-summary").innerHTML =
       '<div class="stat"><strong>' + s.total + '</strong><span>peças em estoque</span></div>' +
       '<div class="stat' + (s.esgotadas ? " alert" : "") + '"><strong>' + s.esgotadas +
-        '</strong><span>cores esgotadas</span></div>' +
+        '</strong><span>variantes esgotadas</span></div>' +
       '<div class="stat' + (s.baixo ? " warn" : "") + '"><strong>' + s.baixo +
         '</strong><span>estoque baixo (1–2)</span></div>';
     showError("media-warning", mediaUnavailable
       ? "Galeria de foto e vídeo ainda não ativada: falta rodar o SQL " +
         "supabase-midias-produtos.sql no Supabase. O resto do painel funciona normal."
+      : "");
+    showError("sizes-warning", sizesUnavailable
+      ? "Tamanhos P/M/G/GG ainda não ativados: falta rodar o SQL " +
+        "supabase-tamanhos.sql no Supabase. Até lá, cadastro novo é tamanho único " +
+        "e o resto do painel funciona normal."
       : "");
   }
 
@@ -1177,9 +1301,15 @@
     var html = "";
     products.forEach(function (p) {
       var vars = (p.variantes || []).slice().sort(function (a, b) {
-        return String(a.cor).localeCompare(String(b.cor));
+        var byCor = String(a.cor).localeCompare(String(b.cor));
+        if (byCor) return byCor;
+        return SIZES.indexOf(normalizeSize(a.tamanho)) -
+          SIZES.indexOf(normalizeSize(b.tamanho));
       });
-      var hay = (p.nome + " " + vars.map(function (v) { return v.cor; }).join(" ")).toLowerCase();
+      var sizes = productSizes(vars);
+      var hay = (p.nome + " " + vars.map(function (v) {
+        return v.cor + " " + normalizeSize(v.tamanho);
+      }).join(" ")).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var fotoPrefix = String(cfg.SUPABASE_URL || "").replace(/\/+$/, "") +
         "/storage/v1/object/public/produtos/";
@@ -1187,7 +1317,10 @@
         ? p.foto_url : null;
       html += '<article class="card"><div class="row"><h3>' + esc(p.nome) + '</h3>' +
         '<span class="badge shrink' + (p.ativo ? "" : " off") + '">' + (p.ativo ? "Na loja" : "Oculta") + "</span></div>" +
-        '<p class="meta">' + esc(normalizeCategory(p.categoria) || p.categoria || "") + "</p>" +
+        '<p class="meta">' + esc(normalizeCategory(p.categoria) || p.categoria || "") +
+        (sizes.length
+          ? ' · tamanhos ' + sizes.join(" · ")
+          : ' · tamanho único') + "</p>" +
         (foto ? '<img class="product-photo" src="' + esc(foto) + '" alt="Foto de ' + esc(p.nome) + '" loading="lazy">' : "") +
         '<label>Preço de venda (R$)</label><div class="row">' +
         '<input inputmode="decimal" id="price-' + p.id + '" value="' + Number(p.preco).toFixed(2).replace(".", ",") + '">' +
@@ -1263,26 +1396,47 @@
         html += "</div>";
       }
       vars.forEach(function (v) {
+        var label = variantLabel(v);
+        var size = normalizeSize(v.tamanho);
         html += '<div class="variant"><span class="color-preview-dot" aria-hidden="true" style="background:' +
           swatchPreviewFor(v.cor).hex + '"></span><span class="cor">' + esc(v.cor) +
+          (size !== SIZE_UNICO
+            ? ' <span class="badge size-badge">' + esc(size) + "</span>" : "") +
           (Number(v.estoque) === 0 ? ' <span class="stock-zero">esgotado</span>' : "") + "</span>" +
-          '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="-1" aria-label="Diminuir estoque">−</button>' +
-          '<input inputmode="numeric" id="stock-' + v.id + '" value="' + Number(v.estoque) + '" aria-label="Estoque de ' + esc(v.cor) + '">' +
-          '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="1" aria-label="Aumentar estoque">+</button>' +
+          '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="-1" aria-label="Diminuir estoque de ' + esc(label) + '">−</button>' +
+          '<input inputmode="numeric" id="stock-' + v.id + '" value="' + Number(v.estoque) + '" aria-label="Estoque de ' + esc(label) + '">' +
+          '<button type="button" class="secondary" data-stock-delta="' + v.id + '" data-delta="1" aria-label="Aumentar estoque de ' + esc(label) + '">+</button>' +
           '<button type="button" data-stock-save="' + v.id + '">OK</button>' +
           '<button type="button" class="danger remove-variant" data-remove-variant="' + v.id +
-          '" data-variant-product-id="' + p.id + '" aria-label="Remover cor ' + esc(v.cor) + '"' +
+          '" data-variant-product-id="' + p.id + '" aria-label="Remover ' + esc(label) + '"' +
           (vars.length <= 1 ? ' disabled title="A peça precisa de pelo menos uma cor"' : "") +
           ">✕</button></div>";
       });
-      html += '<div class="add-variant-row">' +
-        '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
-        '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Lilás">' +
-        colorPreviewHtml() + '</div>' +
-        '<div class="stock"><label for="new-variant-estoque-' + p.id + '">Estoque</label>' +
-        '<input id="new-variant-estoque-' + p.id + '" inputmode="numeric" value="1"></div>' +
-        '<button type="button" class="secondary" data-add-variant="' + p.id + '">＋ Cor</button>' +
-        "</div>";
+      if (sizes.length) {
+        html += '<div class="add-variant-row grade">' +
+          '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
+          '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Cosmic">' +
+          colorPreviewHtml() + '</div>' +
+          '<div class="size-grid" role="group" aria-label="Estoque por tamanho">' +
+          SIZES.map(function (t) {
+            return '<div class="size-cell"><label for="new-variant-estoque-' + t + '-' + p.id + '">' +
+              t + '</label><input id="new-variant-estoque-' + t + '-' + p.id +
+              '" inputmode="numeric" placeholder="—" value="' +
+              (t === "GG" ? "" : "1") + '"></div>';
+          }).join("") + "</div>" +
+          '<button type="button" class="secondary" data-add-variant="' + p.id + '">＋ Cor</button>' +
+          '<p class="note size-note">Estoque por tamanho — deixa em branco o tamanho que ainda não chegou.</p>' +
+          "</div>";
+      } else {
+        html += '<div class="add-variant-row">' +
+          '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
+          '<input id="new-variant-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Lilás">' +
+          colorPreviewHtml() + '</div>' +
+          '<div class="stock"><label for="new-variant-estoque-' + p.id + '">Estoque</label>' +
+          '<input id="new-variant-estoque-' + p.id + '" inputmode="numeric" value="1"></div>' +
+          '<button type="button" class="secondary" data-add-variant="' + p.id + '">＋ Cor</button>' +
+          "</div>";
+      }
       html += "</article>";
     });
     $("products").innerHTML = html || '<p class="meta">Nenhuma peça encontrada.</p>';
@@ -1402,7 +1556,9 @@
         '<p class="meta">' + esc(when) + " · " + esc(o.cliente_nome || "Sem nome") +
         (o.cliente_whatsapp ? " · " + esc(o.cliente_whatsapp) : "") + "</p>" +
         '<ul class="items">' + items.map(function (i) {
-          return "<li>" + Number(i.quantidade || 1) + "× " + esc(i.produto) + " (" + esc(i.cor) + ") — " +
+          return "<li>" + Number(i.quantidade || 1) + "× " + esc(i.produto) + " (" + esc(i.cor) +
+            (i.tamanho && normalizeSize(i.tamanho) !== SIZE_UNICO
+              ? " · " + esc(normalizeSize(i.tamanho)) : "") + ") — " +
             money(Number(i.preco_unitario || 0) * Number(i.quantidade || 1)) + "</li>";
         }).join("") + "</ul>" +
         '<p><strong>' + money(o.total) + "</strong> · " + esc(o.forma_pagamento || "") +
@@ -1447,6 +1603,8 @@
   async function refreshProducts(render) {
     products = await client.listProducts();
     mediaUnavailable = !!products.mediaUnavailable;
+    sizesUnavailable = !!products.sizesUnavailable;
+    syncGradePicker();
     if (render !== false) renderProducts();
   }
 
@@ -1675,13 +1833,21 @@
     var photoPreviewUrl = null;
     function variantRow(cor, estoque) {
       var row = document.createElement("div");
-      row.className = "variant-row";
+      row.className = "variant-row" + (newGrade === "grade" ? " grade" : "");
       row.innerHTML =
         '<div class="grow"><label>Cor</label>' +
         '<input class="new-cor" maxlength="40" placeholder="Ex.: Marsala" value="' + esc(cor || "") + '">' +
         colorPreviewHtml() + '</div>' +
-        '<div class="stock"><label>Estoque</label>' +
-        '<input class="new-estoque" inputmode="numeric" value="' + esc(estoque == null ? "1" : estoque) + '"></div>' +
+        (newGrade === "grade"
+          ? '<div class="size-grid" role="group" aria-label="Estoque por tamanho">' +
+            SIZES.map(function (t) {
+              return '<div class="size-cell"><label>' + t + "</label>" +
+                '<input class="new-estoque-tamanho" data-tamanho="' + t +
+                '" inputmode="numeric" placeholder="—" value="' +
+                (t === "GG" ? "" : "1") + '"></div>';
+            }).join("") + "</div>"
+          : '<div class="stock"><label>Estoque</label>' +
+            '<input class="new-estoque" inputmode="numeric" value="' + esc(estoque == null ? "1" : estoque) + '"></div>') +
         '<button type="button" class="secondary" aria-label="Tirar esta cor">✕</button>';
       paintColorPreview(row.querySelector(".new-cor"));
       row.querySelector("button").addEventListener("click", function () {
@@ -1691,6 +1857,8 @@
       return row;
     }
     function resetAddForm() {
+      newGrade = "unico";
+      syncGradePicker();
       $("add-product-form").reset();
       $("new-variants").innerHTML = "";
       $("new-variants").appendChild(variantRow("", "1"));
@@ -1710,6 +1878,25 @@
       $("add-product-form").classList.add("hidden");
       resetAddForm();
     });
+    function setNewGrade(grade) {
+      if (grade === "grade" && sizesUnavailable) {
+        toast("Grade P/M/G/GG libera depois de rodar o supabase-tamanhos.sql.", true);
+        return;
+      }
+      if (newGrade === grade) return;
+      var cores = Array.prototype.map.call(
+        $("new-variants").querySelectorAll(".variant-row"), function (row) {
+          return row.querySelector(".new-cor").value;
+        });
+      newGrade = grade;
+      syncGradePicker();
+      $("new-variants").innerHTML = "";
+      (cores.length ? cores : [""]).forEach(function (cor) {
+        $("new-variants").appendChild(variantRow(cor, "1"));
+      });
+    }
+    $("grade-unico").addEventListener("click", function () { setNewGrade("unico"); });
+    $("grade-grade").addEventListener("click", function () { setNewGrade("grade"); });
     $("add-variant").addEventListener("click", function () {
       if ($("new-variants").children.length >= 12) {
         toast("Máximo de 12 cores por peça.", true); return;
@@ -1762,6 +1949,14 @@
       showError("add-product-error", "");
       var variantes = Array.prototype.map.call(
         $("new-variants").querySelectorAll(".variant-row"), function (row) {
+          if (newGrade === "grade") {
+            var tamanhos = {};
+            Array.prototype.forEach.call(
+              row.querySelectorAll(".new-estoque-tamanho"), function (inp) {
+                tamanhos[inp.dataset.tamanho] = inp.value;
+              });
+            return { cor: row.querySelector(".new-cor").value, tamanhos: tamanhos };
+          }
           return {
             cor: row.querySelector(".new-cor").value,
             estoque: row.querySelector(".new-estoque").value
@@ -1772,6 +1967,7 @@
         categoria: $("new-category").value,
         preco: $("new-price").value,
         descricao: $("new-detail").value,
+        grade: newGrade,
         variantes: variantes
       };
       $("add-product-save").disabled = true;
@@ -1916,10 +2112,16 @@
         var avid = t.dataset.addVariant;
         var aprod = findProduct(avid);
         if (!aprod) return;
-        var variantInput = {
-          cor: $("new-variant-cor-" + avid).value,
-          estoque: $("new-variant-estoque-" + avid).value
-        };
+        var variantInput = { cor: $("new-variant-cor-" + avid).value };
+        if (productSizes(aprod.variantes || []).length) {
+          variantInput.tamanhos = {};
+          SIZES.forEach(function (t) {
+            var inp = $("new-variant-estoque-" + t + "-" + avid);
+            variantInput.tamanhos[t] = inp ? inp.value : "";
+          });
+        } else {
+          variantInput.estoque = $("new-variant-estoque-" + avid).value;
+        }
         t.disabled = true;
         try {
           validVariantInput(variantInput, aprod.variantes || []);

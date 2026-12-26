@@ -2226,6 +2226,21 @@
   .card-color strong{color:var(--ink);font-weight:600}
   .color-status.last{color:#8f1d2c;font-weight:500}
   .color-status.sold{color:#8f1d2c;font-weight:600}
+  /* Seletor de tamanho: só aparece em peça com grade P/M/G/GG
+     (tamanho único nunca mostra). Pílulas na Jost, tamanho
+     esgotado riscado, escolhido em preto. */
+  .size-picker{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .size-picker[hidden]{display:none}
+  .size-btn{
+    min-width:40px;min-height:36px;padding:6px 12px;border-radius:999px;
+    border:1px solid rgba(17,17,17,.28);background:transparent;color:var(--ink);
+    font-family:var(--font-label);font-size:.84rem;font-weight:500;
+    letter-spacing:.06em;cursor:pointer;transition:background .15s ease,color .15s ease;
+  }
+  .size-btn:hover{border-color:var(--rose-deep)}
+  .size-btn:focus-visible{outline:2px solid var(--rose-deep);outline-offset:2px}
+  .size-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .size-btn.soldout{opacity:.45;text-decoration:line-through;text-decoration-thickness:1.5px}
   @media (max-width:720px){
     .swatches{gap:4px}
     .swatch{width:28px;height:32px;min-height:32px}
@@ -4917,6 +4932,60 @@
     if (model.embeddedName) return "emb:" + canonicalNameKey(model.embeddedName);
     return "name:" + canonicalNameKey(model.name);
   }
+  /* Tamanhos: peças atuais são tamanho único; a segunda leva
+     tem grade P/M/G/GG (coluna `tamanho` em variantes). No card,
+     a variante continua sendo a COR (uma bolinha por cor, sem
+     duplicar por tamanho) e ganha `sizes: [{t, stock}]` quando
+     tem grade; `stock` da cor é a soma dos tamanhos. */
+  var SIZE_ORDER = ["P", "M", "G", "GG"];
+  function normalizeSize(v) {
+    var t = String(v == null ? "" : v).trim().toUpperCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return SIZE_ORDER.indexOf(t) !== -1 ? t : "Único";
+  }
+  /* Agrupa as variantes do banco por cor somando o estoque e
+     juntando os tamanhos. Sem tamanho (banco antigo ou peça
+     tamanho único): sizes = null e nada muda no card. */
+  function groupDbVariants(dbVariantes) {
+    var byColor = {}, order = [];
+    (Array.isArray(dbVariantes) ? dbVariantes : []).forEach(function (v) {
+      if (!v || typeof v.cor !== "string" || !v.cor.trim()) return;
+      var cor = String(v.cor).trim().slice(0, 40);
+      var key = normKey(cor);
+      if (!byColor[key]) {
+        byColor[key] = { cor: cor, stock: 0, sizes: {}, hasSizes: false };
+        order.push(byColor[key]);
+      }
+      var g = byColor[key];
+      var estoque = parseInt(v.estoque, 10);
+      if (!isFinite(estoque) || estoque < 0) estoque = 0;
+      var tamanho = normalizeSize(v.tamanho);
+      g.stock += estoque;
+      if (tamanho !== "Único") g.hasSizes = true;
+      g.sizes[tamanho] = (g.sizes[tamanho] || 0) + estoque;
+    });
+    return order.map(function (g) {
+      var sizes = null;
+      if (g.hasSizes) {
+        sizes = SIZE_ORDER
+          .filter(function (t) { return t in g.sizes; })
+          .map(function (t) { return { t: t, stock: g.sizes[t] }; });
+        /* Mistura rara (Único + grade na mesma cor): o estoque
+           do Único entra como tamanho pra não sumir da venda */
+        if ("Único" in g.sizes && g.sizes["Único"] > 0) {
+          sizes.push({ t: "Único", stock: g.sizes["Único"] });
+        }
+      }
+      return { cor: g.cor, stock: g.stock, sizes: sizes };
+    });
+  }
+  function sizeStockOf(variant, size) {
+    if (!variant || !variant.sizes) return variant ? variant.stock : 0;
+    for (var i = 0; i < variant.sizes.length; i++) {
+      if (variant.sizes[i].t === size) return variant.sizes[i].stock;
+    }
+    return 0;
+  }
   function supabaseEnabled() {
     return !!SUPABASE_URL && !!SUPABASE_ANON_KEY &&
       SUPABASE_ANON_KEY !== "COLAR_AQUI_A_CHAVE_PUBLICA";
@@ -5174,6 +5243,17 @@
     if (typeof opts.variant === "number" && variants[opts.variant]) {
       selected = opts.variant;
     }
+    /* Tamanho escolhido (só em peça com grade): padrão é o
+       primeiro tamanho com estoque da cor selecionada */
+    var selectedSize = null, userPickedSize = false;
+    function defaultSizeFor(v) {
+      if (!v || !v.sizes || !v.sizes.length) return null;
+      for (var i = 0; i < v.sizes.length; i++) {
+        if (v.sizes[i].stock > 0) return v.sizes[i].t;
+      }
+      return v.sizes[0].t;
+    }
+    selectedSize = defaultSizeFor(variants[selected]);
     var photoIdx = 0;
 
     /* Só bolinhas numa linha: o nome da cor selecionada aparece
@@ -5235,6 +5315,7 @@
         '<p class="card-detail">' + escapeHtml(detail) + "</p>" +
         swatchesHtml +
         '<p class="card-color" aria-live="polite"></p>' +
+        '<div class="size-picker" role="group" aria-label="Escolha o tamanho" hidden></div>' +
         '<div class="price"></div>' +
         '<div class="card-actions"></div>' +
         /* Aviso de cor ilustrativa por último: aparece só em
@@ -5252,6 +5333,7 @@
     var realBadge = card.querySelector(".real-badge");
     var toggleBtn = card.querySelector(".photo-toggle");
     var colorEl = card.querySelector(".card-color");
+    var sizePickerEl = card.querySelector(".size-picker");
     var noteEl = card.querySelector(".photo-note");
     var actionsEl = card.querySelector(".card-actions");
     var priceEl = card.querySelector(".price");
@@ -5425,7 +5507,23 @@
       if (nameEl) nameEl.textContent = name;
       var price = model.price;
       var v = variants[selected];
-      var soldOut = !v.stock;
+      /* Grade: se o tamanho escolhido sumiu da cor (admin
+         removeu), volta pro primeiro com estoque; se a cliente
+         não escolheu tamanho e o padrão esgotou, pula pra um
+         com estoque — escolha dela nunca é atropelada */
+      if (v.sizes && v.sizes.length) {
+        var sizeExists = v.sizes.some(function (sz) { return sz.t === selectedSize; });
+        if (!sizeExists) { selectedSize = defaultSizeFor(v); userPickedSize = false; }
+        else if (!userPickedSize && !sizeStockOf(v, selectedSize)) {
+          selectedSize = defaultSizeFor(v);
+        }
+      } else {
+        selectedSize = null;
+      }
+      var effStock = v.sizes ? sizeStockOf(v, selectedSize) : v.stock;
+      var sizeLabel = selectedSize && selectedSize !== "Único"
+        ? " · tamanho " + selectedSize : "";
+      var soldOut = !effStock;
       var isPhoto = Array.isArray(v.img) || !!v.imgUrl;
       /* Foto recolorida ou de outra cor não ganha o selo "Foto real";
          foto enviada pelo dono no admin é foto real da peça */
@@ -5446,7 +5544,7 @@
           : "Foto ilustrativa do modelo — " + name) + (soldOut ? " — esgotado" : "");
       photoWrap.setAttribute("aria-label", "Ampliar foto de " + name + " na cor " + v.c);
       soldBadge.hidden = !soldOut;
-      stockBadge.hidden = v.stock !== 1;
+      stockBadge.hidden = effStock !== 1;
       realBadge.hidden = !isReal;
       /* Hover recomeça do zero a cada cor: sem segunda foto velha */
       altEl.removeAttribute("src");
@@ -5479,9 +5577,26 @@
       /* Uma linha só: nome da cor + disponibilidade em texto pequeno.
          O aviso forte de última peça continua no selo sobre a foto. */
       colorEl.innerHTML = "<strong>" + escapeHtml(v.c) + "</strong>" +
+        (selectedSize && selectedSize !== "Único"
+          ? " <strong>· " + escapeHtml(selectedSize) + "</strong>" : "") +
         (soldOut ? ' <span class="color-status sold">· esgotada</span>'
-          : v.stock === 1 ? ' <span class="color-status last">· última peça</span>'
-          : ' <span class="color-status">· ' + v.stock + " disponíveis</span>");
+          : effStock === 1 ? ' <span class="color-status last">· última peça</span>'
+          : ' <span class="color-status">· ' + effStock + " disponíveis</span>");
+      /* Seletor de tamanho: só em peça com grade */
+      if (v.sizes && v.sizes.length) {
+        sizePickerEl.hidden = false;
+        sizePickerEl.innerHTML = v.sizes.map(function (sz) {
+          return '<button type="button" class="size-btn' + (sz.stock ? "" : " soldout") +
+            '" data-size="' + escapeHtml(sz.t) + '" aria-pressed="' +
+            (sz.t === selectedSize ? "true" : "false") +
+            '" aria-label="Tamanho ' + escapeHtml(sz.t) +
+            (!sz.stock ? " — esgotado" : sz.stock === 1 ? " — última peça" : "") +
+            '">' + escapeHtml(sz.t) + "</button>";
+        }).join("");
+      } else {
+        sizePickerEl.hidden = true;
+        sizePickerEl.innerHTML = "";
+      }
       if (v.note) { noteEl.textContent = v.note; noteEl.hidden = false; }
       else noteEl.hidden = true;
 
@@ -5515,9 +5630,10 @@
       });
 
       var shareMsg = "Olha essa peça da THG Activewear: " + name + " na cor " + v.c +
+        sizeLabel +
         (price ? " — " + brl(price * 0.95) + " no Pix (5% OFF)" : "") +
-        (soldOut ? " (essa cor está esgotada, mas tem outras opções no site)" :
-          v.stock === 1 ? " — e é a última peça nessa cor!" : "") +
+        (soldOut ? " (essa opção está esgotada, mas tem outras no site)" :
+          effStock === 1 ? " — e é a última peça!" : "") +
         " Vê aqui: " + SITE_URL + "#" + shareSlug;
       var shareHref = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
       var shareHtml =
@@ -5527,24 +5643,27 @@
       if (soldOut) {
         actionsEl.innerHTML =
           '<button type="button" class="add-cart" disabled aria-disabled="true" aria-label="' +
-            name + " na cor " + v.c + ' esgotado">' + BAG_ICON + "Esgotado</button>" +
+            name + " na cor " + v.c + sizeLabel + ' esgotado">' + BAG_ICON + "Esgotado</button>" +
           '<div class="card-actions-row">' +
             '<span class="card-cta direct disabled" aria-disabled="true">' +
               WA_ICON + "Indisponível</span>" + shareHtml +
           "</div>";
       } else {
-        var msg = "Oi! Vim pelo site da THG e quero o " + name + " na cor " + v.c + ".";
+        var msg = "Oi! Vim pelo site da THG e quero o " + name + " na cor " + v.c +
+          sizeLabel + ".";
         var href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
         actionsEl.innerHTML =
           '<button type="button" class="add-cart" aria-label="Adicionar ' + escapeHtml(name) +
-            " na cor " + escapeHtml(v.c) + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
+            " na cor " + escapeHtml(v.c) + sizeLabel + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
           '<div class="card-actions-row">' +
             '<a class="card-cta direct" href="' + href + '" target="_blank" rel="noopener" aria-label="Pedir ' +
-              name + " na cor " + v.c + ' direto pelo WhatsApp">' +
+              name + " na cor " + v.c + sizeLabel + ' direto pelo WhatsApp">' +
               WA_ICON + "Pedir direto</a>" + shareHtml +
           "</div>";
         actionsEl.querySelector(".add-cart").addEventListener("click", function () {
-          addToCart({ name: name, identity: modelIdentityKey(model), color: v.c, price: price, stock: v.stock, photo: variantPhoto(v) });
+          addToCart({ name: name, identity: modelIdentityKey(model), color: v.c,
+            size: selectedSize && selectedSize !== "Único" ? selectedSize : null,
+            price: price, stock: effStock, photo: variantPhoto(v) });
         });
       }
     }
@@ -5556,7 +5675,16 @@
       if (!btn) return;
       userPicked = true;
       selected = parseInt(btn.getAttribute("data-idx"), 10);
+      userPickedSize = false;
+      selectedSize = defaultSizeFor(variants[selected]);
       mediaIdx = 0;
+      update();
+    });
+    sizePickerEl.addEventListener("click", function (e) {
+      var btn = e.target.closest(".size-btn");
+      if (!btn) return;
+      userPickedSize = true;
+      selectedSize = btn.getAttribute("data-size");
       update();
     });
 
@@ -5668,6 +5796,8 @@
       if (idx >= 0 && idx < variants.length) {
         userPicked = true;
         selected = idx;
+        userPickedSize = false;
+        selectedSize = defaultSizeFor(variants[selected]);
         mediaIdx = 0;
         update();
       }
@@ -5678,7 +5808,12 @@
     card._refresh = function () {
       if (!userPicked && !fixedVariant && !variants[selected].stock) {
         for (var k = 0; k < variants.length; k++) {
-          if (variants[k].stock > 0) { selected = k; break; }
+          if (variants[k].stock > 0) {
+            selected = k;
+            userPickedSize = false;
+            selectedSize = defaultSizeFor(variants[selected]);
+            break;
+          }
         }
       }
       update();
@@ -5777,7 +5912,7 @@
      vê um aviso gentil e o WhatsApp continua funcionando. */
   var DELIVERY_FEE = 10;
   var PIX_DISCOUNT = 0.05;
-  var cart = []; /* {key,name,color,price,stock,photo,qty} */
+  var cart = []; /* {key,name,color,size,price,stock,photo,qty} */
   /* Cupom aplicado e validado pelo servidor:
      {codigo,tipo,valor,compraMinima} ou null. O desconto é
      recalculado aqui a cada mudança da sacola, mas quem manda
@@ -5957,7 +6092,8 @@
       body: JSON.stringify({
         cep_destino: digits,
         itens: cart.map(function (item) {
-          return { nome: item.name, cor: item.color, quantidade: item.qty };
+          return { nome: item.name, cor: item.color,
+            tamanho: item.size || null, quantidade: item.qty };
         })
       })
     };
@@ -6152,7 +6288,8 @@
   function checkoutHref(order) {
     var lines = ["Oi! Quero fazer um pedido pelo site da THG Activewear:", ""];
     order.items.forEach(function (item) {
-      var line = "• " + item.qty + "x " + item.name + " (" + item.color + ")";
+      var line = "• " + item.qty + "x " + item.name + " (" + item.color +
+        (item.size ? " · tamanho " + item.size : "") + ")";
       line += item.price ? " — " + brl(item.price * item.qty) : " — valor a consultar";
       lines.push(line);
     });
@@ -6258,6 +6395,7 @@
         '<div class="cart-item-info">' +
           '<p class="cart-item-name">' + item.name + "</p>" +
           '<p class="cart-item-color">Cor: ' + item.color +
+            (item.size ? " · Tamanho: " + item.size : "") +
             (item.stock > 1 ? " · " + item.stock + " disponíveis" : " · última peça") + "</p>" +
           '<p class="cart-item-price">' + priceHtml + "</p>" +
           '<div class="cart-item-row">' +
@@ -6512,7 +6650,8 @@
 
   function addToCart(product) {
     if (!product.stock) return; /* peça esgotada nunca entra na sacola */
-    var key = (product.identity || product.name) + "|" + product.color;
+    var key = (product.identity || product.name) + "|" + product.color +
+      "|" + (product.size || "");
     var existing = null;
     cart.forEach(function (item) { if (item.key === key) existing = item; });
     if (existing) {
@@ -6520,6 +6659,7 @@
     } else {
       cart.push({
         key: key, name: product.name, identity: product.identity || null, color: product.color,
+        size: product.size || null,
         price: product.price, stock: product.stock, photo: product.photo, qty: 1
       });
     }
@@ -6762,16 +6902,19 @@
       return {
         produto: item.name,
         cor: item.color,
+        tamanho: item.size || null,
         quantidade: item.qty,
         preco_unitario: item.price != null ? item.price : null
       };
     });
   }
-  /* Itens como a API espera: só produto, cor e quantidade — preço
-     e total quem calcula é o servidor, a partir do banco. */
+  /* Itens como a API espera: produto, cor, tamanho (quando a
+     peça tem grade) e quantidade — preço e total quem calcula
+     é o servidor, a partir do banco. */
   function orderItemsRequest(order) {
     return order.items.map(function (item) {
-      return { produto: item.name, cor: item.color, quantidade: item.qty };
+      return { produto: item.name, cor: item.color,
+        tamanho: item.size || null, quantidade: item.qty };
     });
   }
   function orderTotal(order) {
@@ -7041,7 +7184,8 @@
       if (hasItems) {
         lines.push("");
         summary.itens.forEach(function (item) {
-          var line = "• " + item.quantidade + "x " + item.produto + " (" + item.cor + ")";
+          var line = "• " + item.quantidade + "x " + item.produto + " (" + item.cor +
+            (item.tamanho ? " · tamanho " + item.tamanho : "") + ")";
           if (typeof item.preco_unitario === "number") {
             line += " — " + brl(item.preco_unitario * item.quantidade);
           }
@@ -7871,9 +8015,9 @@
         if (!variant) return true;
         item.name = model.name;
         item.identity = modelIdentityKey(model);
-        item.key = item.identity + "|" + item.color;
+        item.key = item.identity + "|" + item.color + "|" + (item.size || "");
         item.price = model.price;
-        item.stock = variant.stock;
+        item.stock = item.size ? sizeStockOf(variant, item.size) : variant.stock;
         if (item.qty > item.stock) item.qty = item.stock;
         return item.stock > 0;
       });
@@ -8037,14 +8181,14 @@
     var nome = String(dbProduct.nome || "").trim().slice(0, 80);
     var preco = Number(dbProduct.preco);
     var foto = validProductPhotoUrl(dbProduct.foto_url);
-    var variantes = (Array.isArray(dbProduct.variantes) ? dbProduct.variantes : [])
-      .filter(function (v) { return v && typeof v.cor === "string" && v.cor.trim(); })
-      .map(function (v) {
-        var estoque = parseInt(v.estoque, 10);
+    var variantes = groupDbVariants(dbProduct.variantes)
+      .slice(0, 12)
+      .map(function (g) {
         return {
-          c: String(v.cor).trim().slice(0, 40),
-          s: swatchFor(v.cor),
-          stock: isFinite(estoque) && estoque > 0 ? estoque : 0,
+          c: g.cor,
+          s: swatchFor(g.cor),
+          stock: g.stock,
+          sizes: g.sizes,
           imgUrl: foto
         };
       });
@@ -8103,22 +8247,26 @@
 
   function syncCatalogFromSupabase() {
     if (!supabaseEnabled()) return; /* chave placeholder: nem tenta */
-    /* Com galeria (SQL de mídias rodado); sem a tabela, tenta com
-       foto/descrição; sem as colunas, do jeito antigo — o site
-       nunca quebra por causa de SQL ainda não rodado */
-    supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)")
-      .then(function (res) {
-        if (res.ok) return res.json();
-        return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)")
-          .then(function (res2) {
-            if (res2.ok) return res2.json();
-            return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)")
-              .then(function (res3) {
-                if (!res3.ok) throw new Error("supabase");
-                return res3.json();
-              });
-          });
-      })
+    /* Do mais completo pro mais antigo: galeria (mídias),
+       tamanhos (coluna tamanho) e foto/descrição são SQLs
+       separados — faltando um, lê sem ele; o site nunca quebra
+       por causa de SQL ainda não rodado */
+    var catalogSelects = [
+      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho),produto_midias(id,tipo,url,ordem)",
+      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho)",
+      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)",
+      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)",
+      "id,nome,categoria,preco,ativo,variantes(id,cor,estoque)"
+    ];
+    function fetchCatalog(i) {
+      return supabaseFetch("/rest/v1/produtos?select=" + catalogSelects[i])
+        .then(function (res) {
+          if (res.ok) return res.json();
+          if (i + 1 >= catalogSelects.length) throw new Error("supabase");
+          return fetchCatalog(i + 1);
+        });
+    }
+    fetchCatalog(0)
       .then(function (data) {
         if (!Array.isArray(data) || !data.length) return;
         var models = allModels();
@@ -8184,14 +8332,16 @@
           model.media = parseProductMedia(dbProduct);
           if (Array.isArray(dbProduct.variantes)) {
             var seenColors = {};
-            dbProduct.variantes.forEach(function (dbVariant) {
-              if (!dbVariant || typeof dbVariant.cor !== "string") return;
-              var variant = matchByName(dbVariant.cor, model.variants, function (v) { return v.c; });
+            /* Agrupa por cor: grade P/M/G/GG vira sizes dentro
+               da cor, estoque da cor é a soma — bolinha não
+               duplica por tamanho */
+            groupDbVariants(dbProduct.variantes).forEach(function (grupo) {
+              var variant = matchByName(grupo.cor, model.variants, function (v) { return v.c; });
               if (!variant) {
                 /* Cor nova cadastrada no admin em peça embutida:
                    entra no card com a foto de capa (ou a da
                    primeira cor, avisando que é de outra cor) */
-                var corNova = String(dbVariant.cor).trim().slice(0, 40);
+                var corNova = grupo.cor;
                 if (!corNova || model.variants.length >= 12) return;
                 var primeira = model.variants[0] || {};
                 variant = {
@@ -8206,12 +8356,15 @@
                 model.variants.push(variant);
               }
               seenColors[normKey(variant.c)] = true;
-              var estoque = parseInt(dbVariant.estoque, 10);
-              if (isFinite(estoque) && estoque >= 0) variant.stock = estoque;
+              variant.stock = grupo.stock;
+              variant.sizes = grupo.sizes;
             });
             /* Cor que saiu do cadastro não vende mais pelo card */
             model.variants.forEach(function (v) {
-              if (!seenColors[normKey(v.c)]) v.stock = 0;
+              if (!seenColors[normKey(v.c)]) {
+                v.stock = 0;
+                if (v.sizes) v.sizes.forEach(function (sz) { sz.stock = 0; });
+              }
             });
           }
         });
