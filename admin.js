@@ -131,7 +131,7 @@
     "laranja": "#e67e22", "telha": "#b85c38", "terracota": "#c1663e",
     "caramelo": "#c68e4e", "brownie": "#7b4b2a", "cacau": "#4e342e",
     "marrom": "#5d4037", "bege": "#d9c3a5", "nude": "#dcbfa8",
-    "cinza": "#9e9e9e", "grafite": "#424242", "cosmic": "#4b2e83"
+    "cinza": "#9e9e9e", "grafite": "#424242", "cosmic": "#6666a3"
   };
   function swatchPreviewFor(cor) {
     var key = String(cor || "").toLowerCase()
