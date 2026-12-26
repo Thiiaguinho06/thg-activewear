@@ -329,7 +329,8 @@
     var seen = list.some(function (v) {
       return String((v && v.cor) || "").trim().toLowerCase() === cor.toLowerCase();
     });
-    if (seen) throw new Error("Essa peça já tem a cor " + cor + ".");
+    if (seen) throw new Error("Essa peça já tem a cor " + cor +
+      ". Pra colocar tamanhos nela, usa o botão Adicionar tamanhos.");
     var distinctCores = {};
     list.forEach(function (v) {
       distinctCores[String((v && v.cor) || "").trim().toLowerCase()] = true;
@@ -351,9 +352,56 @@
       variantes: [{ cor: cor, tamanho: SIZE_UNICO, estoque: estoque }]
     };
   }
+  // Adicionar tamanhos a uma peça que já existe (ex.: Macacão
+  // Satto, hoje tamanho único, volta flare P/M/G). A cor pode
+  // ser uma que a peça já tem — cria só os tamanhos que faltam,
+  // sem apagar a variante 'Único' — ou uma cor nova já com
+  // grade. Tamanho em branco não cria; 0 cria esgotado.
+  function validAddSizesInput(input, existing) {
+    input = input || {};
+    var corInput = String(input.cor || "").trim();
+    if (!corInput || corInput.length > 40) {
+      throw new Error("Escolhe a cor ou escreve a cor nova (de 1 a 40 letras).");
+    }
+    var list = Array.isArray(existing) ? existing : [];
+    var corKey = corInput.toLowerCase();
+    var existingCor = null;
+    var distinctCores = {};
+    list.forEach(function (v) {
+      var c = String((v && v.cor) || "").trim();
+      if (!c) return;
+      distinctCores[c.toLowerCase()] = true;
+      if (c.toLowerCase() === corKey && !existingCor) existingCor = c;
+    });
+    // Cor que já existe mantém a grafia do cadastro, pra não
+    // nascer uma segunda bolinha por diferença de maiúscula.
+    var cor = existingCor || corInput;
+    if (!existingCor && Object.keys(distinctCores).length >= 12) {
+      throw new Error("Máximo de 12 cores por peça.");
+    }
+    var rows = expandSizeStocks(cor, input.tamanhos);
+    rows.forEach(function (row) {
+      var dup = list.some(function (v) {
+        return String((v && v.cor) || "").trim().toLowerCase() === corKey &&
+          normalizeSize(v && v.tamanho) === row.tamanho;
+      });
+      if (dup) {
+        throw new Error("Essa peça já tem " + cor + " · " + row.tamanho +
+          ". Pra mudar o estoque dele, usa a lista de variantes acima.");
+      }
+    });
+    return {
+      cor: cor, novaCor: !existingCor, variantes: rows,
+      estoque: rows.reduce(function (sum, r) { return sum + r.estoque; }, 0)
+    };
+  }
   // Erro de coluna `tamanho` ainda não criada vira recado claro.
   function friendlySizeError(e) {
     var msg = String((e && e.message) || "");
+    if (/23505|duplicate key|variantes_produto_cor_tamanho/i.test(msg)) {
+      return new Error("Essa cor já tem esse tamanho nessa peça. " +
+        "Confere a lista de variantes e edita o estoque por lá.");
+    }
     if (/tamanho|PGRST204/i.test(msg)) {
       return new Error("Falta rodar o SQL dos tamanhos no Supabase " +
         "(supabase-tamanhos.sql). Depois disso a grade P/M/G/GG funciona; " +
@@ -705,6 +753,30 @@
           throw friendlyDbError(friendlySizeError(e));
         }
       },
+      // Adiciona tamanhos (P/M/G/GG) a uma cor existente ou
+      // nova de uma peça que já existe, sem tocar nas variantes
+      // atuais (a 'Único' continua lá até ele remover na mão).
+      addSizes: async function (productId, input, existing) {
+        if (!isId(productId)) throw new Error("Registro inválido.");
+        var data = validAddSizesInput(input, existing);
+        var rows = data.variantes.map(function (v) {
+          return {
+            produto_id: Number(productId), cor: v.cor,
+            tamanho: v.tamanho, estoque: v.estoque
+          };
+        });
+        try {
+          var created = await rest("/variantes", {
+            method: "POST", body: JSON.stringify(rows)
+          });
+          if (!Array.isArray(created) || created.length !== rows.length) {
+            throw new Error("Os tamanhos não foram cadastrados — este login não tem permissão de dono.");
+          }
+          return created;
+        } catch (e) {
+          throw friendlyDbError(friendlySizeError(e));
+        }
+      },
       deleteVariant: async function (variantId) {
         if (!isId(variantId)) throw new Error("Registro inválido.");
         try {
@@ -1039,6 +1111,7 @@
     validProductInput: validProductInput, validPhotoFile: validPhotoFile,
     validProductEditInput: validProductEditInput,
     validVariantInput: validVariantInput,
+    validAddSizesInput: validAddSizesInput,
     validMediaFile: validMediaFile, validProductMediaUrl: validProductMediaUrl,
     mediaCounts: mediaCounts, assertMediaRoom: assertMediaRoom,
     stockSummary: stockSummary, friendlyMediaError: friendlyMediaError,
@@ -1082,7 +1155,7 @@
           : "Peça tamanho único, como as atuais.";
     }
   }
-  var editingIds = {}, mediaOpenIds = {};
+  var editingIds = {}, mediaOpenIds = {}, sizesOpenIds = {};
   var recoveryAccessToken = null, recoveryRefreshToken = null;
   var savingNewPassword = false;
 
@@ -1412,6 +1485,63 @@
           (vars.length <= 1 ? ' disabled title="A peça precisa de pelo menos uma cor"' : "") +
           ">✕</button></div>";
       });
+      // Adicionar tamanhos a esta peça: cor que já existe ganha
+      // os tamanhos que faltam (ex.: Satto vermelho 'Único'
+      // esgotado ganha P/M/G flare) ou cor nova já com grade.
+      var distinctCores = [];
+      vars.forEach(function (v) {
+        var c = String(v.cor || "").trim();
+        if (c && !distinctCores.some(function (x) {
+          return x.toLowerCase() === c.toLowerCase();
+        })) distinctCores.push(c);
+      });
+      var firstCorSizes = {};
+      if (distinctCores.length) {
+        vars.forEach(function (v) {
+          if (String(v.cor || "").trim().toLowerCase() ===
+              distinctCores[0].toLowerCase()) {
+            firstCorSizes[normalizeSize(v.tamanho)] = true;
+          }
+        });
+      }
+      html += '<div class="add-sizes-row">' +
+        '<button type="button" class="secondary" data-add-sizes-product="' + p.id + '"' +
+        (sizesUnavailable
+          ? ' disabled title="Libera depois de rodar o supabase-tamanhos.sql"' : "") +
+        ">" + (sizesOpenIds[p.id]
+          ? "Fechar tamanhos" : "＋ Adicionar tamanhos P/M/G/GG") + "</button>" +
+        (sizesUnavailable
+          ? '<p class="note size-note">Tamanhos liberam depois de rodar o ' +
+            "supabase-tamanhos.sql no Supabase.</p>" : "") +
+        "</div>";
+      if (sizesOpenIds[p.id] && !sizesUnavailable) {
+        html += '<div class="edit-box add-sizes-box">' +
+          '<label for="add-sizes-cor-' + p.id + '">Cor</label>' +
+          '<select id="add-sizes-cor-' + p.id + '" data-add-sizes-cor="' + p.id + '">' +
+          distinctCores.map(function (c) {
+            return '<option value="' + esc(c) + '">' + esc(c) + " (já existe)</option>";
+          }).join("") +
+          '<option value="__nova__">Cor nova…</option></select>' +
+          '<div class="grow hidden" id="add-sizes-new-wrap-' + p.id + '">' +
+          '<label for="add-sizes-new-cor-' + p.id + '">Nome da cor nova</label>' +
+          '<input id="add-sizes-new-cor-' + p.id + '" maxlength="40" placeholder="Ex.: Cosmic">' +
+          colorPreviewHtml() + "</div>" +
+          '<div class="size-grid" role="group" aria-label="Estoque inicial por tamanho">' +
+          SIZES.map(function (t) {
+            var jaTem = !!firstCorSizes[t];
+            return '<div class="size-cell"><label for="add-sizes-estoque-' + t + "-" + p.id + '">' +
+              t + '</label><input id="add-sizes-estoque-' + t + "-" + p.id +
+              '" inputmode="numeric" placeholder="' + (jaTem ? "já tem" : "—") + '"' +
+              (jaTem ? " disabled" : "") + "></div>";
+          }).join("") + "</div>" +
+          '<p class="note size-note">Preenche o estoque de cada tamanho que chegou. ' +
+          "Em branco não cadastra (ex.: GG que ainda não veio); 0 cadastra esgotado. " +
+          "O tamanho único atual continua na lista até você remover.</p>" +
+          '<div class="row"><button type="button" data-add-sizes-save="' + p.id +
+          '">Salvar tamanhos</button>' +
+          '<button type="button" class="secondary" data-add-sizes-product="' + p.id +
+          '">Cancelar</button></div></div>';
+      }
       if (sizes.length) {
         html += '<div class="add-variant-row grade">' +
           '<div class="grow"><label for="new-variant-cor-' + p.id + '">Cor nova</label>' +
@@ -2007,7 +2137,8 @@
     document.body.addEventListener("input", function (ev) {
       var t = ev.target;
       if (t.classList && t.classList.contains("new-cor")) paintColorPreview(t);
-      else if (t.id && t.id.indexOf("new-variant-cor-") === 0) paintColorPreview(t);
+      else if (t.id && (t.id.indexOf("new-variant-cor-") === 0 ||
+        t.id.indexOf("add-sizes-new-cor-") === 0)) paintColorPreview(t);
     });
 
     document.body.addEventListener("click", async function (ev) {
@@ -2108,6 +2239,44 @@
         await act(function () { return client.deleteProductMedia(media); },
           "Mídia removida ✔");
         await refreshProducts();
+      } else if (t.dataset.addSizesProduct) {
+        if (sizesUnavailable) {
+          toast("Tamanhos liberam depois de rodar o supabase-tamanhos.sql.", true);
+          return;
+        }
+        var asid = t.dataset.addSizesProduct;
+        sizesOpenIds[asid] = !sizesOpenIds[asid];
+        renderProducts();
+      } else if (t.dataset.addSizesSave) {
+        var assid = t.dataset.addSizesSave;
+        var asprod = findProduct(assid);
+        if (!asprod) return;
+        if (sizesUnavailable) {
+          toast("Tamanhos liberam depois de rodar o supabase-tamanhos.sql.", true);
+          return;
+        }
+        var corSelect = $("add-sizes-cor-" + assid);
+        var sizesInput = {
+          cor: corSelect && corSelect.value === "__nova__"
+            ? $("add-sizes-new-cor-" + assid).value
+            : (corSelect ? corSelect.value : ""),
+          tamanhos: {}
+        };
+        SIZES.forEach(function (sz) {
+          var inp = $("add-sizes-estoque-" + sz + "-" + assid);
+          sizesInput.tamanhos[sz] = inp && !inp.disabled ? inp.value : "";
+        });
+        t.disabled = true;
+        try {
+          var checkedSizes = validAddSizesInput(sizesInput, asprod.variantes || []);
+          await client.addSizes(assid, sizesInput, asprod.variantes || []);
+          sizesOpenIds[assid] = false;
+          toast("Tamanhos adicionados em " + checkedSizes.cor + " ✔");
+          await refreshProducts();
+        } catch (e) {
+          toast(e.message, true);
+          t.disabled = false;
+        }
       } else if (t.dataset.addVariant) {
         var avid = t.dataset.addVariant;
         var aprod = findProduct(avid);
@@ -2247,6 +2416,31 @@
           nameEl.textContent = t.files && t.files[0]
             ? t.files[0].name : "Nenhum arquivo escolhido";
         }
+      }
+      if (t.dataset.addSizesCor) {
+        var ascid = t.dataset.addSizesCor;
+        var ascprod = products.filter(function (x) {
+          return String(x.id) === String(ascid);
+        })[0];
+        var newWrap = $("add-sizes-new-wrap-" + ascid);
+        if (newWrap) newWrap.classList.toggle("hidden", t.value !== "__nova__");
+        var existingSizes = {};
+        if (ascprod && t.value !== "__nova__") {
+          (ascprod.variantes || []).forEach(function (v) {
+            if (String(v.cor || "").trim().toLowerCase() ===
+                String(t.value).trim().toLowerCase()) {
+              existingSizes[normalizeSize(v.tamanho)] = true;
+            }
+          });
+        }
+        SIZES.forEach(function (sz) {
+          var inp = $("add-sizes-estoque-" + sz + "-" + ascid);
+          if (!inp) return;
+          var jaTem = !!existingSizes[sz];
+          inp.disabled = jaTem;
+          inp.placeholder = jaTem ? "já tem" : "—";
+          if (jaTem) inp.value = "";
+        });
       }
       if (t.dataset.orderStatus) {
         if (!window.confirm("Mudar o status deste pedido para “" + STATUS_LABEL[t.value] + "”?")) {
