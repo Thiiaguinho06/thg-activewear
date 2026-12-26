@@ -53,6 +53,14 @@
 // consome cupom. Sem o SQL rodado, checkout sem cupom funciona
 // igual e aplicar cupom mostra recado amigável.
 //
+// Tamanhos (supabase-tamanhos.sql, rodado em 2026-12-26): o item
+// pode trazer tamanho ('Único' | 'P' | 'M' | 'G' | 'GG'; ausente
+// ou nulo = 'Único', compatível com pedidos/sacolas antigos).
+// Estoque é conferido por produto+cor+tamanho e o tamanho validado
+// é gravado no item do pedido (jsonb pedidos.itens) para a baixa
+// automática (confirmar_pagamento) acertar a variante. Tamanho
+// fora da grade recusa o pedido; preço continua vindo do banco.
+//
 // Frete Brasil todo (Melhor Envio): MONTADO, MAS ESCONDIDO/DESLIGADO.
 // Só entra em cena com FRETE_ATIVO === "true" (+ MELHOR_ENVIO_TOKEN e
 // FRETE_CEP_ORIGEM, ver api/frete.js) E quando a cliente envia
@@ -96,6 +104,20 @@ const COLOR_ALIASES = {
   "verde-agua com branco": "verde-agua",
 };
 
+// Grade oficial da loja. Ausente/nulo/vazio = tamanho único
+// (sacolas e pedidos antigos não mandam tamanho). Qualquer outro
+// valor é inválido e recusa o pedido — nunca vira 'Único' em
+// silêncio, senão a cliente compraria um tamanho e receberia outro.
+const SIZES = ["Único", "P", "M", "G", "GG"];
+function normalizeSize(raw) {
+  if (raw == null) return "Único";
+  const t = String(raw).trim();
+  if (!t) return "Único";
+  if (normalize(t) === "unico") return "Único";
+  const up = t.toUpperCase();
+  return SIZES.includes(up) ? up : null;
+}
+
 function sendJson(res, status, obj) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -119,7 +141,7 @@ function cleanName(raw) {
 }
 
 // Valida a forma dos itens e AGREGA linhas duplicadas do mesmo
-// produto+cor antes de qualquer conferência de estoque (sem isso,
+// produto+cor+tamanho antes de qualquer conferência de estoque (sem isso,
 // repetir a peça em várias linhas furava o estoque). Preço enviado
 // pelo cliente é ignorado de propósito: quem manda é o banco.
 function validateAndAggregateItems(raw) {
@@ -129,8 +151,9 @@ function validateAndAggregateItems(raw) {
     if (!it || typeof it !== "object") return null;
     const produto = String(it.produto || "").trim().slice(0, 120);
     const cor = String(it.cor || "").trim().slice(0, 60);
+    const tamanho = normalizeSize(it.tamanho);
     const quantidade = Number(it.quantidade);
-    if (!produto || !cor) return null;
+    if (!produto || !cor || !tamanho) return null;
     if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > MAX_QTY_PER_ITEM) {
       return null;
     }
@@ -138,13 +161,13 @@ function validateAndAggregateItems(raw) {
     if (PRODUCT_ALIASES[nameKey]) nameKey = PRODUCT_ALIASES[nameKey];
     let colorKey = normalize(cor);
     if (COLOR_ALIASES[colorKey]) colorKey = COLOR_ALIASES[colorKey];
-    const key = nameKey + "|" + colorKey;
+    const key = nameKey + "|" + colorKey + "|" + tamanho;
     const existing = byKey.get(key);
     if (existing) {
       existing.quantidade += quantidade;
       if (existing.quantidade > MAX_QTY_PER_ITEM) return null;
     } else {
-      byKey.set(key, { produto, cor, quantidade, nameKey, colorKey });
+      byKey.set(key, { produto, cor, tamanho, quantidade, nameKey, colorKey });
     }
   }
   return Array.from(byKey.values());
@@ -219,10 +242,18 @@ async function validateAgainstCatalog(cfg, items, options) {
   const checkStock = !options || options.checkStock !== false;
   let catalog;
   try {
-    const r = await supabaseFetch(
+    let r = await supabaseFetch(
       cfg,
-      "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque)&ativo=eq.true"
+      "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque,tamanho)&ativo=eq.true"
     );
+    if (!r.ok) {
+      // Coluna tamanho ainda não criada (SQL não rodado): relê sem
+      // ela e tudo é tratado como tamanho único, como antes.
+      r = await supabaseFetch(
+        cfg,
+        "/rest/v1/produtos?select=nome,preco,variantes(cor,estoque)&ativo=eq.true"
+      );
+    }
     if (!r.ok) throw new Error("catalogo " + supabaseErrorDetail(r.status, r.data));
     catalog = r.data;
   } catch (e) {
@@ -251,11 +282,22 @@ async function validateAgainstCatalog(cfg, items, options) {
     if (!product) {
       return { error: "Peça não encontrada no catálogo: " + item.produto, status: 400 };
     }
-    const variant = (product.variantes || []).find(
+    const variantesCor = (product.variantes || []).filter(
       (v) => normalize(v.cor) === item.colorKey
     );
-    if (!variant) {
+    if (variantesCor.length === 0) {
       return { error: "Cor não encontrada: " + item.produto + " (" + item.cor + ")", status: 400 };
+    }
+    const variant = variantesCor.find(
+      (v) => normalizeSize(v.tamanho) === item.tamanho
+    );
+    if (!variant) {
+      return {
+        error: "Tamanho " + item.tamanho + " não disponível para " +
+          product.nome + " (" + variantesCor[0].cor + "). Escolha outro tamanho ou finalize pelo WhatsApp.",
+        status: 409,
+        codigo: "tamanho_indisponivel",
+      };
     }
     const preco = Number(product.preco);
     if (!Number.isFinite(preco) || preco <= 0 || preco > 10000) {
@@ -267,14 +309,19 @@ async function validateAgainstCatalog(cfg, items, options) {
       };
     }
     if (checkStock && Number(variant.estoque) < item.quantidade) {
+      const rotulo = item.tamanho === "Único"
+        ? variant.cor
+        : variant.cor + ", tamanho " + item.tamanho;
       return {
-        error: "Estoque insuficiente de " + product.nome + " (" + variant.cor + ").",
+        error: "Estoque insuficiente de " + product.nome + " (" + rotulo + ").",
         status: 409,
+        codigo: "estoque_insuficiente",
       };
     }
     validated.push({
       produto: product.nome,
       cor: variant.cor,
+      tamanho: item.tamanho,
       quantidade: item.quantidade,
       preco_unitario: round2(preco),
     });
@@ -739,7 +786,8 @@ module.exports = async (req, res) => {
   // bater exatamente com o total do pedido.
   const discountFactor = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
   const mpItems = items.map((i) => ({
-    title: (i.produto + " (" + i.cor + ")").slice(0, 256),
+    title: (i.produto + " (" + i.cor +
+      (i.tamanho && i.tamanho !== "Único" ? " · " + i.tamanho : "") + ")").slice(0, 256),
     quantity: i.quantidade,
     currency_id: "BRL",
     unit_price: round2(i.preco_unitario * discountFactor),
@@ -883,4 +931,5 @@ module.exports = async (req, res) => {
 // Exportado só para teste local (a Vercel usa o handler acima).
 module.exports._internals = {
   computeTotals, couponDiscountFor, normalizeCouponCode, validateCoupon,
+  normalizeSize, validateAndAggregateItems, validateAgainstCatalog,
 };
