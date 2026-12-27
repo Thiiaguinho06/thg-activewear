@@ -494,6 +494,89 @@
       url.indexOf(prefix) === 0 ? url : null;
   }
 
+  // ---------- Lucro (só dono; custo nunca vai pro site) ----------
+  function normalizeName(v) {
+    return String(v || "").trim().toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ");
+  }
+  function parseMoneyInput(v) {
+    var s = String(v == null ? "" : v).trim().replace(/\./g, "").replace(",", ".");
+    if (!s) return null;
+    var n = Number(s);
+    return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n * 100) / 100 : null;
+  }
+  function feePctFor(method, config) {
+    var m = normalizeName(method);
+    if (m.indexOf("pix") !== -1) return Number(config.taxa_pix_pct) || 0;
+    if (m.indexOf("debito") !== -1) return Number(config.taxa_debito_pct) || 0;
+    if (m.indexOf("credito") !== -1 || m.indexOf("cartao") !== -1) {
+      return Number(config.taxa_cartao_pct) || 0;
+    }
+    return 0;
+  }
+  // Lucro dos pedidos PAGOS no período: receita (total, já com
+  // desconto e entrega cobrada) menos custo das peças, taxa de
+  // pagamento e custo de entrega dele. Peça vendida sem custo
+  // cadastrado entra em semCusto e o lucro fica incompleto.
+  function computeProfit(orders, products, costs, config, period, now) {
+    config = config || {};
+    var costById = {};
+    (Array.isArray(costs) ? costs : []).forEach(function (c) {
+      if (c && c.produto_id != null) costById[String(c.produto_id)] = c;
+    });
+    var idByName = {};
+    (Array.isArray(products) ? products : []).forEach(function (p) {
+      if (p && p.nome) idByName[normalizeName(p.nome)] = String(p.id);
+    });
+    var ref = now ? new Date(now) : new Date();
+    var start = null;
+    if (period === "mes") start = new Date(ref.getFullYear(), ref.getMonth(), 1);
+    else if (period === "30d") start = new Date(ref.getTime() - 30 * 86400000);
+    var r = { pedidos: 0, pecas: 0, receita: 0, custoPecas: 0,
+      taxas: 0, entregas: 0, lucro: 0, margemPct: null, semCusto: [] };
+    var missing = {};
+    (Array.isArray(orders) ? orders : []).forEach(function (o) {
+      if (!o || o.status !== "pago") return;
+      if (start) {
+        var when = o.criado_em ? new Date(o.criado_em) : null;
+        if (!when || isNaN(when) || when < start) return;
+      }
+      var total = Number(o.total) || 0;
+      r.pedidos++; r.receita += total;
+      r.taxas += total * feePctFor(o.forma_pagamento, config) / 100;
+      if (o.recebimento === "entrega") {
+        r.entregas += Number(config.custo_entrega) || 0;
+      }
+      (Array.isArray(o.itens) ? o.itens : []).forEach(function (i) {
+        var q = Number(i.quantidade) || 1;
+        r.pecas += q;
+        var pid = idByName[normalizeName(i.produto)];
+        var c = pid ? costById[pid] : null;
+        if (!c) { missing[String(i.produto || "Peça")] = true; return; }
+        r.custoPecas += ((Number(c.custo_peca) || 0) +
+          (Number(c.custo_extra) || 0)) * q;
+      });
+    });
+    r.semCusto = Object.keys(missing);
+    r.lucro = r.receita - r.custoPecas - r.taxas - r.entregas;
+    r.margemPct = r.receita > 0 ? r.lucro / r.receita * 100 : null;
+    ["receita", "custoPecas", "taxas", "entregas", "lucro"].forEach(function (k) {
+      r[k] = Math.round(r[k] * 100) / 100;
+    });
+    if (r.margemPct != null) r.margemPct = Math.round(r.margemPct * 10) / 10;
+    return r;
+  }
+  function friendlyProfitError(e) {
+    var msg = String((e && e.message) || "");
+    if (/42501|42P01|PGRST204|PGRST205|custos_pecas|config_lucro|row-level security/i.test(msg)) {
+      return new Error("Falta rodar o SQL do lucro no Supabase " +
+        "(supabase-lucro.sql). Depois disso a aba Lucro funciona; " +
+        "o resto do painel continua normal.");
+    }
+    return e;
+  }
+
   // Cliente da API do painel. fetch/storage injetáveis para teste.
   function createClient(opts) {
     var base = String(opts.url || "").replace(/\/+$/, "");
@@ -1054,6 +1137,56 @@
         if (STATUSES.indexOf(status) === -1) throw new Error("Status inválido.");
         return patchOne("pedidos", id, { status: status });
       },
+      listCosts: async function () {
+        try {
+          return await rest("/custos_pecas?select=produto_id,custo_peca,custo_extra");
+        } catch (e) { throw friendlyProfitError(e); }
+      },
+      saveCost: async function (produtoId, custoPeca, custoExtra) {
+        if (!isId(produtoId)) throw new Error("Registro inválido.");
+        try {
+          var data = await rest("/custos_pecas?on_conflict=produto_id", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify({ produto_id: Number(produtoId),
+              custo_peca: custoPeca, custo_extra: custoExtra,
+              atualizado_em: new Date().toISOString() })
+          });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi salvo — este login não tem permissão de dono.");
+          }
+          return data[0];
+        } catch (e) { throw friendlyProfitError(e); }
+      },
+      getProfitConfig: async function () {
+        try {
+          var data = await rest("/config_lucro?select=id,taxa_pix_pct,taxa_debito_pct,taxa_cartao_pct,custo_entrega&id=eq.1");
+          return (Array.isArray(data) && data[0]) || null;
+        } catch (e) { throw friendlyProfitError(e); }
+      },
+      saveProfitConfig: async function (config) {
+        try {
+          var data = await rest("/config_lucro?on_conflict=id", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify(Object.assign({ id: 1 }, config,
+              { atualizado_em: new Date().toISOString() }))
+          });
+          if (!Array.isArray(data) || !data.length) {
+            throw new Error("Nada foi salvo — este login não tem permissão de dono.");
+          }
+          return data[0];
+        } catch (e) { throw friendlyProfitError(e); }
+      },
+      // Pedidos pro cálculo de lucro: janela maior que a aba
+      // Pedidos, só os campos da conta.
+      listOrdersProfit: async function () {
+        try {
+          return await rest("/pedidos?select=id,itens,total,forma_pagamento,status,criado_em,recebimento&order=criado_em.desc&limit=500");
+        } catch (e) {
+          return rest("/pedidos?select=id,itens,total,forma_pagamento,status,criado_em&order=criado_em.desc&limit=500");
+        }
+      },
       listReviews: async function (approved) {
         var filter = "&aprovado=eq." + (approved ? "true" : "false") +
           "&order=criado_em.desc&limit=100";
@@ -1121,6 +1254,8 @@
     validCouponInput: validCouponInput, validEmail: validEmail,
     swatchPreviewFor: swatchPreviewFor,
     parseRecoveryHash: parseRecoveryHash,
+    normalizeName: normalizeName, parseMoneyInput: parseMoneyInput,
+    computeProfit: computeProfit, feePctFor: feePctFor,
     friendlyAuthError: friendlyAuthError
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
@@ -1134,6 +1269,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var products = [], orders = [], reviews = [], reviewsApproved = true;
   var coupons = [], couponLoadError = "";
+  var profitCosts = [], profitConfig = null, profitOrders = [], profitLoadError = "";
   var mediaUnavailable = false, sizesUnavailable = false;
   var newGrade = "unico"; // cadastro novo: "unico" ou "grade"
   function syncGradePicker() {
@@ -1730,6 +1866,67 @@
     }).join("") || '<p class="meta">' + (reviewsApproved ? "Nenhuma avaliação no site ainda." : "Nenhuma avaliação oculta. 🎉") + "</p>";
   }
 
+  function profitConfigOrDefault() {
+    return profitConfig || { taxa_pix_pct: 0.99, taxa_debito_pct: 1.99,
+      taxa_cartao_pct: 4.98, custo_entrega: 0 };
+  }
+  function fmtInput(v) {
+    return v == null ? "" : String(Number(v)).replace(".", ",");
+  }
+  function renderProfit() {
+    var errEl = $("profit-error");
+    if (profitLoadError) {
+      errEl.textContent = profitLoadError;
+      errEl.classList.remove("hidden");
+    } else errEl.classList.add("hidden");
+    var cfgp = profitConfigOrDefault();
+    $("fee-pix").value = fmtInput(cfgp.taxa_pix_pct);
+    $("fee-debito").value = fmtInput(cfgp.taxa_debito_pct);
+    $("fee-cartao").value = fmtInput(cfgp.taxa_cartao_pct);
+    $("fee-entrega").value = fmtInput(cfgp.custo_entrega);
+    var period = $("profit-period").value;
+    var r = computeProfit(profitOrders, products, profitCosts, cfgp, period);
+    var margem = r.margemPct == null ? "—"
+      : String(r.margemPct).replace(".", ",") + "%";
+    $("profit-summary").innerHTML =
+      '<div class="profit-summary">' +
+      '<div class="stat main' + (r.lucro < 0 ? " neg" : "") + '"><strong>' +
+        money(r.lucro) + '</strong><span>Lucro no período</span></div>' +
+      '<div class="stat"><strong>' + margem + '</strong><span>Margem sobre a receita</span></div>' +
+      '<div class="stat"><strong>' + money(r.receita) + '</strong><span>Receita · ' +
+        r.pedidos + ' pedido(s) pago(s) · ' + r.pecas + ' peça(s)</span></div>' +
+      '<div class="stat"><strong>' + money(r.custoPecas + r.taxas + r.entregas) +
+        '</strong><span>Custos: peças ' + money(r.custoPecas) + ' · taxas ' +
+        money(r.taxas) + ' · entrega ' + money(r.entregas) + '</span></div>' +
+      "</div>";
+    $("profit-warning").innerHTML = r.semCusto.length
+      ? '<div class="error">Lucro incompleto: falta cadastrar o custo de ' +
+        r.semCusto.map(esc).join(", ") + ".</div>"
+      : "";
+    var costById = {};
+    profitCosts.forEach(function (c) { costById[String(c.produto_id)] = c; });
+    $("profit-costs").innerHTML = products.map(function (p) {
+      var c = costById[String(p.id)] || {};
+      var preco = Number(p.preco) || 0;
+      var custoTotal = (Number(c.custo_peca) || 0) + (Number(c.custo_extra) || 0);
+      var margemPeca = c.custo_peca == null ? "custo não cadastrado"
+        : "margem " + money(preco - custoTotal) +
+          (preco > 0 ? " (" + String(Math.round((preco - custoTotal) / preco * 1000) / 10).replace(".", ",") + "%)" : "");
+      return '<article class="card"><div class="row"><h3>' + esc(p.nome) + "</h3>" +
+        '<span class="badge shrink">' + money(preco) + "</span></div>" +
+        '<p class="meta">' + esc(margemPeca) + "</p>" +
+        '<div class="cost-row">' +
+        '<div><label for="cost-peca-' + p.id + '">Custo da peça (R$)</label>' +
+        '<input id="cost-peca-' + p.id + '" inputmode="decimal" placeholder="Ex.: 60,00" value="' +
+          esc(fmtInput(c.custo_peca)) + '"></div>' +
+        '<div><label for="cost-extra-' + p.id + '">Extras/peça (R$)</label>' +
+        '<input id="cost-extra-' + p.id + '" inputmode="decimal" placeholder="Ex.: 8,00" value="' +
+          esc(fmtInput(c.custo_extra)) + '"></div>' +
+        '<button type="button" data-cost-save="' + p.id + '">Salvar custo</button>' +
+        "</div></article>";
+    }).join("") || '<p class="meta">Nenhuma peça cadastrada ainda.</p>';
+  }
+
   async function refreshProducts(render) {
     products = await client.listProducts();
     mediaUnavailable = !!products.mediaUnavailable;
@@ -1755,6 +1952,18 @@
         couponLoadError = e2.message;
       }
       renderCoupons();
+      // Lucro carrega à parte: sem o SQL rodado, a aba mostra o
+      // recado e o resto do painel continua funcionando.
+      try {
+        profitCosts = await client.listCosts();
+        profitConfig = await client.getProfitConfig();
+        profitOrders = await client.listOrdersProfit();
+        profitLoadError = "";
+      } catch (e3) {
+        profitCosts = []; profitConfig = null; profitOrders = [];
+        profitLoadError = e3.message;
+      }
+      renderProfit();
     } catch (e) {
       showError("panel-error", e.message);
       if (!client.loggedIn()) showLogin();
@@ -2121,11 +2330,29 @@
         document.querySelectorAll("[data-tab]").forEach(function (b) {
           b.setAttribute("aria-selected", b === btn ? "true" : "false");
         });
-        ["produtos", "pedidos", "cupons", "avaliacoes"].forEach(function (t) {
+        ["produtos", "pedidos", "cupons", "avaliacoes", "lucro"].forEach(function (t) {
           $("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
         });
         loadAll();
       });
+    });
+    $("profit-period").addEventListener("change", renderProfit);
+    $("fee-save").addEventListener("click", async function () {
+      var cfgp = {
+        taxa_pix_pct: parseMoneyInput($("fee-pix").value),
+        taxa_debito_pct: parseMoneyInput($("fee-debito").value),
+        taxa_cartao_pct: parseMoneyInput($("fee-cartao").value),
+        custo_entrega: parseMoneyInput($("fee-entrega").value)
+      };
+      if (Object.keys(cfgp).some(function (k) { return cfgp[k] == null; })) {
+        toast("Confere as taxas: usa número com vírgula, ex.: 0,99.", true);
+        return;
+      }
+      try {
+        profitConfig = await client.saveProfitConfig(cfgp);
+        toast("Taxas salvas ✔");
+        renderProfit();
+      } catch (e) { toast(e.message, true); }
     });
     $("reviews-pending").addEventListener("click", async function () {
       reviewsApproved = false; reviews = await act(function () { return client.listReviews(false); }); renderReviews();
@@ -2155,7 +2382,25 @@
           return String(x.id) === String(id);
         })[0] || null;
       };
-      if (t.dataset.editProduct) {
+      if (t.dataset.costSave) {
+        var cpid = t.dataset.costSave;
+        var custoPeca = parseMoneyInput($("cost-peca-" + cpid).value);
+        var custoExtra = parseMoneyInput($("cost-extra-" + cpid).value || "0");
+        if (custoPeca == null || custoExtra == null) {
+          toast("Confere o custo: usa número com vírgula, ex.: 60,00.", true);
+          return;
+        }
+        t.disabled = true;
+        try {
+          await client.saveCost(cpid, custoPeca, custoExtra);
+          profitCosts = await client.listCosts();
+          toast("Custo salvo ✔");
+          renderProfit();
+        } catch (e) {
+          toast(e.message, true);
+          t.disabled = false;
+        }
+      } else if (t.dataset.editProduct) {
         var epid = t.dataset.editProduct;
         editingIds[epid] = !editingIds[epid];
         renderProducts();

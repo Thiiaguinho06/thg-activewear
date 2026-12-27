@@ -113,6 +113,16 @@ button.danger-solid{background:var(--bad);color:#fff}
 .add-sizes-box .size-grid{margin:.6rem 0 .2rem}
 .add-sizes-box .size-cell input:disabled{background:#f7e8ea;color:var(--muted);font-size:.8rem}
 .add-sizes-box .row{margin-top:.7rem}
+.profit-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin:.9rem 0}
+.profit-summary .stat{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:var(--radius);padding:.85rem .6rem;text-align:center;box-shadow:var(--shadow)}
+.profit-summary .stat strong{display:block;font-size:1.35rem;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.profit-summary .stat span{display:block;margin-top:.25rem;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
+.profit-summary .stat.main{background:linear-gradient(135deg,#a32436,var(--wine));border-color:transparent;color:#fff}
+.profit-summary .stat.main span{color:var(--blush)}
+.profit-summary .stat.neg strong{color:var(--bad)}
+.cost-row{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
+.cost-row>div{flex:1;min-width:7rem}
+.cost-row button{flex:0 0 auto}
 @media (max-width:520px){main{padding:.9rem .7rem 4rem}.card{padding:1rem}.tabs button{font-size:.84rem;padding:.5rem .15rem}.stock-summary{gap:.45rem}.stock-summary .stat{padding:.7rem .3rem}.stock-summary .stat strong{font-size:1.3rem}.product-actions button{min-width:calc(50% - .5rem)}.row{flex-wrap:wrap}.variant{gap:.35rem}.variant input{width:3.9rem}}
 </style>
 </head>
@@ -159,6 +169,7 @@ button.danger-solid{background:var(--bad);color:#fff}
       <button type="button" data-tab="pedidos" aria-selected="false">Pedidos</button>
       <button type="button" data-tab="cupons" aria-selected="false">Cupons</button>
       <button type="button" data-tab="avaliacoes" aria-selected="false">Avaliações</button>
+      <button type="button" data-tab="lucro" aria-selected="false">Lucro</button>
     </div>
     <div id="panel-error" class="error hidden" role="alert"></div>
 
@@ -249,6 +260,32 @@ button.danger-solid{background:var(--bad);color:#fff}
         <button type="button" id="reviews-approved" class="secondary">No site</button>
       </div>
       <div id="reviews"></div>
+    </div>
+    <div id="tab-lucro" class="hidden">
+      <p class="note">Só você vê esta aba: custo e lucro nunca aparecem no site nem pra cliente. Conta só pedido com status <strong>Pago</strong> — venda fora do site entra quando você marcar o pedido como pago na aba Pedidos.</p>
+      <div id="profit-error" class="error hidden" role="alert"></div>
+      <label for="profit-period">Período</label>
+      <select id="profit-period">
+        <option value="mes" selected>Este mês</option>
+        <option value="30d">Últimos 30 dias</option>
+        <option value="tudo">Tudo</option>
+      </select>
+      <div id="profit-summary"></div>
+      <div id="profit-warning"></div>
+      <div class="card">
+        <h3>Taxas e entrega</h3>
+        <p class="meta">Estimativa editável — confere no teu Mercado Pago/maquininha e ajusta. A taxa incide sobre o total do pedido.</p>
+        <div class="cost-row">
+          <div><label for="fee-pix">Taxa Pix (%)</label><input id="fee-pix" inputmode="decimal" placeholder="Ex.: 0,99"></div>
+          <div><label for="fee-debito">Taxa débito (%)</label><input id="fee-debito" inputmode="decimal" placeholder="Ex.: 1,99"></div>
+          <div><label for="fee-cartao">Taxa cartão (%)</label><input id="fee-cartao" inputmode="decimal" placeholder="Ex.: 4,98"></div>
+          <div><label for="fee-entrega">Teu custo por entrega (R$)</label><input id="fee-entrega" inputmode="decimal" placeholder="Ex.: 0,00"></div>
+          <button type="button" id="fee-save">Salvar taxas</button>
+        </div>
+      </div>
+      <h3 style="margin:1.2rem 0 .2rem">Custo por peça</h3>
+      <p class="note">Cadastra uma vez por peça: custo da peça + extras por unidade (frete do fornecedor diluído, embalagem, tag). A margem ao lado é no preço cheio, antes de desconto e taxa.</p>
+      <div id="profit-costs"></div>
     </div>
   </section>
 </main>
