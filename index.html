@@ -5138,6 +5138,10 @@
      recolored:true = foto recolorida digitalmente (sem selo "Foto real", com aviso de cor ilustrativa).
      sharedPhoto:true = foto real de outra cor do mesmo modelo (sem selo "Foto real", com aviso da cor selecionada).
      Preços = tabela de venda da THG (Pix −5% aplicado na exibição). */
+  /* Posição original de cada peça na vitrine: é o desempate da
+     ordenação por estoque (com estoque na frente, esgotada atrás,
+     sem embaralhar quem está no mesmo grupo) */
+  var proximaOrdemVitrine = 0;
   var CATS = [
     ["Conjuntos", "conjuntos", [
       { name:"Conjunto Ana Clara", detail:"Legging + top, poliamida aveludada de compressão · veste 34–42", price:150,
@@ -5214,6 +5218,7 @@
     });
     CATS.forEach(function (cat) {
       cat[2].forEach(function (model) {
+        model._ordemVitrine = proximaOrdemVitrine++;
         var id = byEmbeddedName[canonicalNameKey(model.name)];
         if (id) { model.embeddedName = model.name; model.dbId = id; }
       });
@@ -7398,6 +7403,9 @@
   CATS.forEach(function (cat, index) {
     vitrines.appendChild(buildVitrine(cat, index));
   });
+  /* Já nasce organizada pelo estoque embutido; quando o Supabase
+     responder, refreshCardsFromCatalog reorganiza com o real */
+  organizarVitrinesPorEstoque();
 
   /* Os queridinhos: peças que mais giram, sempre puxadas do catálogo
      acima (mesmo preço, estoque e sacola das vitrines). Se uma cor
@@ -7977,6 +7985,55 @@
     return list;
   }
 
+  /* Estoque total da peça: soma todas as cores e, em peça com
+     grade, todos os tamanhos de cada cor */
+  function estoqueTotalDoModelo(model) {
+    var total = 0;
+    (model.variants || []).forEach(function (v) {
+      if (v.sizes && v.sizes.length) {
+        v.sizes.forEach(function (sz) {
+          var n = parseInt(sz.stock, 10);
+          if (isFinite(n) && n > 0) total += n;
+        });
+      } else {
+        var n = parseInt(v.stock, 10);
+        if (isFinite(n) && n > 0) total += n;
+      }
+    });
+    return total;
+  }
+
+  /* Vitrine organizada por disponibilidade, dentro de cada
+     categoria: peça COM estoque na frente, ESGOTADA atrás,
+     mantendo a ordem original dentro de cada grupo (ordenação
+     estável pelo _ordemVitrine). Nenhuma peça some — esgotada
+     só vai pro fim do trilho. Roda na abertura (estoque
+     embutido) e de novo quando o Supabase responde, com o
+     estoque de verdade. Mover o card no trilho preserva cor,
+     tamanho, galeria e sacola: é o mesmo elemento, só muda de
+     lugar. Busca e filtros leem o CARD_REGISTRY, que não muda
+     de ordem aqui. */
+  function organizarVitrinesPorEstoque() {
+    CATS.forEach(function (cat) {
+      cat[2].sort(function (a, b) {
+        var grupoA = a.hidden ? 2 : (estoqueTotalDoModelo(a) > 0 ? 0 : 1);
+        var grupoB = b.hidden ? 2 : (estoqueTotalDoModelo(b) > 0 ? 0 : 1);
+        if (grupoA !== grupoB) return grupoA - grupoB;
+        return (a._ordemVitrine || 0) - (b._ordemVitrine || 0);
+      });
+      var section = document.getElementById(cat[1]);
+      var rail = section ? section.querySelector(".rail") : null;
+      if (!rail) return;
+      var scrollAntes = rail.scrollLeft;
+      cat[2].forEach(function (model) {
+        CARD_REGISTRY.forEach(function (entry) {
+          if (entry.model === model) rail.appendChild(entry.card);
+        });
+      });
+      rail.scrollLeft = scrollAntes;
+    });
+  }
+
   function refreshCardsFromCatalog() {
     ALL_CARDS.forEach(function (entry) {
       /* Peça oculta ou removida no admin some de todas as
@@ -7993,9 +8050,21 @@
       }
       entry.card._refresh();
     });
+    /* Estoque real chegou: com estoque na frente, esgotada atrás,
+       dentro de cada categoria (nenhuma peça some) */
+    organizarVitrinesPorEstoque();
     /* Filtros rápidos leem preço/estoque do modelo: reaplica com
        os valores novos do banco, sem a cliente mexer em nada */
     if (window.__thgApplyFilters) window.__thgApplyFilters();
+    /* Link direto (#peca) aberto: o card pode ter mudado de lugar
+       no trilho com a reorganização — reposiciona nele */
+    if (location.hash && location.hash.length > 1) {
+      var hashSlug = location.hash.slice(1);
+      try { hashSlug = decodeURIComponent(hashSlug); } catch (e) { /* mantém cru */ }
+      if (document.querySelector('.card[data-slug="' + slugify(hashSlug) + '"]')) {
+        window.dispatchEvent(new Event("hashchange"));
+      }
+    }
     /* Sacola: preço, estoque e limite de quantidade acompanham o
        banco; item que esgotou sai, quantidade é cortada no estoque */
     if (cart.length) {
@@ -8205,6 +8274,7 @@
       dbId: dbProduct.id != null ? Number(dbProduct.id) : null,
       price: Math.round(preco * 100) / 100,
       variants: variantes, dynamic: true, hidden: false,
+      _ordemVitrine: proximaOrdemVitrine++,
       coverUrl: foto, media: parseProductMedia(dbProduct)
     };
     /* ensureCategory cria a vitrine se for categoria nova;
