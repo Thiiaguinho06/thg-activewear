@@ -9980,6 +9980,34 @@
     .section-title{font-size:clamp(27px,7.4vw,34px)!important}
     .add-cart{letter-spacing:.07em}
   }
+
+  /* ---------- Elas vestem: rolagem fluida (2026-12-28) ----------
+     O autoplay antigo mexia no scrollLeft a cada frame: no iPhone
+     isso anda em passos de 1px (trava/pula) e brigava com o
+     embalo do dedo ao soltar. Agora o trilho interno anda com
+     transform (subpixel, na GPU) e o arrastar tem inércia própria.
+     Sem JS ou com movimento reduzido, fica a rolagem nativa. */
+  .elas-track.elas-fluid{
+    display:block!important;padding:0!important;
+    overflow:hidden!important;cursor:grab;touch-action:pan-y;
+    -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .elas-track.elas-fluid.elas-dragging{cursor:grabbing}
+  .elas-track.elas-fluid:focus-visible{outline:3px solid #c2185b;outline-offset:3px}
+  .elas-inner{
+    display:flex;gap:14px;width:max-content;position:relative;
+    padding:8px 4px 30px;will-change:transform;
+  }
+  .elas-track.elas-fluid .elas-item{
+    contain:layout paint;isolation:isolate;
+    transform:translateZ(0)!important;
+  }
+  .elas-track.elas-fluid .elas-item figcaption{
+    left:0;right:0;width:auto;box-sizing:border-box;overflow:hidden;
+    pointer-events:none;text-wrap:balance;
+  }
+  .elas-track.elas-fluid .elas-item img{pointer-events:none}
 </style>
 <script>
 (function(){
@@ -10242,31 +10270,129 @@
     }).observe(vitrines, {childList:true});
   }
 
-  /* Elas vestem: deslize contínuo e fluido; mouse por cima NÃO
-     pausa (continua passando) — pausa só enquanto a pessoa está
-     tocando/arrastando, e retoma ao soltar */
+  /* Elas vestem: deslize contínuo e fluido com transform.
+     Mouse por cima NÃO pausa (decisão do ThiagoZero) — pausa só
+     enquanto a pessoa está tocando/arrastando; ao soltar, o embalo
+     do dedo continua e o autoplay retoma sozinho, sem brigar. */
   (function(){
     var track=document.querySelector(".elas-track");
     if(!track||reduced)return;
     var items=Array.prototype.slice.call(track.children);
-    items.forEach(function(it){var c=it.cloneNode(true);c.setAttribute("aria-hidden","true");track.appendChild(c);});
-    var paused=false,visible=false,raf=0,last=0,pos=track.scrollLeft;
-    function half(){return track.scrollWidth/2;}
-    function loop(t){
-      raf=0;
-      if(!visible||paused||document.hidden)return;
-      if(last)pos+=(t-last)*.035;
-      last=t;
-      if(pos>=half())pos-=half();
-      track.scrollLeft=pos;
-      raf=requestAnimationFrame(loop);
+    if(items.length<2)return;
+    var inner=document.createElement("div");
+    inner.className="elas-inner";
+    items.forEach(function(it){inner.appendChild(it);});
+    var firstClone=null;
+    items.forEach(function(it){
+      var c=it.cloneNode(true);
+      c.setAttribute("aria-hidden","true");
+      var img=c.querySelector("img");
+      if(img){img.alt="";img.loading="eager";}
+      if(!firstClone)firstClone=c;
+      inner.appendChild(c);
+    });
+    track.appendChild(inner);
+    track.classList.add("elas-fluid");
+    track.setAttribute("tabindex","0");
+    track.setAttribute("aria-label","Fotos de clientes e amigas vestindo THG. Use as setas do teclado ou arraste para o lado.");
+
+    var AUTO=.035; /* px por ms, mesmo ritmo de antes */
+    var offset=0,speed=0,loopWidth=0;
+    var visible=false,raf=0,last=0;
+    var dragging=false,pid=null,startX=0,startOffset=0,moved=0;
+    var lastX=0,lastT=0,pointerVel=0;
+
+    function measure(){
+      if(firstClone&&items[0])loopWidth=firstClone.offsetLeft-items[0].offsetLeft;
     }
-    function kick(){last=0;if(!raf&&visible&&!paused)raf=requestAnimationFrame(loop);}
-    ["pointerdown","touchstart"].forEach(function(ev){track.addEventListener(ev,function(){paused=true;pos=track.scrollLeft;},{passive:true});});
-    ["pointerup","pointercancel","touchend"].forEach(function(ev){track.addEventListener(ev,function(){paused=false;pos=track.scrollLeft;kick();},{passive:true});});
-    track.addEventListener("scroll",function(){if(paused)pos=track.scrollLeft;},{passive:true});
-    if("IntersectionObserver" in window)new IntersectionObserver(function(es){visible=es[0].isIntersecting;kick();},{threshold:.05}).observe(track);
-    else{visible=true;kick();}
+    function normalize(){
+      if(loopWidth>0)offset=((offset%loopWidth)+loopWidth)%loopWidth;
+    }
+    function render(){
+      normalize();
+      inner.style.transform="translate3d("+(-offset).toFixed(2)+"px,0,0)";
+    }
+    function frame(t){
+      raf=0;
+      if(!visible||document.hidden){last=0;return;}
+      var dt=last?Math.min(t-last,50):16;
+      last=t;
+      if(!dragging){
+        /* velocidade volta ao ritmo do autoplay aos poucos:
+           embalo do dedo desacelera e emenda no deslize, sem salto */
+        speed+=(AUTO-speed)*(1-Math.exp(-dt/380));
+        offset+=speed*dt;
+      }
+      render();
+      raf=requestAnimationFrame(frame);
+    }
+    function kick(){
+      if(!raf&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(frame);}
+    }
+
+    track.addEventListener("dragstart",function(e){e.preventDefault();});
+    track.addEventListener("pointerdown",function(e){
+      if(dragging)return;
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      dragging=true;pid=e.pointerId;moved=0;
+      startX=lastX=e.clientX;startOffset=offset;
+      lastT=performance.now();pointerVel=0;speed=0;
+      track.classList.add("elas-dragging");
+      try{track.setPointerCapture(pid);}catch(err){}
+      kick();
+    });
+    track.addEventListener("pointermove",function(e){
+      if(!dragging||e.pointerId!==pid)return;
+      var dx=e.clientX-startX;
+      moved=Math.max(moved,Math.abs(dx));
+      offset=startOffset-dx;
+      var now=performance.now(),dt=now-lastT;
+      if(dt>0){
+        var inst=-(e.clientX-lastX)/dt;
+        pointerVel=pointerVel*.65+inst*.35;
+        lastX=e.clientX;lastT=now;
+      }
+      render();
+    });
+    function endDrag(e){
+      if(!dragging||(e&&e.pointerId!==pid))return;
+      dragging=false;pid=null;
+      track.classList.remove("elas-dragging");
+      /* parado com o dedo no fim = sem embalo; soltou andando = continua */
+      speed=(performance.now()-lastT>90)?0:Math.max(-2.2,Math.min(2.2,pointerVel));
+      if(moved>6){
+        var kill=function(ev){ev.preventDefault();ev.stopPropagation();};
+        track.addEventListener("click",kill,{capture:true,once:true});
+        setTimeout(function(){track.removeEventListener("click",kill,{capture:true});},150);
+      }
+      kick();
+    }
+    track.addEventListener("pointerup",endDrag);
+    track.addEventListener("pointercancel",endDrag);
+
+    /* Trackpad/roda na horizontal empurra o trilho sem travar a página */
+    track.addEventListener("wheel",function(e){
+      if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+      e.preventDefault();
+      offset+=e.deltaX;speed=0;render();kick();
+    },{passive:false});
+
+    track.addEventListener("keydown",function(e){
+      if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;
+      e.preventDefault();
+      offset+=(e.key==="ArrowRight"?204:-204);speed=0;render();kick();
+    });
+
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(function(es){
+        visible=es[0].isIntersecting;
+        if(visible){measure();kick();}
+      },{threshold:.05}).observe(track);
+    }else{visible=true;}
+    document.addEventListener("visibilitychange",kick);
+    window.addEventListener("resize",function(){measure();render();});
+    window.addEventListener("load",function(){measure();render();});
+    measure();render();kick();
   })();
 
   /* Animação dos cards só enquanto estão na tela (fluido no PC e no celular) */
