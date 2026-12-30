@@ -29,6 +29,7 @@
 // mas só executa com o segredo certo — ver supabase-pagamento.sql.
 
 const crypto = require("crypto");
+const log = require("./_log");
 
 function sendJson(res, status, obj) {
   res.statusCode = status;
@@ -124,7 +125,7 @@ module.exports = async (req, res) => {
 
   const token = process.env.MP_ACCESS_TOKEN || "";
   if (!token) {
-    console.error("Webhook recebido sem MP_ACCESS_TOKEN configurado.");
+    log.erro("webhook_sem_token_mp");
     return sendJson(res, 503, { erro: "Mercado Pago não configurado." });
   }
 
@@ -141,7 +142,7 @@ module.exports = async (req, res) => {
   }
 
   if (!validSignature(req, dataId)) {
-    console.error("Webhook com assinatura inválida, payment id:", dataId);
+    log.aviso("webhook_assinatura_invalida", { pagamento_id: String(dataId) });
     return sendJson(res, 401, { erro: "Assinatura inválida." });
   }
 
@@ -152,12 +153,12 @@ module.exports = async (req, res) => {
       headers: { Authorization: "Bearer " + token },
     });
     if (!resp.ok) {
-      console.error("Falha ao consultar pagamento", dataId, "HTTP", resp.status);
+      log.erro("webhook_falha_consulta_mp", { pagamento_id: String(dataId), http_status: resp.status });
       return sendJson(res, 502, { erro: "Não foi possível consultar o pagamento." });
     }
     payment = await resp.json();
   } catch (e) {
-    console.error("Erro de rede ao consultar pagamento", dataId, e.message);
+    log.erro("webhook_erro_rede_mp", { pagamento_id: String(dataId), erro: e.message });
     return sendJson(res, 502, { erro: "Não foi possível consultar o pagamento." });
   }
 
@@ -167,15 +168,17 @@ module.exports = async (req, res) => {
     // Pagamento sem pedido vinculado (ex.: insert no Supabase falhou
     // no site). Registra para conferência manual e confirma o
     // recebimento para o Mercado Pago não ficar reenviando.
-    console.error("Pagamento sem pedido vinculado:", payment.id, ref, payment.status);
+    log.aviso("pagamento_sem_pedido", { pagamento_id: String(payment.id), referencia: ref, status: payment.status });
     return sendJson(res, 200, { ok: true, sem_pedido: true });
   }
   const pedidoId = match[1];
 
+  log.info("webhook_pagamento_recebido", { pedido_id: Number(pedidoId), pagamento_id: String(payment.id), status: payment.status, valor: Number(payment.transaction_amount) });
+
   if (payment.status !== "approved") {
     // Pendente/recusado/cancelado: atualiza o status sem baixar estoque.
     const r = await confirmInSupabase(pedidoId, payment);
-    if (!r.ok) console.error(r.erro);
+    if (!r.ok) log.erro("webhook_falha_atualizar_status", { pedido_id: Number(pedidoId), pagamento_id: String(payment.id), status: payment.status, erro: r.erro });
     return sendJson(res, 200, { ok: true, status: payment.status });
   }
 
@@ -183,9 +186,10 @@ module.exports = async (req, res) => {
   if (!result.ok) {
     // 500 faz o Mercado Pago reenviar a notificação depois — melhor
     // do que perder a confirmação de um pagamento aprovado.
-    console.error(result.erro);
+    log.erro("webhook_falha_confirmar_pagamento", { pedido_id: Number(pedidoId), pagamento_id: String(payment.id), erro: result.erro });
     return sendJson(res, 500, { erro: "Pagamento aprovado, mas falhou ao atualizar o pedido." });
   }
 
+  log.info("pagamento_confirmado", { pedido_id: Number(pedidoId), pagamento_id: String(payment.id), status: payment.status, valor: Number(payment.transaction_amount) });
   return sendJson(res, 200, { ok: true, status: "approved", pedido_id: Number(pedidoId) });
 };

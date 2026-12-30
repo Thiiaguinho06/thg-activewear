@@ -75,6 +75,7 @@
 // as colunas de frete (que só nascem ao rodar supabase-frete.sql).
 
 const crypto = require("crypto");
+const log = require("./_log");
 const freteInternals = require("./frete")._internals;
 
 const DELIVERY_FEE = 10;
@@ -257,7 +258,7 @@ async function validateAgainstCatalog(cfg, items, options) {
     if (!r.ok) throw new Error("catalogo " + supabaseErrorDetail(r.status, r.data));
     catalog = r.data;
   } catch (e) {
-    console.error("Falha ao ler catálogo no Supabase:", e.message);
+    log.erro("falha_ler_catalogo", { erro: e.message });
     return {
       error: "Não foi possível confirmar preço e estoque agora. Tente de novo ou finalize pelo WhatsApp.",
       status: 503,
@@ -265,7 +266,7 @@ async function validateAgainstCatalog(cfg, items, options) {
     };
   }
   if (!Array.isArray(catalog) || catalog.length === 0) {
-    console.error("Catálogo do Supabase vazio ou inválido.");
+    log.erro("catalogo_vazio_ou_invalido");
     return {
       error: "Não foi possível confirmar preço e estoque agora. Tente de novo ou finalize pelo WhatsApp.",
       status: 503,
@@ -301,7 +302,7 @@ async function validateAgainstCatalog(cfg, items, options) {
     }
     const preco = Number(product.preco);
     if (!Number.isFinite(preco) || preco <= 0 || preco > 10000) {
-      console.error("Preço inválido no cadastro:", product.nome, product.preco);
+      log.erro("preco_invalido_cadastro", { produto: product.nome, preco: product.preco });
       return {
         error: "Não foi possível confirmar o preço agora. Finalize pelo WhatsApp.",
         status: 503,
@@ -420,7 +421,7 @@ async function validateCoupon(cfg, code, subtotal) {
       "validade_inicio,validade_fim,limite_usos,usos,ativo" +
       "&codigo=eq." + encodeURIComponent(code) + "&limit=1");
   } catch (e) {
-    console.error("Falha ao ler cupom no Supabase:", e.message);
+    log.erro("falha_ler_cupom", { erro: e.message });
     return {
       error: "Não foi possível conferir o cupom agora. Tente de novo ou feche sem cupom.",
       status: 503, codigo: "cupom_indisponivel",
@@ -435,8 +436,7 @@ async function validateCoupon(cfg, code, subtotal) {
         status: 503, codigo: "cupom_indisponivel",
       };
     }
-    console.error("Falha ao ler cupom no Supabase:",
-      supabaseErrorDetail(r.status, r.data));
+    log.erro("falha_ler_cupom", { detalhe: supabaseErrorDetail(r.status, r.data) });
     return {
       error: "Não foi possível conferir o cupom agora. Tente de novo ou feche sem cupom.",
       status: 503, codigo: "cupom_indisponivel",
@@ -546,8 +546,7 @@ async function insertOrder(cfg, { clienteNome, items, total, forma, frete, receb
   }
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!r.ok || !row || row.id == null) {
-    console.error("Falha ao gravar pedido no Supabase:",
-      supabaseErrorDetail(r.status, r.data));
+    log.erro("falha_gravar_pedido", { detalhe: supabaseErrorDetail(r.status, r.data) });
     return null;
   }
   return row.id;
@@ -594,7 +593,7 @@ module.exports = async (req, res) => {
   // nem registro — e nunca se volta a confiar no navegador.
   const cfg = supabaseConfig();
   if (!cfg) {
-    console.error("SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY não configuradas na Vercel.");
+    log.erro("supabase_nao_configurado");
     return sendJson(res, 503, {
       erro: "Pagamento online ainda não configurado. Finalize pelo WhatsApp.",
       codigo: "servidor_nao_configurado",
@@ -685,7 +684,7 @@ module.exports = async (req, res) => {
     const cepDestino = freteInternals.validarCep(freteRequest.cep_destino);
     const servicoId = Number(freteRequest.servico_id);
     if (!freteCfg) {
-      console.error("Frete ativo, mas MELHOR_ENVIO_TOKEN/FRETE_CEP_ORIGEM ausentes.");
+      log.erro("frete_sem_configuracao");
       return sendJson(res, 503, {
         erro: "Não foi possível calcular o frete agora. Tente de novo ou finalize pelo WhatsApp.",
         codigo: "frete_indisponivel",
@@ -895,6 +894,7 @@ module.exports = async (req, res) => {
       body: JSON.stringify(preference),
     });
   } catch (e) {
+    log.erro("mp_erro_rede_preferencia", { pedido_id: pedidoId, erro: e.message });
     await cancelOrder(cfg, pedidoId);
     return sendJson(res, 502, {
       erro: "Não foi possível falar com o Mercado Pago agora. Tente de novo ou finalize pelo WhatsApp.",
@@ -903,13 +903,14 @@ module.exports = async (req, res) => {
 
   const data = await mpResp.json().catch(() => ({}));
   if (!mpResp.ok || !data.init_point) {
-    console.error("Mercado Pago recusou a preferência:", mpResp.status, JSON.stringify(data).slice(0, 500));
+    log.erro("mp_recusou_preferencia", { pedido_id: pedidoId, http_status: mpResp.status, detalhe: JSON.stringify(data).slice(0, 500) });
     await cancelOrder(cfg, pedidoId);
     return sendJson(res, 502, {
       erro: "O Mercado Pago não aceitou o pedido agora. Tente de novo ou finalize pelo WhatsApp.",
     });
   }
 
+  log.info("pedido_criado", { pedido_id: pedidoId, preferencia_id: data.id, forma_pagamento: forma, total: total, recebimento: recebimento });
   return sendJson(res, 200, {
     init_point: data.init_point,
     sandbox_init_point: data.sandbox_init_point || null,
