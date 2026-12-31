@@ -31,7 +31,8 @@
 //
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
 // preço do banco, Pix com 5% de desconto e recebimento validado:
-// entrega no DF por R$ 10 (padrão) ou retirada sem taxa
+// entrega no DF por R$ 10 (grátis a partir de R$ 250 em peças,
+// subtotal antes dos descontos) ou retirada sem taxa
 // (recebimento: "entrega" | "retirada"; ausente = entrega, para
 // compatibilidade; qualquer outro valor é recusado).
 //
@@ -79,6 +80,7 @@ const log = require("./_log");
 const freteInternals = require("./frete")._internals;
 
 const DELIVERY_FEE = 10;
+const FREE_DELIVERY_MIN = 250; // entrega grátis no DF a partir de R$ 250 em peças
 const PIX_DISCOUNT = 0.05;
 const SITE_URL = "https://thgactivewear.com.br";
 const MAX_LINES = 50;
@@ -677,7 +679,12 @@ module.exports = async (req, res) => {
   // servidor e usa o preço de lá; qualquer falha é fail-closed
   // ANTES de gravar o pedido ou criar a preferência.
   let frete = null;
-  let deliveryFee = recebimento === "retirada" ? 0 : DELIVERY_FEE;
+  // Entrega grátis no DF a partir de R$ 250 em peças (subtotal do
+  // banco, antes de Pix/cupom). Com o frete Brasil ativo, quem
+  // manda é a cotação do Melhor Envio logo abaixo.
+  let deliveryFee = recebimento === "retirada" ||
+      (!freteInternals.freteAtivo() && subtotalPecas >= FREE_DELIVERY_MIN)
+    ? 0 : DELIVERY_FEE;
   const freteRequest = freteInternals.freteAtivo() ? extractFreteRequest(body) : null;
   if (freteRequest) {
     const freteCfg = freteInternals.freteConfig();
