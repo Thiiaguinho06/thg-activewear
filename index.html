@@ -441,7 +441,7 @@
 <script>document.write('<script src="config.js"><\/script>');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500;600&family=Italianno&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Italianno&display=swap" rel="stylesheet" />
 <style>
   :root{
     /* Rosa queimado/blush exato do fundo da logo oficial + preto do monograma */
@@ -458,10 +458,10 @@
     --muted:#7a5c62;
     --line:rgba(17,17,17,.14);
     --wa:#157347;
-    --font-display:"Marcellus",Georgia,serif;
+    --font-display:"Archivo",system-ui,sans-serif;
     --font-script:"Italianno",cursive;
-    --font-sans:"Jost",system-ui,sans-serif;
-    --font-label:"Jost",system-ui,sans-serif;
+    --font-sans:"Archivo",system-ui,sans-serif;
+    --font-label:"Archivo",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -540,7 +540,7 @@
   .cart-count{
     position:absolute;top:2px;right:0;min-width:21px;height:21px;
     background:var(--ink);color:var(--blush);border-radius:999px;
-    font-size:.74rem;font-weight:500;line-height:21px;text-align:center;
+    font-size:.74rem;font-weight:700;line-height:21px;text-align:center;
     padding:0 5px;
   }
   .cart-count[hidden]{display:none}
@@ -600,12 +600,12 @@
     font-family:var(--font-script);font-weight:400;
     font-size:1.36em;line-height:.88;letter-spacing:.01em;margin-top:.02em;
   }
-  /* Hífen na própria Jost: o traço dela já é reto */
+  /* Hífen na própria Archivo: o traço dela já é reto */
   .hyphen{font:inherit}
   .hero-panel.blush .script{color:var(--rose-dark)}
   .hero-panel.dark .script{color:var(--blush)}
   .hero-panel.rose .script{color:var(--rose-deep)}
-  /* Demais banners: Marcellus, segunda linha só muda de cor.
+  /* Demais banners: Archivo Expanded, segunda linha só muda de cor.
      A caligrafia fica apenas no slogan empilhado "de atitude". */
   .hero-panel .accent{display:block}
   .hero-panel.blush .accent{color:var(--rose-dark)}
@@ -720,7 +720,7 @@
     letter-spacing:.04em;text-transform:uppercase;
     font-size:clamp(2.5rem,4.6vw,3.5rem);line-height:1;margin:0;
   }
-  /* Títulos de seção em Marcellus pura: a palavra de destaque
+  /* Títulos de seção em Archivo Expanded pura: a palavra de destaque
      muda só de cor (vinho #8f4e59), sem misturar caligrafia. */
   .section-title .accent{color:var(--rose-deep)}
   .section-sub{text-align:center;color:var(--muted);margin:14px auto 0;max-width:38rem;font-size:1.02rem;line-height:1.65}
@@ -746,7 +746,7 @@
     font-family:var(--font-label);font-weight:600;text-transform:uppercase;
     letter-spacing:.13em;font-size:.95rem;line-height:1.25;
   }
-  .cat-label span{color:var(--rose-deep);font-weight:500;font-size:.85rem;white-space:nowrap}
+  .cat-label span{color:var(--rose-deep);font-weight:700;font-size:.85rem;white-space:nowrap}
   @media (max-width:860px){
     .cat-grid{grid-template-columns:repeat(2,1fr);gap:12px}
     .cat-label{left:10px;right:10px;bottom:10px;padding:11px 12px}
@@ -808,13 +808,13 @@
   .card-photo.real img{width:100%;height:100%;object-fit:cover;object-position:50% 26%}
   .stock-badge{
     position:absolute;top:12px;left:12px;z-index:2;
-    background:var(--blush);color:var(--ink);font-size:.7rem;font-weight:500;
+    background:var(--blush);color:var(--ink);font-size:.7rem;font-weight:700;
     letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;
   }
   .real-badge{
     position:absolute;top:12px;right:12px;z-index:2;
     background:rgba(255,255,255,.94);color:var(--rose-dark);
-    font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+    font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
     padding:6px 10px;border-radius:999px;
   }
   .photo-toggle{
@@ -837,12 +837,12 @@
   .price-full s{text-decoration-thickness:1.5px}
   .price-pix{
     display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;
-    font-family:var(--font-sans);font-weight:500;font-size:1.46rem;
+    font-family:var(--font-sans);font-weight:700;font-size:1.46rem;
     letter-spacing:-.01em;color:var(--rose-deep);line-height:1.12;
   }
-  .price-pix small{font-family:var(--font-label);font-size:.76rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase}
-  .price-consult{font-family:var(--font-sans);font-weight:500;font-size:1.2rem;color:var(--rose-deep);line-height:1.18}
-  .price-consult small{display:block;font-family:var(--font-label);font-size:.83rem;font-weight:500;color:var(--muted);margin-top:2px}
+  .price-pix small{font-family:"Archivo",sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  .price-consult{font-family:var(--font-sans);font-weight:700;font-size:1.2rem;color:var(--rose-deep);line-height:1.18}
+  .price-consult small{display:block;font-family:"Archivo",sans-serif;font-size:.83rem;font-weight:500;color:var(--muted);margin-top:2px}
   .card-cta{
     margin-top:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
     background:var(--blush);color:var(--ink);text-decoration:none;
@@ -875,7 +875,7 @@
   .card [hidden]{display:none!important}
   .color-picker{margin-top:11px}
   .color-picker-label{
-    font-size:.72rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+    font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
     color:var(--muted);margin:0 0 8px;
   }
   .swatches{display:flex;flex-wrap:wrap;gap:7px}
@@ -915,11 +915,11 @@
   .soldout-badge{
     position:absolute;top:50%;left:50%;z-index:3;transform:translate(-50%,-50%) rotate(-8deg);
     background:#8f1d2c;color:#fff;font-family:var(--font-label);
-    font-size:1.35rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+    font-size:1.35rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
     padding:10px 22px;border:3px solid #fff;border-radius:8px;
     box-shadow:0 10px 28px rgba(0,0,0,.35);white-space:nowrap;
   }
-  .card.sold-out .card-stock{color:#8f1d2c;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+  .card.sold-out .card-stock{color:#8f1d2c;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
   .card.sold-out .price{opacity:.45}
   .add-cart:disabled,.card-cta.disabled{
     background:#e9e2e3;color:#6f6367;border-color:#d8ced0;cursor:not-allowed;
@@ -1196,7 +1196,7 @@
   .footer-col svg{width:18px;height:18px;flex:none}
   .pay-pills{display:flex;flex-wrap:wrap;gap:8px}
   .pay-pills span{
-    background:#fff;color:var(--ink);font-weight:500;font-size:.82rem;
+    background:#fff;color:var(--ink);font-weight:700;font-size:.82rem;
     padding:8px 14px;border-radius:8px;
   }
   .pay-pills span.pix{background:var(--ink);color:var(--blush)}
@@ -1286,7 +1286,7 @@
   }
   .qty button:hover:not(:disabled){background:var(--blush);color:var(--ink)}
   .qty button:disabled{opacity:.3;cursor:default}
-  .qty span{min-width:30px;text-align:center;font-weight:500}
+  .qty span{min-width:30px;text-align:center;font-weight:700}
   .cart-remove{
     border:0;background:transparent;color:var(--muted);font-size:.85rem;
     font-weight:600;padding:10px 4px;min-height:44px;text-decoration:underline;
@@ -1343,7 +1343,7 @@
     border-top:1px dashed var(--line);padding-top:11px;margin-top:4px;
     font-family:var(--font-label);font-size:1.12rem;text-transform:uppercase;letter-spacing:.05em;
   }
-  .cart-lines .total dd{color:var(--rose-deep);font-weight:500}
+  .cart-lines .total dd{color:var(--rose-deep);font-weight:700}
   .cart-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:0 0 14px}
   .pay-method-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:-6px 0 14px}
   .pay-method-note strong{color:var(--ink)}
@@ -1359,7 +1359,7 @@
   }
   .coupon-row input:focus{outline:2px solid var(--blush);border-color:var(--rose-deep)}
   .coupon-row button{
-    font:inherit;font-weight:500;cursor:pointer;flex:none;min-height:48px;
+    font:inherit;font-weight:700;cursor:pointer;flex:none;min-height:48px;
     padding:12px 18px;border:1.5px solid var(--ink);border-radius:12px;
     background:var(--ink);color:#fff;
   }
@@ -1400,11 +1400,11 @@
   .coupon-popup-close:hover{background:var(--blush)}
   .coupon-popup-close svg{width:17px;height:17px}
   .coupon-popup-eyebrow{
-    margin:0 0 8px;font-family:var(--font-label);font-weight:500;
+    margin:0 0 8px;font-family:var(--font-label);font-weight:700;
     font-size:.78rem;letter-spacing:.24em;text-transform:uppercase;color:var(--rose-deep);
   }
   .coupon-popup h2{
-    margin:0 0 10px;font-family:var(--font-display);font-weight:400;
+    margin:0 0 10px;font-family:var(--font-display);font-weight:700;
     font-size:2rem;line-height:1.08;text-transform:uppercase;letter-spacing:.02em;
   }
   .coupon-popup h2 .accent{color:var(--rose-deep)}
@@ -1412,7 +1412,7 @@
   .coupon-popup-code{
     display:block;margin:0 auto 20px;padding:16px 12px;max-width:320px;
     background:var(--ink);color:var(--blush);border-radius:16px;
-    font-family:var(--font-label);font-weight:500;font-size:1.55rem;
+    font-family:var(--font-label);font-weight:700;font-size:1.55rem;
     letter-spacing:.14em;animation:coupon-blink 1s ease-in-out infinite alternate;
   }
   @keyframes coupon-blink{
@@ -1443,7 +1443,7 @@
     border-radius:0 16px 16px 0;
     padding:14px 9px 14px calc(9px + env(safe-area-inset-left,0px));
     box-shadow:0 12px 28px rgba(60,32,38,.35);
-    font-family:var(--font-label);font-weight:500;font-size:.82rem;
+    font-family:var(--font-label);font-weight:700;font-size:.82rem;
     letter-spacing:.14em;
     transition:transform .3s cubic-bezier(.22,.8,.3,1),padding .2s ease;
   }
@@ -1483,7 +1483,7 @@
   /* Frete por CEP (só existe na sacola quando FRETE_ATIVO é true;
      o bloco é criado pelo script — com a chave desligada, nenhum
      destes estilos aparece na página). Mesmo acabamento da
-     sacola: rosa blush, contorno preto fino, Jost. */
+     sacola: rosa blush, contorno preto fino, Archivo. */
   .freight-box{
     border:1px solid var(--ink);border-radius:12px;background:var(--rose-soft);
     padding:14px;margin-bottom:14px;
@@ -1493,7 +1493,7 @@
     margin-bottom:10px;
   }
   .freight-head strong{
-    font-family:var(--font-label);font-weight:500;text-transform:uppercase;
+    font-family:var(--font-label);font-weight:700;text-transform:uppercase;
     letter-spacing:.1em;font-size:.92rem;
   }
   .freight-head span{font-size:.82rem;color:var(--muted);text-align:right}
@@ -1514,7 +1514,7 @@
   .freight-calc{
     display:inline-flex;align-items:center;justify-content:center;
     background:var(--blush);color:var(--ink);border:1px solid var(--ink);
-    font-family:var(--font-label);font-weight:500;font-size:.82rem;
+    font-family:var(--font-label);font-weight:700;font-size:.82rem;
     letter-spacing:.12em;text-transform:uppercase;
     padding:12px 20px;border-radius:999px;min-height:48px;flex:none;
     transition:background .2s ease;
@@ -1541,7 +1541,7 @@
   .freight-option-main strong{display:block;font-size:.94rem;line-height:1.3}
   .freight-option-main small{display:block;font-size:.82rem;color:var(--muted);line-height:1.4}
   .freight-option-price{
-    font-weight:500;font-size:.98rem;color:var(--rose-deep);white-space:nowrap;
+    font-weight:800;font-size:.98rem;color:var(--rose-deep);white-space:nowrap;
     font-variant-numeric:tabular-nums;
   }
   @media (max-width:520px){
@@ -1599,7 +1599,7 @@
   .pay-return.falha .pay-return-icon{background:var(--ink)}
   .pay-return-text{flex:1;min-width:0}
   .pay-return-text h2{
-    margin:0 0 3px;font-family:var(--font-label);font-weight:500;
+    margin:0 0 3px;font-family:var(--font-label);font-weight:700;
     font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase;color:var(--rose-dark);
   }
   .pay-return-text p{margin:0;color:var(--body-soft);font-size:.96rem;line-height:1.5}
@@ -1674,12 +1674,12 @@
   .search-item-info{flex:1;min-width:0}
   .search-item-name{display:block;font-family:var(--font-display);font-weight:400;text-transform:uppercase;letter-spacing:.04em;font-size:1.32rem;line-height:1.08}
   .search-item-meta{display:block;font-size:.82rem;color:var(--muted);line-height:1.4;margin-top:2px}
-  .search-item-meta .last{color:#8f1d2c;font-weight:500}
-  .search-item-price{flex:none;text-align:right;font-family:var(--font-sans);font-weight:500;color:var(--rose-deep);font-size:1.02rem;line-height:1.2}
-  .search-item-price small{display:block;font-family:var(--font-label);font-size:.68rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .search-item-meta .last{color:#8f1d2c;font-weight:700}
+  .search-item-price{flex:none;text-align:right;font-family:var(--font-sans);font-weight:700;color:var(--rose-deep);font-size:1.02rem;line-height:1.2}
+  .search-item-price small{display:block;font-family:"Archivo",sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
   .search-empty{padding:16px 14px 18px;text-align:center;color:var(--body-soft);line-height:1.55}
   .search-empty p{margin:0 0 12px}
-  .search-empty a{color:var(--wa);font-weight:500}
+  .search-empty a{color:var(--wa);font-weight:700}
   .card{scroll-margin-top:176px}
   @media (max-width:760px){.card{scroll-margin-top:204px}}
   .card.flash{outline:3px solid var(--rose-deep);outline-offset:3px}
@@ -1722,12 +1722,12 @@
   @keyframes lastPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
   .card-stock.last{
     display:flex;align-items:center;gap:8px;margin-top:8px;
-    background:#fbe9ec;color:#8f1d2c;font-weight:500;font-size:.88rem;
+    background:#fbe9ec;color:#8f1d2c;font-weight:700;font-size:.88rem;
     border:1px solid rgba(143,29,44,.35);border-radius:11px;padding:9px 12px;line-height:1.35;
   }
   .card-stock.last svg{width:18px;height:18px;flex:none}
   .swatch .swatch-last{
-    background:#8f1d2c;color:#fff;font-size:.62rem;font-weight:500;
+    background:#8f1d2c;color:#fff;font-size:.62rem;font-weight:700;
     letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:999px;white-space:nowrap;
   }
   @media (prefers-reduced-motion:reduce){.stock-badge .pulse{animation:none}}
@@ -1761,7 +1761,7 @@
   .measure-list li{display:flex;gap:12px;line-height:1.55;color:var(--body-soft);font-size:.94rem}
   .measure-num{
     flex:none;width:30px;height:30px;border-radius:50%;background:var(--blush);color:var(--rose-dark);
-    font-family:var(--font-label);font-weight:500;display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-label);font-weight:700;display:flex;align-items:center;justify-content:center;
   }
   .size-cta{margin-top:26px;text-align:center}
   @media (max-width:820px){.size-grid{grid-template-columns:1fr}}
@@ -1792,7 +1792,7 @@
   .faq-answer{padding:0 20px 19px;line-height:1.68;color:var(--body-soft);font-size:1rem}
   .faq-answer p{margin:0}
   .faq-answer strong{color:var(--rose-dark)}
-  .faq-answer a{color:var(--rose-dark);font-weight:500}
+  .faq-answer a{color:var(--rose-dark);font-weight:700}
   .faq-cta{margin-top:30px;text-align:center;color:var(--body-soft)}
   .faq-cta .btn{margin-top:14px}
   @media (prefers-reduced-motion:reduce){.faq-icon{transition:none}}
@@ -1840,7 +1840,7 @@
      alinhados à esquerda, cards planos e uniformes, botões
      consistentes de cantos suaves e rodapé escuro completo.
      Identidade THG mantida: logo no centro, blush #E3BCBF,
-     Marcellus nos títulos, caligrafia só no slogan.
+     Archivo Expanded nos títulos, caligrafia só no slogan.
      ============================================================ */
   :root{
     --tint:#fdf6f7;
@@ -2224,23 +2224,8 @@
     font-size:.86rem;line-height:1.4;color:var(--muted);margin:7px 0 0;
   }
   .card-color strong{color:var(--ink);font-weight:600}
-  .color-status.last{color:#8f1d2c;font-weight:500}
+  .color-status.last{color:#8f1d2c;font-weight:700}
   .color-status.sold{color:#8f1d2c;font-weight:600}
-  /* Seletor de tamanho: só aparece em peça com grade P/M/G/GG
-     (tamanho único nunca mostra). Pílulas na Jost, tamanho
-     esgotado riscado, escolhido em preto. */
-  .size-picker{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .size-picker[hidden]{display:none}
-  .size-btn{
-    min-width:40px;min-height:36px;padding:6px 12px;border-radius:999px;
-    border:1px solid rgba(17,17,17,.28);background:transparent;color:var(--ink);
-    font-family:var(--font-label);font-size:.84rem;font-weight:500;
-    letter-spacing:.06em;cursor:pointer;transition:background .15s ease,color .15s ease;
-  }
-  .size-btn:hover{border-color:var(--rose-deep)}
-  .size-btn:focus-visible{outline:2px solid var(--rose-deep);outline-offset:2px}
-  .size-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .size-btn.soldout{opacity:.45;text-decoration:line-through;text-decoration-thickness:1.5px}
   @media (max-width:720px){
     .swatches{gap:4px}
     .swatch{width:28px;height:32px;min-height:32px}
@@ -2251,16 +2236,16 @@
 
   /* ============================================================
      Tipografia moderna esportiva
-     Títulos em Marcellus (eixo de largura da Jost
+     Títulos em Archivo Expanded (eixo de largura da Archivo
      variável), caixa alta e peso forte, estilo loja grande de
-     esporte. Texto, preços e rótulos na Jost normal, limpa.
+     esporte. Texto, preços e rótulos na Archivo normal, limpa.
      A caligrafia continua só no slogan "de atitude".
      Como a expandida é bem mais larga que a fonte anterior,
      os tamanhos caem e o respiro entre linhas sobe um pouco.
      ============================================================ */
   body{font-family:var(--font-sans)}
   .hero-panel h1,.hero-panel .hero-title,.destaque-title{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:112%;
     letter-spacing:0;line-height:1.06;text-wrap:balance;
   }
   .hero-panel h1,.hero-panel .hero-title{font-size:clamp(2.55rem,4.6vw,4rem)}
@@ -2269,54 +2254,54 @@
      o título expandido sem perder presença */
   .hero-panel .script,.destaque-title .script{font-size:1.52em;line-height:.92}
   .section-title{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:112%;
     font-size:clamp(1.95rem,3.4vw,2.75rem);line-height:1.1;letter-spacing:0;
     text-wrap:balance;
   }
   .card-name{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:108%;
     font-size:1.12rem;line-height:1.24;letter-spacing:.01em;
   }
   .promo-panel .big{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:112%;
     font-size:clamp(3.4rem,6.5vw,5.2rem);line-height:1;letter-spacing:0;
   }
   .promo-panel h2{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:110%;
     font-size:clamp(1.85rem,3vw,2.45rem);line-height:1.14;letter-spacing:0;
     text-wrap:balance;
   }
-  .step-num{font-weight:500;font-size:2.5rem;letter-spacing:0}
+  .step-num{font-weight:800;font-stretch:110%;font-size:2.5rem;letter-spacing:0}
   .cart-head h2{
-    font-weight:500;font-size:1.6rem;
+    font-weight:800;font-stretch:110%;font-size:1.6rem;
     line-height:1.15;letter-spacing:0;
   }
   .cart-item-name{
-    font-weight:500;font-size:1.05rem;
+    font-weight:800;font-stretch:106%;font-size:1.05rem;
     line-height:1.26;letter-spacing:.01em;
   }
   .search-item-name{
-    font-weight:500;font-size:1.02rem;
+    font-weight:800;font-stretch:106%;font-size:1.02rem;
     line-height:1.26;letter-spacing:.01em;
   }
   .faq-item summary{
-    font-weight:500;font-size:1.18rem;
+    font-weight:800;font-stretch:108%;font-size:1.18rem;
     line-height:1.32;letter-spacing:.01em;
   }
-  .soldout-badge{font-weight:500;font-size:1.08rem;letter-spacing:.12em}
-  .cat-label strong{font-weight:500;letter-spacing:.06em}
+  .soldout-badge{font-weight:800;font-size:1.08rem;letter-spacing:.12em}
+  .cat-label strong{font-weight:800;font-stretch:108%;letter-spacing:.06em}
 
-  /* Rótulos, menu e botões: Jost forte, espaçamento contido */
-  nav.main a,.topbar-msg,.hero-kicker,.destaque-badge{font-weight:500}
-  .btn,.add-cart,.card-cta,.header-wa,.share-btn,.cart-continue{font-weight:500}
+  /* Rótulos, menu e botões: Archivo forte, espaçamento contido */
+  nav.main a,.topbar-msg,.hero-kicker,.destaque-badge{font-weight:700}
+  .btn,.add-cart,.card-cta,.header-wa,.share-btn,.cart-continue{font-weight:700}
   .btn{letter-spacing:.12em}
   .benef h3,.step h3,.size-card h3,.footer-col h3,
-  .embalagem-item figcaption strong{font-weight:500;letter-spacing:.1em}
+  .embalagem-item figcaption strong{font-weight:700;letter-spacing:.1em}
   .size-table thead th,.size-table tbody th,
-  .pay-choice strong,.cart-lines .total{font-weight:500}
+  .pay-choice strong,.cart-lines .total{font-weight:700}
 
   /* Preços e números alinhados, peso forte */
-  .price-pix,.price-consult,.search-item-price{font-weight:500}
+  .price-pix,.price-consult,.search-item-price{font-weight:800}
   .price-pix{font-size:1.42rem;letter-spacing:-.01em}
   .price-pix,.search-item-price,.cart-lines dd,.size-table{
     font-variant-numeric:tabular-nums;
@@ -2358,7 +2343,7 @@
      hero editorial com chamada direta para os mais pedidos,
      vitrine "Os queridinhos" logo após os benefícios e seção
      "Nossa história" antes do rodapé. Identidade THG mantida:
-     blush #E3BCBF, logo no centro, Marcellus e a
+     blush #E3BCBF, logo no centro, Archivo Expanded e a
      caligrafia só no slogan. A foto do hero continua contida
      (máx. 1320px, coluna ~560px) para não perder nitidez.
      ============================================================ */
@@ -2377,7 +2362,7 @@
     list-style:none;display:flex;flex-wrap:wrap;gap:8px 0;
     margin:30px 0 0;padding:20px 0 0;width:100%;
     border-top:1px solid rgba(17,17,17,.22);
-    font-size:.86rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+    font-size:.86rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   }
   .hero-meta li{display:flex;align-items:center}
   .hero-meta li + li::before{
@@ -2396,7 +2381,7 @@
     display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
   }
   .queridinhos-link{
-    flex:none;font-weight:500;font-size:.88rem;letter-spacing:.1em;
+    flex:none;font-weight:700;font-size:.88rem;letter-spacing:.1em;
     text-transform:uppercase;color:var(--rose-deep);text-decoration:none;
     padding:12px 2px;border-bottom:2px solid var(--blush);
   }
@@ -2408,7 +2393,7 @@
   .queridinhos-grid .card-body::before{
     counter-increment:queridinho;
     content:"0" counter(queridinho) " · Queridinho";
-    font-size:.72rem;font-weight:500;letter-spacing:.16em;
+    font-size:.72rem;font-weight:700;letter-spacing:.16em;
     text-transform:uppercase;color:var(--rose-deep);margin-bottom:2px;
   }
   @media (max-width:1080px){
@@ -2450,7 +2435,7 @@
   }
   .historia-list li:last-child{border-bottom:1px solid var(--line)}
   .historia-num{
-    font-family:var(--font-display);font-weight:400;
+    font-family:var(--font-display);font-weight:800;font-stretch:110%;
     font-size:1.05rem;color:var(--rose-deep);padding-top:2px;
   }
   .historia-list strong{color:var(--ink)}
@@ -2495,7 +2480,7 @@
     margin:0 0 16px;line-height:1.65;color:var(--body-soft);
     overflow-wrap:break-word;
   }
-  .av-author{margin:0;font-weight:500}
+  .av-author{margin:0;font-weight:700}
   .av-product{
     margin:3px 0 0;font-size:.82rem;letter-spacing:.08em;
     text-transform:uppercase;color:var(--muted);
@@ -2503,7 +2488,7 @@
   /* Edição única (thg-edicao-unica-v1): botão só no card da
      própria cliente, enquanto ela ainda não editou */
   .av-edit-mine{
-    font:inherit;font-weight:500;cursor:pointer;min-height:44px;
+    font:inherit;font-weight:700;cursor:pointer;min-height:44px;
     margin-top:14px;padding:10px 16px;border-radius:999px;
     border:1px solid var(--ink);background:#fff;color:var(--ink);
   }
@@ -2524,13 +2509,13 @@
     border-radius:var(--radius);padding:28px;
   }
   .av-form h3{
-    margin:0;font-family:var(--font-display);font-weight:400;
-    font-size:1.35rem;line-height:1.2;
+    margin:0;font-family:var(--font-display);font-weight:800;
+    font-stretch:108%;font-size:1.35rem;line-height:1.2;
   }
   .av-form-sub{margin:8px 0 22px;color:var(--muted);font-size:.95rem;line-height:1.55}
   .av-field{display:block;margin-bottom:18px}
   .av-field > span{
-    display:block;font-size:.85rem;font-weight:500;
+    display:block;font-size:.85rem;font-weight:700;
     margin-bottom:8px;color:var(--body-soft);
   }
   .av-field input,.av-field select,.av-field textarea{
@@ -2560,7 +2545,7 @@
   /* Foto opcional da avaliação: campo, prévia e ações */
   .av-field input[type="file"]{cursor:pointer}
   .av-field input[type="file"]::file-selector-button{
-    font:inherit;font-weight:500;cursor:pointer;
+    font:inherit;font-weight:700;cursor:pointer;
     margin-right:12px;padding:8px 14px;border-radius:999px;
     border:1px solid var(--ink);background:#fff;color:var(--ink);
   }
@@ -2576,7 +2561,7 @@
   }
   .av-photo-actions{display:flex;gap:10px;margin-top:10px}
   .av-photo-actions button,.av-photo-fallback button{
-    font:inherit;font-weight:500;cursor:pointer;min-height:44px;
+    font:inherit;font-weight:700;cursor:pointer;min-height:44px;
     padding:10px 16px;border-radius:999px;
     border:1px solid var(--ink);background:#fff;color:var(--ink);
   }
@@ -2605,7 +2590,7 @@
   .av-copy-link{margin-top:12px}
   .av-copy-link[hidden]{display:none}
   .av-copy-link button{
-    font:inherit;font-weight:500;cursor:pointer;width:100%;min-height:44px;
+    font:inherit;font-weight:700;cursor:pointer;width:100%;min-height:44px;
     padding:10px 16px;border-radius:999px;
     border:1px solid var(--ink);background:#fff;color:var(--ink);
   }
@@ -2891,7 +2876,7 @@
      lateral, hero em tela cheia, filtros rápidos acima do
      catálogo, hover trocando a foto no desktop, badges de
      tecido/compressão e fotos verticais padronizadas em 3/4.
-     Identidade intacta: rosa blush + preto, Marcellus,
+     Identidade intacta: rosa blush + preto, Archivo Expanded,
      contorno preto fino nas fotos e alinhamento dos cards
      (preço/botão na mesma altura, com ou sem bolinha).
      ============================================================ */
@@ -2976,7 +2961,7 @@
   .card-badges .stock-badge{position:static}
   .fabric-badge{
     background:var(--ink);color:var(--blush);border:1px solid var(--ink);
-    font-size:.7rem;font-weight:500;letter-spacing:.08em;
+    font-size:.7rem;font-weight:700;letter-spacing:.08em;
     text-transform:uppercase;padding:6px 10px;border-radius:4px;
   }
   .fabric-badge[hidden]{display:none}
@@ -2991,7 +2976,7 @@
     display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
   }
   .filtros-count{
-    flex:none;margin:0;font-weight:500;font-size:.9rem;
+    flex:none;margin:0;font-weight:700;font-size:.9rem;
     letter-spacing:.08em;text-transform:uppercase;color:var(--rose-dark);
     padding-bottom:6px;
   }
@@ -3003,14 +2988,14 @@
   }
   .filtros-group{display:flex;flex-direction:column;gap:9px}
   .filtros-label{
-    font-size:.72rem;font-weight:500;letter-spacing:.16em;
+    font-size:.72rem;font-weight:700;letter-spacing:.16em;
     text-transform:uppercase;color:var(--muted);
   }
   .filtros-chips{display:flex;flex-wrap:wrap;gap:8px}
   .filtro-chip{
     border:1px solid var(--ink);background:transparent;color:var(--ink);
     border-radius:999px;padding:10px 17px;min-height:44px;
-    font-size:.85rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;
+    font-size:.85rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
     transition:background .18s ease,color .18s ease;
   }
   .filtro-chip:hover{background:var(--bg-pink-soft)}
@@ -3022,7 +3007,7 @@
   }
   .filtros-clear{
     border:0;background:transparent;color:var(--rose-deep);
-    font-size:.88rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+    font-size:.88rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
     padding:12px 4px;min-height:44px;text-decoration:underline;
     text-underline-offset:3px;
   }
@@ -3036,7 +3021,7 @@
   .filtros-empty[hidden]{display:none}
   .filtros-empty button{
     border:0;background:transparent;padding:0;color:var(--rose-deep);
-    font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;
+    font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;
   }
   @media (max-width:860px){
     .filtros{padding:60px 0 4px}
@@ -3047,7 +3032,7 @@
       width:100%;margin-top:28px;background:var(--ink);color:var(--blush);
       border:1px solid var(--ink);border-radius:var(--radius);
       padding:15px 20px;min-height:54px;
-      font-size:.92rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+      font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
     }
     .filtros-toggle .filtros-toggle-icon{font-size:1.25rem;line-height:1}
     .filtros-panel{display:none;margin-top:14px;padding:20px 18px;gap:20px}
@@ -4323,10 +4308,6 @@
       <p class="section-sub">Fotos reais de clientes e amigas.<span class="elas-hint">Arraste para o lado para ver todas →</span></p>
       <div class="elas-track">
         <figure class="elas-item">
-          <img data-photo="elas-ana-marrom-v2.jpg" alt="Cliente com Macaquinho Ana marrom tomara que caia, selfie no espelho do vestiário da academia" loading="lazy" />
-          <figcaption>Macaquinho Ana marrom, direto do treino</figcaption>
-        </figure>
-        <figure class="elas-item">
           <img data-photo="elas-vermelho-v2.jpg" alt="Cliente na academia com macacão vermelho de zíper, selfie no espelho do aparelho de agachamento" loading="lazy" />
           <figcaption>“Testado e aprovado: super confortável e não fica transparente”</figcaption>
         </figure>
@@ -4551,7 +4532,7 @@
     </button>
     <p class="coupon-popup-eyebrow">Presente pra você</p>
     <h2 id="coupon-popup-title">10% OFF <span class="accent">na primeira compra</span></h2>
-    <p class="coupon-popup-text" id="coupon-popup-text">Use o cupom abaixo nas peças da sacola, pagando no <strong>Pix ou no débito</strong>. A gente já deixa ele guardado pra você:</p>
+    <p class="coupon-popup-text" id="coupon-popup-text">Use o cupom abaixo nas peças da sacola, pagando no <strong>Pix ou no débito</strong>. A gente já deixa guardado pra você:</p>
     <span class="coupon-popup-code" id="coupon-popup-code">BEMVINDA10</span>
     <button type="button" class="btn btn-ink coupon-popup-apply" id="coupon-popup-apply">Copiar e aplicar cupom</button>
     <p class="coupon-popup-msg" id="coupon-popup-msg" role="status" aria-live="polite" hidden></p>
@@ -4916,80 +4897,6 @@
     if (exact) return exact;
     return prefix.length === 1 ? prefix[0] : null;
   }
-  /* Identidade estável das 14 peças embutidas: id no banco ->
-     nome original no site. Renomear no admin muda só o nome
-     exibido; quem casa banco x card é o id, nunca o nome novo.
-     Peça nova do admin (id fora deste mapa) nunca casa com uma
-     embutida só por reutilizar o nome dela. */
-  var EMBEDDED_DB_IDS = {
-    1: "Macacão Stheffany", 2: "Macacão Satto",
-    3: "Macacão Lari Bicolor", 4: "Macacão Lari Canelado",
-    5: "Macacão Alícia", 6: "Macaquinho Ana",
-    7: "Macaquinho Natascha", 8: "Macaquinho Rafaela",
-    9: "Conjunto Ana Clara", 10: "Conjunto Nanda",
-    11: "Conjunto Júlia Canelado", 12: "Conjunto Julia",
-    13: "Conjunto Clarice", 14: "Conjunto Estrella"
-  };
-  function modelIdentityKey(model) {
-    if (!model) return "";
-    if (model.dbId != null) return "db:" + model.dbId;
-    if (model.embeddedName) return "emb:" + canonicalNameKey(model.embeddedName);
-    return "name:" + canonicalNameKey(model.name);
-  }
-  /* Tamanhos: peças atuais são tamanho único; a segunda leva
-     tem grade P/M/G/GG (coluna `tamanho` em variantes). No card,
-     a variante continua sendo a COR (uma bolinha por cor, sem
-     duplicar por tamanho) e ganha `sizes: [{t, stock}]` quando
-     tem grade; `stock` da cor é a soma dos tamanhos. */
-  var SIZE_ORDER = ["P", "M", "G", "GG"];
-  function normalizeSize(v) {
-    var t = String(v == null ? "" : v).trim().toUpperCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return SIZE_ORDER.indexOf(t) !== -1 ? t : "Único";
-  }
-  /* Agrupa as variantes do banco por cor somando o estoque e
-     juntando os tamanhos. Sem tamanho (banco antigo ou peça
-     tamanho único): sizes = null e nada muda no card. */
-  function groupDbVariants(dbVariantes) {
-    var byColor = {}, order = [];
-    (Array.isArray(dbVariantes) ? dbVariantes : []).forEach(function (v) {
-      if (!v || typeof v.cor !== "string" || !v.cor.trim()) return;
-      var cor = String(v.cor).trim().slice(0, 40);
-      var key = normKey(cor);
-      if (!byColor[key]) {
-        byColor[key] = { cor: cor, stock: 0, sizes: {}, hasSizes: false };
-        order.push(byColor[key]);
-      }
-      var g = byColor[key];
-      var estoque = parseInt(v.estoque, 10);
-      if (!isFinite(estoque) || estoque < 0) estoque = 0;
-      var tamanho = normalizeSize(v.tamanho);
-      g.stock += estoque;
-      if (tamanho !== "Único") g.hasSizes = true;
-      g.sizes[tamanho] = (g.sizes[tamanho] || 0) + estoque;
-    });
-    return order.map(function (g) {
-      var sizes = null;
-      if (g.hasSizes) {
-        sizes = SIZE_ORDER
-          .filter(function (t) { return t in g.sizes; })
-          .map(function (t) { return { t: t, stock: g.sizes[t] }; });
-        /* Mistura rara (Único + grade na mesma cor): o estoque
-           do Único entra como tamanho pra não sumir da venda */
-        if ("Único" in g.sizes && g.sizes["Único"] > 0) {
-          sizes.push({ t: "Único", stock: g.sizes["Único"] });
-        }
-      }
-      return { cor: g.cor, stock: g.stock, sizes: sizes };
-    });
-  }
-  function sizeStockOf(variant, size) {
-    if (!variant || !variant.sizes) return variant ? variant.stock : 0;
-    for (var i = 0; i < variant.sizes.length; i++) {
-      if (variant.sizes[i].t === size) return variant.sizes[i].stock;
-    }
-    return 0;
-  }
   function supabaseEnabled() {
     return !!SUPABASE_URL && !!SUPABASE_ANON_KEY &&
       SUPABASE_ANON_KEY !== "COLAR_AQUI_A_CHAVE_PUBLICA";
@@ -5138,10 +5045,6 @@
      recolored:true = foto recolorida digitalmente (sem selo "Foto real", com aviso de cor ilustrativa).
      sharedPhoto:true = foto real de outra cor do mesmo modelo (sem selo "Foto real", com aviso da cor selecionada).
      Preços = tabela de venda da THG (Pix −5% aplicado na exibição). */
-  /* Posição original de cada peça na vitrine: é o desempate da
-     ordenação por estoque (com estoque na frente, esgotada atrás,
-     sem embaralhar quem está no mesmo grupo) */
-  var proximaOrdemVitrine = 0;
   var CATS = [
     ["Conjuntos", "conjuntos", [
       { name:"Conjunto Ana Clara", detail:"Legging + top, poliamida aveludada de compressão · veste 34–42", price:150,
@@ -5209,22 +5112,6 @@
     ]]
   ];
 
-  /* Marca cada modelo embutido com a identidade dele (nome
-     original + id no banco), antes de qualquer renomeação */
-  (function () {
-    var byEmbeddedName = {};
-    Object.keys(EMBEDDED_DB_IDS).forEach(function (id) {
-      byEmbeddedName[canonicalNameKey(EMBEDDED_DB_IDS[id])] = Number(id);
-    });
-    CATS.forEach(function (cat) {
-      cat[2].forEach(function (model) {
-        model._ordemVitrine = proximaOrdemVitrine++;
-        var id = byEmbeddedName[canonicalNameKey(model.name)];
-        if (id) { model.embeddedName = model.name; model.dbId = id; }
-      });
-    });
-  })();
-
   function brl(v) {
     return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
@@ -5233,10 +5120,6 @@
   function buildCard(model, catName, opts) {
     opts = opts || {};
     var name = model.name, detail = model.detail;
-    /* Slug do link direto fica o original: renomear no admin
-       muda o título, mas link já compartilhado continua abrindo
-       este card */
-    var shareSlug = shortSlug(name);
     /* Preço e estoque são lidos do modelo a cada update(): quando o
        Supabase responde, ele atualiza o modelo e o card se redesenha
        com os valores do banco (sem banco, valem os embutidos). */
@@ -5252,17 +5135,6 @@
     if (typeof opts.variant === "number" && variants[opts.variant]) {
       selected = opts.variant;
     }
-    /* Tamanho escolhido (só em peça com grade): padrão é o
-       primeiro tamanho com estoque da cor selecionada */
-    var selectedSize = null, userPickedSize = false;
-    function defaultSizeFor(v) {
-      if (!v || !v.sizes || !v.sizes.length) return null;
-      for (var i = 0; i < v.sizes.length; i++) {
-        if (v.sizes[i].stock > 0) return v.sizes[i].t;
-      }
-      return v.sizes[0].t;
-    }
-    selectedSize = defaultSizeFor(variants[selected]);
     var photoIdx = 0;
 
     /* Só bolinhas numa linha: o nome da cor selecionada aparece
@@ -5271,22 +5143,19 @@
        Peça de cor única mostra a bolinha dela também: assim a
        linha das cores tem a mesma altura em todos os cards e
        preço/botão alinham entre vizinhos. */
-    function swatchButtonsHtml() {
-      return variants.map(function (v, idx) {
-        return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
-          ' data-idx="' + idx + '" aria-pressed="false"' +
-          ' aria-label="Cor ' + escapeHtml(v.c) + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
-          ' title="' + escapeHtml(v.c) + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
-          '<span class="swatch-dot" style="--sw:' +
-            (/^[#a-zA-Z0-9(),. %+-]+$/.test(String(v.s || "")) ? v.s : "#e3bcbf") +
-            '" aria-hidden="true"></span>' +
-          '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
-      }).join("");
-    }
     var swatchesHtml =
       '<div class="color-picker">' +
         '<div class="swatches" role="group" aria-label="Escolha a cor">' +
-        swatchButtonsHtml() +
+        variants.map(function (v, idx) {
+          return '<button type="button" class="swatch' + (v.stock ? "" : " soldout") + '"' +
+            ' data-idx="' + idx + '" aria-pressed="false"' +
+            ' aria-label="Cor ' + escapeHtml(v.c) + (!v.stock ? " — esgotada" : v.stock === 1 ? " — última peça" : "") + '"' +
+            ' title="' + escapeHtml(v.c) + (!v.stock ? " (esgotada)" : v.stock === 1 ? " (última peça)" : "") + '">' +
+            '<span class="swatch-dot" style="--sw:' +
+              (/^[#a-zA-Z0-9(),. %+-]+$/.test(String(v.s || "")) ? v.s : "#e3bcbf") +
+              '" aria-hidden="true"></span>' +
+            '<span class="swatch-last-dot" aria-hidden="true"' + (v.stock === 1 ? "" : " hidden") + "></span></button>";
+        }).join("") +
         "</div></div>";
 
     var card = document.createElement("article");
@@ -5307,16 +5176,6 @@
         /* Segunda foto (costas/detalhe): aparece no hover do desktop;
            no celular quem troca a foto continua sendo o botão */
         '<img class="card-photo-alt" alt="" aria-hidden="true" loading="lazy" decoding="async" />' +
-        /* Composição sobreposta da galeria (foto+vídeo do banco):
-           mídia da frente maior, próxima atrás deslocada. Fica
-           oculta sem mídia — card segue como sempre foi. */
-        '<div class="card-media-stack" hidden>' +
-          '<div class="card-media-frame card-media-back" aria-hidden="true"></div>' +
-          '<div class="card-media-frame card-media-front"></div>' +
-          '<button type="button" class="card-media-play" hidden aria-label="Tocar vídeo da peça">▶</button>' +
-          '<button type="button" class="card-media-expand" aria-label="Ampliar fotos da peça">⤢ Ampliar</button>' +
-          '<div class="card-media-dots" aria-hidden="true"></div>' +
-        "</div>" +
         '<button type="button" class="photo-toggle" hidden></button>' +
       "</div>" +
       '<div class="card-body">' +
@@ -5324,7 +5183,6 @@
         '<p class="card-detail">' + escapeHtml(detail) + "</p>" +
         swatchesHtml +
         '<p class="card-color" aria-live="polite"></p>' +
-        '<div class="size-picker" role="group" aria-label="Escolha o tamanho" hidden></div>' +
         '<div class="price"></div>' +
         '<div class="card-actions"></div>' +
         /* Aviso de cor ilustrativa por último: aparece só em
@@ -5342,197 +5200,22 @@
     var realBadge = card.querySelector(".real-badge");
     var toggleBtn = card.querySelector(".photo-toggle");
     var colorEl = card.querySelector(".card-color");
-    var sizePickerEl = card.querySelector(".size-picker");
     var noteEl = card.querySelector(".photo-note");
     var actionsEl = card.querySelector(".card-actions");
     var priceEl = card.querySelector(".price");
-    var detailEl = card.querySelector(".card-detail");
-    var nameEl = card.querySelector(".card-name");
     var swatchBtns = card.querySelectorAll(".swatch");
-    var mediaStack = card.querySelector(".card-media-stack");
-    var mediaFront = card.querySelector(".card-media-front");
-    var mediaBack = card.querySelector(".card-media-back");
-    var mediaDots = card.querySelector(".card-media-dots");
-    var mediaPlayBtn = card.querySelector(".card-media-play");
-    var mediaExpandBtn = card.querySelector(".card-media-expand");
-    var mediaItems = [];      /* [{tipo:"foto"|"video",url}] da composição */
-    var mediaIdx = 0;         /* item da frente */
-    var mediaVisible = false; /* card na tela (IntersectionObserver) */
-    var mediaVideoEl = null;  /* <video> reutilizado da frente */
-    var mediaSwapping = false;
 
     function variantPhoto(v) {
       /* Peça cadastrada no admin: foto vem do bucket "produtos"
          do Supabase (URL já validada na sincronização) */
       if (v.imgUrl) return v.imgUrl;
-      if (Array.isArray(v.img)) return ASSET_BASE + v.img[0];
-      if (typeof v.img === "number") return ASSET_BASE + "img-" + pad(v.img) + "-v2.jpg";
-      return model.coverUrl || "";
+      return Array.isArray(v.img) ? ASSET_BASE + v.img[0] : ASSET_BASE + "img-" + pad(v.img) + "-v2.jpg";
     }
-
-    /* Itens da composição sobreposta, na ordem de exibição:
-       vídeo primeiro (frente), depois foto de capa e fotos da
-       galeria; a foto da cor entra se ainda não estiver na lista.
-       Sem mídia do banco = lista vazia e o card fica como hoje.
-       Uma foto só (sem vídeo) também não vira composição. */
-    function buildMediaItems(v) {
-      var midias = Array.isArray(model.media) ? model.media : [];
-      if (!midias.length) return [];
-      var items = [], seen = {};
-      function push(tipo, url) {
-        if (!url || seen[url]) return;
-        seen[url] = true;
-        items.push({ tipo: tipo, url: url });
-      }
-      midias.forEach(function (m) { if (m.tipo === "video") push("video", m.url); });
-      push("foto", model.coverUrl);
-      midias.forEach(function (m) { if (m.tipo === "foto") push("foto", m.url); });
-      push("foto", variantPhoto(v));
-      var temVideo = items.some(function (i) { return i.tipo === "video"; });
-      if (!temVideo && items.length < 2) return [];
-      if (temVideo && items.length < 2) return [];
-      return items;
-    }
-
-    function mediaPoster() {
-      for (var i = 0; i < mediaItems.length; i++) {
-        if (mediaItems[i].tipo === "foto") return mediaItems[i].url;
-      }
-      return model.coverUrl || "";
-    }
-
-    function pauseMediaVideo() {
-      if (mediaVideoEl && !mediaVideoEl.paused) mediaVideoEl.pause();
-    }
-
-    /* Vídeo só toca mudo, em loop, quando está na frente, o card
-       está visível na tela e a cliente não pediu menos movimento.
-       O src só entra na primeira vez que o card aparece (lazy). */
-    function syncMediaVideo() {
-      var front = mediaItems[mediaIdx];
-      var isVideoFront = !!front && front.tipo === "video";
-      mediaPlayBtn.hidden = !(isVideoFront && REDUCED);
-      if (!isVideoFront || !mediaVideoEl) { pauseMediaVideo(); return; }
-      if (mediaVideoEl.getAttribute("src") !== front.url) {
-        if (!mediaVisible) return;
-        mediaVideoEl.src = front.url;
-      }
-      if (mediaVisible && !REDUCED && document.visibilityState !== "hidden") {
-        var p = mediaVideoEl.play();
-        if (p && p.catch) p.catch(function () { /* autoplay barrado: fica o poster */ });
-      } else {
-        pauseMediaVideo();
-      }
-    }
-
-    function paintMediaFrame(frame, item, v) {
-      frame.innerHTML = "";
-      if (!item) return;
-      if (item.tipo === "video") {
-        if (!mediaVideoEl) {
-          mediaVideoEl = document.createElement("video");
-          mediaVideoEl.muted = true;
-          mediaVideoEl.loop = true;
-          mediaVideoEl.playsInline = true;
-          mediaVideoEl.setAttribute("playsinline", "");
-          mediaVideoEl.preload = "none";
-          mediaVideoEl.setAttribute("aria-label",
-            "Vídeo de " + name + " na cor " + v.c);
-        }
-        mediaVideoEl.setAttribute("aria-label",
-          "Vídeo de " + name + " na cor " + v.c);
-        mediaVideoEl.poster = mediaPoster();
-        frame.appendChild(mediaVideoEl);
-      } else {
-        var img = document.createElement("img");
-        img.src = item.url;
-        img.alt = name + " na cor " + v.c + " — foto da THG Activewear";
-        img.loading = "lazy";
-        img.decoding = "async";
-        frame.appendChild(img);
-      }
-    }
-
-    function renderMediaStack(v) {
-      mediaItems = buildMediaItems(v);
-      var active = mediaItems.length >= 2;
-      mediaStack.hidden = !active;
-      photoWrap.classList.toggle("has-media-stack", active);
-      if (!active) {
-        pauseMediaVideo();
-        mediaFront.innerHTML = "";
-        mediaBack.innerHTML = "";
-        mediaDots.innerHTML = "";
-        return;
-      }
-      if (mediaIdx >= mediaItems.length) mediaIdx = 0;
-      paintMediaFrame(mediaFront, mediaItems[mediaIdx], v);
-      paintMediaFrame(mediaBack,
-        mediaItems[(mediaIdx + 1) % mediaItems.length], v);
-      mediaDots.innerHTML = mediaItems.map(function (_, i) {
-        return '<i class="' + (i === mediaIdx ? "on" : "") + '"></i>';
-      }).join("");
-      photoWrap.setAttribute("aria-label",
-        "Foto e vídeo de " + name + " na cor " + v.c +
-        " — toque para ver a próxima mídia");
-      syncMediaVideo();
-    }
-
-    /* Toque/clique no conjunto traz a próxima mídia pra frente
-       (a de trás assume, com a animação de troca). Ampliar fica
-       no botão próprio, pra não brigar com a troca. */
-    function advanceMedia() {
-      if (mediaItems.length < 2 || mediaSwapping) return;
-      var v = variants[selected];
-      if (REDUCED) {
-        mediaIdx = (mediaIdx + 1) % mediaItems.length;
-        renderMediaStack(v);
-        return;
-      }
-      mediaSwapping = true;
-      mediaStack.classList.add("swapping");
-      setTimeout(function () {
-        mediaIdx = (mediaIdx + 1) % mediaItems.length;
-        mediaStack.classList.remove("swapping");
-        mediaSwapping = false;
-        renderMediaStack(variants[selected]);
-      }, 240);
-    }
-
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        mediaVisible = entries[0].isIntersecting;
-        syncMediaVideo();
-      }, { rootMargin: "60px", threshold: 0.15 }).observe(photoWrap);
-    } else {
-      mediaVisible = true;
-    }
-    document.addEventListener("visibilitychange", syncMediaVideo);
 
     function update() {
-      /* Nome pode ter sido editado no admin (banco manda):
-         título, textos, sacola e compartilhamento acompanham */
-      name = model.name;
-      if (nameEl) nameEl.textContent = name;
       var price = model.price;
       var v = variants[selected];
-      /* Grade: se o tamanho escolhido sumiu da cor (admin
-         removeu), volta pro primeiro com estoque; se a cliente
-         não escolheu tamanho e o padrão esgotou, pula pra um
-         com estoque — escolha dela nunca é atropelada */
-      if (v.sizes && v.sizes.length) {
-        var sizeExists = v.sizes.some(function (sz) { return sz.t === selectedSize; });
-        if (!sizeExists) { selectedSize = defaultSizeFor(v); userPickedSize = false; }
-        else if (!userPickedSize && !sizeStockOf(v, selectedSize)) {
-          selectedSize = defaultSizeFor(v);
-        }
-      } else {
-        selectedSize = null;
-      }
-      var effStock = v.sizes ? sizeStockOf(v, selectedSize) : v.stock;
-      var sizeLabel = selectedSize && selectedSize !== "Único"
-        ? " · tamanho " + selectedSize : "";
-      var soldOut = !effStock;
+      var soldOut = !v.stock;
       var isPhoto = Array.isArray(v.img) || !!v.imgUrl;
       /* Foto recolorida ou de outra cor não ganha o selo "Foto real";
          foto enviada pelo dono no admin é foto real da peça */
@@ -5553,14 +5236,12 @@
           : "Foto ilustrativa do modelo — " + name) + (soldOut ? " — esgotado" : "");
       photoWrap.setAttribute("aria-label", "Ampliar foto de " + name + " na cor " + v.c);
       soldBadge.hidden = !soldOut;
-      stockBadge.hidden = effStock !== 1;
+      stockBadge.hidden = v.stock !== 1;
       realBadge.hidden = !isReal;
       /* Hover recomeça do zero a cada cor: sem segunda foto velha */
       altEl.removeAttribute("src");
-      /* Descrição pode ter sido editada no admin (banco manda) */
-      if (detailEl && model.detail) detailEl.textContent = model.detail;
       /* Badge de tecido/compressão tirado da descrição da peça */
-      var d = String(model.detail || detail).toLowerCase();
+      var d = detail.toLowerCase();
       var fabric = d.indexOf("alta compressão") !== -1 ? "Alta compressão"
         : d.indexOf("compressão") !== -1 ? "Compressão"
         : d.indexOf("canelad") !== -1 ? "Canelado"
@@ -5569,13 +5250,8 @@
       fabricBadge.textContent = fabric;
       fabricBadge.hidden = !fabric;
       /* Segunda foto só existe nas peças embutidas (v.img array);
-         peça do admin tem imgUrl e nenhuma segunda foto.
-         Com galeria do banco, quem manda é a composição
-         sobreposta e o botão de trocar foto sai de cena. */
-      renderMediaStack(v);
-      if (!mediaStack.hidden) {
-        toggleBtn.hidden = true;
-      } else if (Array.isArray(v.img) && v.img[1]) {
+         peça do admin tem imgUrl e nenhuma segunda foto */
+      if (Array.isArray(v.img) && v.img[1]) {
         toggleBtn.hidden = false;
         toggleBtn.textContent = v.img[2];
         toggleBtn.setAttribute("aria-label", v.img[2] + " — " + name + " na cor " + v.c);
@@ -5586,26 +5262,9 @@
       /* Uma linha só: nome da cor + disponibilidade em texto pequeno.
          O aviso forte de última peça continua no selo sobre a foto. */
       colorEl.innerHTML = "<strong>" + escapeHtml(v.c) + "</strong>" +
-        (selectedSize && selectedSize !== "Único"
-          ? " <strong>· " + escapeHtml(selectedSize) + "</strong>" : "") +
         (soldOut ? ' <span class="color-status sold">· esgotada</span>'
-          : effStock === 1 ? ' <span class="color-status last">· última peça</span>'
-          : ' <span class="color-status">· ' + effStock + " disponíveis</span>");
-      /* Seletor de tamanho: só em peça com grade */
-      if (v.sizes && v.sizes.length) {
-        sizePickerEl.hidden = false;
-        sizePickerEl.innerHTML = v.sizes.map(function (sz) {
-          return '<button type="button" class="size-btn' + (sz.stock ? "" : " soldout") +
-            '" data-size="' + escapeHtml(sz.t) + '" aria-pressed="' +
-            (sz.t === selectedSize ? "true" : "false") +
-            '" aria-label="Tamanho ' + escapeHtml(sz.t) +
-            (!sz.stock ? " — esgotado" : sz.stock === 1 ? " — última peça" : "") +
-            '">' + escapeHtml(sz.t) + "</button>";
-        }).join("");
-      } else {
-        sizePickerEl.hidden = true;
-        sizePickerEl.innerHTML = "";
-      }
+          : v.stock === 1 ? ' <span class="color-status last">· última peça</span>'
+          : ' <span class="color-status">· ' + v.stock + " disponíveis</span>");
       if (v.note) { noteEl.textContent = v.note; noteEl.hidden = false; }
       else noteEl.hidden = true;
 
@@ -5616,18 +5275,8 @@
           '<div class="price-pix">' + brl(price * 0.95) + "<small>no Pix · 5% OFF</small></div>"
         : '<div class="price-consult">Consulte o valor<small>direto no WhatsApp</small></div>';
 
-      /* Cor nova cadastrada no admin entra na bolinha sem
-         recarregar a página */
-      if (swatchBtns.length !== variants.length) {
-        var swatchesEl = card.querySelector(".swatches");
-        if (swatchesEl) {
-          swatchesEl.innerHTML = swatchButtonsHtml();
-          swatchBtns = card.querySelectorAll(".swatch");
-        }
-      }
       swatchBtns.forEach(function (btn, idx) {
         var sv = variants[idx];
-        if (!sv) return;
         btn.setAttribute("aria-pressed", idx === selected ? "true" : "false");
         btn.classList.toggle("soldout", !sv.stock);
         btn.setAttribute("aria-label", "Cor " + sv.c +
@@ -5639,11 +5288,10 @@
       });
 
       var shareMsg = "Olha essa peça da THG Activewear: " + name + " na cor " + v.c +
-        sizeLabel +
         (price ? " — " + brl(price * 0.95) + " no Pix (5% OFF)" : "") +
-        (soldOut ? " (essa opção está esgotada, mas tem outras no site)" :
-          effStock === 1 ? " — e é a última peça!" : "") +
-        " Vê aqui: " + SITE_URL + "#" + shareSlug;
+        (soldOut ? " (essa cor está esgotada, mas tem outras opções no site)" :
+          v.stock === 1 ? " — e é a última peça nessa cor!" : "") +
+        " Vê aqui: " + SITE_URL + "#" + shortSlug(name);
       var shareHref = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
       var shareHtml =
         '<a class="share-btn" href="' + shareHref + '" target="_blank" rel="noopener" aria-label="Compartilhar ' +
@@ -5652,49 +5300,34 @@
       if (soldOut) {
         actionsEl.innerHTML =
           '<button type="button" class="add-cart" disabled aria-disabled="true" aria-label="' +
-            name + " na cor " + v.c + sizeLabel + ' esgotado">' + BAG_ICON + "Esgotado</button>" +
+            name + " na cor " + v.c + ' esgotado">' + BAG_ICON + "Esgotado</button>" +
           '<div class="card-actions-row">' +
             '<span class="card-cta direct disabled" aria-disabled="true">' +
               WA_ICON + "Indisponível</span>" + shareHtml +
           "</div>";
       } else {
-        var msg = "Oi! Vim pelo site da THG e quero o " + name + " na cor " + v.c +
-          sizeLabel + ".";
+        var msg = "Oi! Vim pelo site da THG e quero o " + name + " na cor " + v.c + ".";
         var href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
         actionsEl.innerHTML =
           '<button type="button" class="add-cart" aria-label="Adicionar ' + escapeHtml(name) +
-            " na cor " + escapeHtml(v.c) + sizeLabel + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
+            " na cor " + escapeHtml(v.c) + ' à sacola">' + BAG_ICON + "Adicionar à sacola</button>" +
           '<div class="card-actions-row">' +
             '<a class="card-cta direct" href="' + href + '" target="_blank" rel="noopener" aria-label="Pedir ' +
-              name + " na cor " + v.c + sizeLabel + ' direto pelo WhatsApp">' +
+              name + " na cor " + v.c + ' direto pelo WhatsApp">' +
               WA_ICON + "Pedir direto</a>" + shareHtml +
           "</div>";
         actionsEl.querySelector(".add-cart").addEventListener("click", function () {
-          addToCart({ name: name, identity: modelIdentityKey(model), color: v.c,
-            size: selectedSize && selectedSize !== "Único" ? selectedSize : null,
-            price: price, stock: effStock, photo: variantPhoto(v) });
+          addToCart({ name: name, color: v.c, price: price, stock: v.stock, photo: variantPhoto(v) });
         });
       }
     }
 
-    /* Delegação: bolinha de cor nova (admin) já nasce clicável.
-       Trocar de cor recomeça a galeria pelo vídeo/capa. */
-    card.querySelector(".swatches").addEventListener("click", function (e) {
-      var btn = e.target.closest(".swatch");
-      if (!btn) return;
-      userPicked = true;
-      selected = parseInt(btn.getAttribute("data-idx"), 10);
-      userPickedSize = false;
-      selectedSize = defaultSizeFor(variants[selected]);
-      mediaIdx = 0;
-      update();
-    });
-    sizePickerEl.addEventListener("click", function (e) {
-      var btn = e.target.closest(".size-btn");
-      if (!btn) return;
-      userPickedSize = true;
-      selectedSize = btn.getAttribute("data-size");
-      update();
+    swatchBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        userPicked = true;
+        selected = parseInt(btn.getAttribute("data-idx"), 10);
+        update();
+      });
     });
 
     function preloadNext() {
@@ -5712,7 +5345,7 @@
        trocou pelo botão, o hover não atropela a escolha dela. */
     var hoverFine = window.matchMedia("(hover: hover) and (pointer: fine)");
     photoWrap.addEventListener("mouseenter", function () {
-      if (!hoverFine.matches || photoIdx !== 0 || !mediaStack.hidden) return;
+      if (!hoverFine.matches || photoIdx !== 0) return;
       var v = variants[selected];
       if (!Array.isArray(v.img) || !v.img[1]) return;
       var src = ASSET_BASE + v.img[1];
@@ -5732,58 +5365,23 @@
     photoWrap.setAttribute("role", "button");
     function openPhotoZoom() {
       var v = variants[selected];
-      var files, startIdx = photoIdx;
-      if (!mediaStack.hidden && mediaItems.length) {
-        /* Zoom abre nas fotos da galeria (vídeo fica no card) */
-        files = mediaItems.filter(function (i) { return i.tipo === "foto"; })
-          .map(function (i) { return i.url; });
-        var front = mediaItems[mediaIdx];
-        startIdx = front && front.tipo === "foto"
-          ? Math.max(0, files.indexOf(front.url)) : 0;
-      } else {
-        files = v.imgUrl ? [v.imgUrl]
-          : Array.isArray(v.img)
-            ? (v.img[3] ? [v.img[0], v.img[1], v.img[3]] : v.img[1] ? [v.img[0], v.img[1]] : [v.img[0]])
-              .map(function (f) { return ASSET_BASE + f; })
-            : [variantPhoto(v)];
-      }
-      if (!files.length) files = [variantPhoto(v)];
+      var files = v.imgUrl ? [v.imgUrl]
+        : Array.isArray(v.img)
+          ? (v.img[3] ? [v.img[0], v.img[1], v.img[3]] : v.img[1] ? [v.img[0], v.img[1]] : [v.img[0]])
+            .map(function (f) { return ASSET_BASE + f; })
+          : [variantPhoto(v)];
       if (window.__thgOpenPhotoZoom) {
-        window.__thgOpenPhotoZoom(files, Math.min(startIdx, files.length - 1),
+        window.__thgOpenPhotoZoom(files, Math.min(photoIdx, files.length - 1),
           name + " — cor " + v.c + (model.price ? " · " + brl(model.price * 0.95) + " no Pix" : ""),
           photoEl.alt, photoWrap);
       }
     }
-    mediaExpandBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      openPhotoZoom();
-    });
-    mediaPlayBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      if (!mediaVideoEl) return;
-      var front = mediaItems[mediaIdx];
-      if (front && mediaVideoEl.getAttribute("src") !== front.url) {
-        mediaVideoEl.src = front.url;
-      }
-      mediaPlayBtn.hidden = true;
-      var p = mediaVideoEl.play();
-      if (p && p.catch) p.catch(function () { mediaPlayBtn.hidden = false; });
-    });
     photoWrap.addEventListener("click", function (e) {
-      if (e.target.closest(".photo-toggle") ||
-          e.target.closest(".card-media-expand") ||
-          e.target.closest(".card-media-play")) return;
-      /* Com galeria, tocar no conjunto alterna a mídia da frente;
-         sem galeria, tocar amplia como sempre */
-      if (!mediaStack.hidden) { advanceMedia(); return; }
+      if (e.target.closest(".photo-toggle")) return;
       openPhotoZoom();
     });
     photoWrap.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (!mediaStack.hidden) advanceMedia();
-        else openPhotoZoom();
-      }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPhotoZoom(); }
     });
     toggleBtn.addEventListener("click", function () {
       var v = variants[selected];
@@ -5805,9 +5403,6 @@
       if (idx >= 0 && idx < variants.length) {
         userPicked = true;
         selected = idx;
-        userPickedSize = false;
-        selectedSize = defaultSizeFor(variants[selected]);
-        mediaIdx = 0;
         update();
       }
     };
@@ -5817,12 +5412,7 @@
     card._refresh = function () {
       if (!userPicked && !fixedVariant && !variants[selected].stock) {
         for (var k = 0; k < variants.length; k++) {
-          if (variants[k].stock > 0) {
-            selected = k;
-            userPickedSize = false;
-            selectedSize = defaultSizeFor(variants[selected]);
-            break;
-          }
+          if (variants[k].stock > 0) { selected = k; break; }
         }
       }
       update();
@@ -5921,7 +5511,7 @@
      vê um aviso gentil e o WhatsApp continua funcionando. */
   var DELIVERY_FEE = 10;
   var PIX_DISCOUNT = 0.05;
-  var cart = []; /* {key,name,color,size,price,stock,photo,qty} */
+  var cart = []; /* {key,name,color,price,stock,photo,qty} */
   /* Cupom aplicado e validado pelo servidor:
      {codigo,tipo,valor,compraMinima} ou null. O desconto é
      recalculado aqui a cada mudança da sacola, mas quem manda
@@ -6101,8 +5691,7 @@
       body: JSON.stringify({
         cep_destino: digits,
         itens: cart.map(function (item) {
-          return { nome: item.name, cor: item.color,
-            tamanho: item.size || null, quantidade: item.qty };
+          return { nome: item.name, cor: item.color, quantidade: item.qty };
         })
       })
     };
@@ -6297,8 +5886,7 @@
   function checkoutHref(order) {
     var lines = ["Oi! Quero fazer um pedido pelo site da THG Activewear:", ""];
     order.items.forEach(function (item) {
-      var line = "• " + item.qty + "x " + item.name + " (" + item.color +
-        (item.size ? " · tamanho " + item.size : "") + ")";
+      var line = "• " + item.qty + "x " + item.name + " (" + item.color + ")";
       line += item.price ? " — " + brl(item.price * item.qty) : " — valor a consultar";
       lines.push(line);
     });
@@ -6404,7 +5992,6 @@
         '<div class="cart-item-info">' +
           '<p class="cart-item-name">' + item.name + "</p>" +
           '<p class="cart-item-color">Cor: ' + item.color +
-            (item.size ? " · Tamanho: " + item.size : "") +
             (item.stock > 1 ? " · " + item.stock + " disponíveis" : " · última peça") + "</p>" +
           '<p class="cart-item-price">' + priceHtml + "</p>" +
           '<div class="cart-item-row">' +
@@ -6659,16 +6246,14 @@
 
   function addToCart(product) {
     if (!product.stock) return; /* peça esgotada nunca entra na sacola */
-    var key = (product.identity || product.name) + "|" + product.color +
-      "|" + (product.size || "");
+    var key = product.name + "|" + product.color;
     var existing = null;
     cart.forEach(function (item) { if (item.key === key) existing = item; });
     if (existing) {
       if (existing.qty < existing.stock) existing.qty++;
     } else {
       cart.push({
-        key: key, name: product.name, identity: product.identity || null, color: product.color,
-        size: product.size || null,
+        key: key, name: product.name, color: product.color,
         price: product.price, stock: product.stock, photo: product.photo, qty: 1
       });
     }
@@ -6911,19 +6496,16 @@
       return {
         produto: item.name,
         cor: item.color,
-        tamanho: item.size || null,
         quantidade: item.qty,
         preco_unitario: item.price != null ? item.price : null
       };
     });
   }
-  /* Itens como a API espera: produto, cor, tamanho (quando a
-     peça tem grade) e quantidade — preço e total quem calcula
-     é o servidor, a partir do banco. */
+  /* Itens como a API espera: só produto, cor e quantidade — preço
+     e total quem calcula é o servidor, a partir do banco. */
   function orderItemsRequest(order) {
     return order.items.map(function (item) {
-      return { produto: item.name, cor: item.color,
-        tamanho: item.size || null, quantidade: item.qty };
+      return { produto: item.name, cor: item.color, quantidade: item.qty };
     });
   }
   function orderTotal(order) {
@@ -7193,8 +6775,7 @@
       if (hasItems) {
         lines.push("");
         summary.itens.forEach(function (item) {
-          var line = "• " + item.quantidade + "x " + item.produto + " (" + item.cor +
-            (item.tamanho ? " · tamanho " + item.tamanho : "") + ")";
+          var line = "• " + item.quantidade + "x " + item.produto + " (" + item.cor + ")";
           if (typeof item.preco_unitario === "number") {
             line += " — " + brl(item.preco_unitario * item.quantidade);
           }
@@ -7403,9 +6984,6 @@
   CATS.forEach(function (cat, index) {
     vitrines.appendChild(buildVitrine(cat, index));
   });
-  /* Já nasce organizada pelo estoque embutido; quando o Supabase
-     responder, refreshCardsFromCatalog reorganiza com o real */
-  organizarVitrinesPorEstoque();
 
   /* Os queridinhos: peças que mais giram, sempre puxadas do catálogo
      acima (mesmo preço, estoque e sacola das vitrines). Se uma cor
@@ -7586,7 +7164,7 @@
         var colors = m.variants.map(function (v) { return v.c; }).join(" ");
         return {
           entry: entry,
-          hay: normalizeText(m.name + " " + (m.embeddedName || "") + " " + m.detail + " " + entry.catName + " " +
+          hay: normalizeText(m.name + " " + m.detail + " " + entry.catName + " " +
             (CAT_SYNONYMS[entry.catName] || "") + " " + colors)
         };
       });
@@ -7985,55 +7563,6 @@
     return list;
   }
 
-  /* Estoque total da peça: soma todas as cores e, em peça com
-     grade, todos os tamanhos de cada cor */
-  function estoqueTotalDoModelo(model) {
-    var total = 0;
-    (model.variants || []).forEach(function (v) {
-      if (v.sizes && v.sizes.length) {
-        v.sizes.forEach(function (sz) {
-          var n = parseInt(sz.stock, 10);
-          if (isFinite(n) && n > 0) total += n;
-        });
-      } else {
-        var n = parseInt(v.stock, 10);
-        if (isFinite(n) && n > 0) total += n;
-      }
-    });
-    return total;
-  }
-
-  /* Vitrine organizada por disponibilidade, dentro de cada
-     categoria: peça COM estoque na frente, ESGOTADA atrás,
-     mantendo a ordem original dentro de cada grupo (ordenação
-     estável pelo _ordemVitrine). Nenhuma peça some — esgotada
-     só vai pro fim do trilho. Roda na abertura (estoque
-     embutido) e de novo quando o Supabase responde, com o
-     estoque de verdade. Mover o card no trilho preserva cor,
-     tamanho, galeria e sacola: é o mesmo elemento, só muda de
-     lugar. Busca e filtros leem o CARD_REGISTRY, que não muda
-     de ordem aqui. */
-  function organizarVitrinesPorEstoque() {
-    CATS.forEach(function (cat) {
-      cat[2].sort(function (a, b) {
-        var grupoA = a.hidden ? 2 : (estoqueTotalDoModelo(a) > 0 ? 0 : 1);
-        var grupoB = b.hidden ? 2 : (estoqueTotalDoModelo(b) > 0 ? 0 : 1);
-        if (grupoA !== grupoB) return grupoA - grupoB;
-        return (a._ordemVitrine || 0) - (b._ordemVitrine || 0);
-      });
-      var section = document.getElementById(cat[1]);
-      var rail = section ? section.querySelector(".rail") : null;
-      if (!rail) return;
-      var scrollAntes = rail.scrollLeft;
-      cat[2].forEach(function (model) {
-        CARD_REGISTRY.forEach(function (entry) {
-          if (entry.model === model) rail.appendChild(entry.card);
-        });
-      });
-      rail.scrollLeft = scrollAntes;
-    });
-  }
-
   function refreshCardsFromCatalog() {
     ALL_CARDS.forEach(function (entry) {
       /* Peça oculta ou removida no admin some de todas as
@@ -8050,47 +7579,21 @@
       }
       entry.card._refresh();
     });
-    /* Estoque real chegou: com estoque na frente, esgotada atrás,
-       dentro de cada categoria (nenhuma peça some) */
-    organizarVitrinesPorEstoque();
     /* Filtros rápidos leem preço/estoque do modelo: reaplica com
        os valores novos do banco, sem a cliente mexer em nada */
     if (window.__thgApplyFilters) window.__thgApplyFilters();
-    /* Link direto (#peca) aberto: o card pode ter mudado de lugar
-       no trilho com a reorganização — reposiciona nele */
-    if (location.hash && location.hash.length > 1) {
-      var hashSlug = location.hash.slice(1);
-      try { hashSlug = decodeURIComponent(hashSlug); } catch (e) { /* mantém cru */ }
-      if (document.querySelector('.card[data-slug="' + slugify(hashSlug) + '"]')) {
-        window.dispatchEvent(new Event("hashchange"));
-      }
-    }
     /* Sacola: preço, estoque e limite de quantidade acompanham o
        banco; item que esgotou sai, quantidade é cortada no estoque */
     if (cart.length) {
       var models = allModels();
       cart = cart.filter(function (item) {
-        /* Identidade primeiro: peça renomeada no admin continua
-           sendo a mesma na sacola (nome exibido acompanha) */
-        var model = null;
-        if (item.identity) {
-          models.forEach(function (m) {
-            if (modelIdentityKey(m) === item.identity) model = m;
-          });
-        }
-        if (!model) {
-          model = matchByName(item.name, models, function (m) { return m.name; }) ||
-            matchByName(item.name, models, function (m) { return m.embeddedName || ""; });
-        }
+        var model = matchByName(item.name, models, function (m) { return m.name; });
         if (!model) return true;
         if (model.hidden) return false; /* ocultada/removida no admin */
         var variant = matchByName(item.color, model.variants, function (v) { return v.c; });
         if (!variant) return true;
-        item.name = model.name;
-        item.identity = modelIdentityKey(model);
-        item.key = item.identity + "|" + item.color + "|" + (item.size || "");
         item.price = model.price;
-        item.stock = item.size ? sizeStockOf(variant, item.size) : variant.stock;
+        item.stock = variant.stock;
         if (item.qty > item.stock) item.qty = item.stock;
         return item.stock > 0;
       });
@@ -8112,7 +7615,7 @@
     "laranja": "#e67e22", "telha": "#b85c38", "terracota": "#c1663e",
     "caramelo": "#c68e4e", "brownie": "#7b4b2a", "cacau": "#4e342e",
     "marrom": "#5d4037", "bege": "#d9c3a5", "nude": "#dcbfa8",
-    "cinza": "#9e9e9e", "grafite": "#424242", "cosmic": "#6666a3", "elite": "#4a4a2f", "machiatto": "#9c6a52", "macchiato": "#9c6a52", "hydra": "#2f7fd0", "hibiscus": "#e02334", "hibisco": "#e02334"
+    "cinza": "#9e9e9e", "grafite": "#424242"
   };
   function swatchFor(colorName) {
     return SWATCH_COLORS[normKey(colorName)] || "#e3bcbf";
@@ -8124,128 +7627,6 @@
     return typeof url === "string" && url.length <= 300 &&
       url.indexOf(prefix) === 0 ? url : null;
   }
-  /* Mídia da galeria só vale se for midia-* do bucket da própria
-     loja, casando extensão com o tipo — link de fora nunca entra */
-  function validProductMediaUrl(url, tipo) {
-    var prefix = SUPABASE_URL + "/storage/v1/object/public/produtos/midia-";
-    if (typeof url !== "string" || url.length > 300 ||
-        url.indexOf(prefix) !== 0) return null;
-    if (tipo === "foto") return /\.jpg$/.test(url) ? url : null;
-    if (tipo === "video") return /\.(mp4|webm)$/.test(url) ? url : null;
-    return null;
-  }
-  function parseProductMedia(dbProduct) {
-    var rows = Array.isArray(dbProduct.produto_midias)
-      ? dbProduct.produto_midias : [];
-    var fotos = 0, videos = 0;
-    return rows
-      .filter(function (m) {
-        return m && (m.tipo === "foto" || m.tipo === "video") &&
-          validProductMediaUrl(m.url, m.tipo);
-      })
-      .sort(function (a, b) {
-        return (Number(a.ordem) || 0) - (Number(b.ordem) || 0) ||
-          (Number(a.id) || 0) - (Number(b.id) || 0);
-      })
-      .filter(function (m) {
-        if (m.tipo === "foto") return ++fotos <= 4;
-        return ++videos <= 1;
-      })
-      .map(function (m) { return { tipo: m.tipo, url: m.url }; });
-  }
-
-  /* Categoria do banco -> vitrine atual da loja. Nomes antigos
-     (Macacões, Macaquinhos, Conjuntos com legging/short) caem nas
-     duas vitrines de hoje; categoria desconhecida mantém o nome
-     dela e ganha vitrine própria, como peça nova do admin. */
-  function normalizeCategoryName(categoria) {
-    var nome = String(categoria || "").trim().slice(0, 60);
-    var key = normKey(nome);
-    if (key === "macacoes" || key === "macaquinhos" ||
-        key === "macacoes e macaquinhos") return "Macacões e macaquinhos";
-    if (key === "conjuntos" || key === "conjuntos com legging" ||
-        key === "conjuntos com short") return "Conjuntos";
-    return nome || "Novidades";
-  }
-  function findCategory(categoria) {
-    var alvo = normKey(normalizeCategoryName(categoria));
-    var found = null;
-    CATS.forEach(function (c) { if (normKey(c[0]) === alvo) found = c; });
-    return found;
-  }
-  function ensureCategory(categoria) {
-    var cat = findCategory(categoria);
-    if (cat) return cat;
-    var nome = normalizeCategoryName(categoria);
-    cat = [nome, slugify(nome) || "novidades", []];
-    CATS.push(cat);
-    var vitrinesEl = document.getElementById("vitrines");
-    if (vitrinesEl) vitrinesEl.appendChild(buildVitrine(cat, CATS.length - 1));
-    return cat;
-  }
-  function updateVitrineCounter(cat) {
-    var section = document.getElementById(cat[1]);
-    if (!section) return;
-    var sub = section.querySelector(".section-sub");
-    if (sub) sub.textContent = cat[2].length +
-      (cat[2].length === 1 ? " modelo" : " modelos") +
-      " · preço no Pix já com 5% OFF aplicado";
-  }
-  /* Trocar a categoria no admin move o card de vitrine de
-     verdade: modelo sai da lista antiga, entra na nova, o card
-     muda de trilho e busca/filtros leem a categoria nova.
-     "Os queridinhos" não se move (é destaque, não categoria). */
-  function moveModelToCategory(model, categoria) {
-    if (!categoria || !String(categoria).trim()) return;
-    var target = ensureCategory(categoria);
-    var current = null;
-    CATS.forEach(function (c) {
-      if (c[2].indexOf(model) !== -1) current = c;
-    });
-    if (current === target) {
-      CARD_REGISTRY.forEach(function (entry) {
-        if (entry.model === model) entry.catName = target[0];
-      });
-      return;
-    }
-    if (current) current[2].splice(current[2].indexOf(model), 1);
-    target[2].push(model);
-    var section = document.getElementById(target[1]);
-    var rail = section ? section.querySelector(".rail") : null;
-    CARD_REGISTRY.forEach(function (entry) {
-      if (entry.model !== model) return;
-      entry.catName = target[0];
-      if (rail) rail.appendChild(entry.card);
-    });
-    if (current) updateVitrineCounter(current);
-    updateVitrineCounter(target);
-    window.dispatchEvent(new Event("resize"));
-  }
-  /* Select de avaliações acompanha renomeação: a opção da peça
-     passa a valer o nome novo do banco (casada pela identidade,
-     não pelo texto antigo) */
-  function syncReviewProductOptions(models) {
-    var select = document.getElementById("av-produto");
-    if (!select) return;
-    models.forEach(function (model) {
-      var key = modelIdentityKey(model);
-      var opt = null;
-      Array.prototype.forEach.call(select.options, function (o) {
-        if (o.dataset && o.dataset.modelKey === key) opt = o;
-      });
-      if (!opt && model.embeddedName) {
-        Array.prototype.forEach.call(select.options, function (o) {
-          if (!opt && o.value === model.embeddedName &&
-              !(o.dataset && o.dataset.modelKey)) opt = o;
-        });
-      }
-      if (opt) {
-        opt.value = model.name;
-        opt.textContent = model.name;
-        if (opt.dataset) opt.dataset.modelKey = key;
-      }
-    });
-  }
 
   /* Peça que só existe no banco (cadastrada no admin): entra na
      vitrine da categoria dela com o mesmo card das demais. Se a
@@ -8254,14 +7635,14 @@
     var nome = String(dbProduct.nome || "").trim().slice(0, 80);
     var preco = Number(dbProduct.preco);
     var foto = validProductPhotoUrl(dbProduct.foto_url);
-    var variantes = groupDbVariants(dbProduct.variantes)
-      .slice(0, 12)
-      .map(function (g) {
+    var variantes = (Array.isArray(dbProduct.variantes) ? dbProduct.variantes : [])
+      .filter(function (v) { return v && typeof v.cor === "string" && v.cor.trim(); })
+      .map(function (v) {
+        var estoque = parseInt(v.estoque, 10);
         return {
-          c: g.cor,
-          s: swatchFor(g.cor),
-          stock: g.stock,
-          sizes: g.sizes,
+          c: String(v.cor).trim().slice(0, 40),
+          s: swatchFor(v.cor),
+          stock: isFinite(estoque) && estoque > 0 ? estoque : 0,
           imgUrl: foto
         };
       });
@@ -8271,22 +7652,37 @@
       "Peça nova da THG Activewear";
     var model = {
       name: nome, detail: detail,
-      dbId: dbProduct.id != null ? Number(dbProduct.id) : null,
       price: Math.round(preco * 100) / 100,
-      variants: variantes, dynamic: true, hidden: false,
-      _ordemVitrine: proximaOrdemVitrine++,
-      coverUrl: foto, media: parseProductMedia(dbProduct)
+      variants: variantes, dynamic: true, hidden: false
     };
-    /* ensureCategory cria a vitrine se for categoria nova;
-       buildVitrine monta os cards dela (nenhum ainda) e o card
-       desta peça entra logo abaixo */
-    var cat = ensureCategory(categoria);
+    var cat = null;
+    var categoriaNorm = normKey(categoria);
+    if (categoriaNorm === "macacoes" || categoriaNorm === "macaquinhos") {
+      categoriaNorm = normKey("Macacões e macaquinhos");
+    }
+    if (categoriaNorm === "conjuntos com legging" || categoriaNorm === "conjuntos com short") {
+      categoriaNorm = normKey("Conjuntos");
+    }
+    CATS.forEach(function (c) { if (normKey(c[0]) === categoriaNorm) cat = c; });
+    if (!cat) {
+      cat = [categoria, slugify(categoria) || "novidades", []];
+      CATS.push(cat);
+      var vitrinesEl = document.getElementById("vitrines");
+      if (vitrinesEl) vitrinesEl.appendChild(buildVitrine(cat, CATS.length - 1));
+      /* buildVitrine já montou os cards dos itens dela (nenhum
+         ainda); o card desta peça entra logo abaixo */
+    }
     cat[2].push(model);
     var section = document.getElementById(cat[1]);
     var rail = section ? section.querySelector(".rail") : null;
     if (rail) rail.appendChild(buildCard(model, cat[0]));
     /* Contador "N modelos" da vitrine acompanha */
-    updateVitrineCounter(cat);
+    if (section) {
+      var sub = section.querySelector(".section-sub");
+      if (sub) sub.textContent = cat[2].length +
+        (cat[2].length === 1 ? " modelo" : " modelos") +
+        " · preço no Pix já com 5% OFF aplicado";
+    }
     /* Cor nova também entra no filtro rápido de cores */
     var corSel = document.getElementById("filtros-cor");
     if (corSel) {
@@ -8308,12 +7704,11 @@
     /* E a peça nova pode receber avaliação */
     var avSelect = document.getElementById("av-produto");
     if (avSelect && !Array.prototype.some.call(avSelect.options, function (o) {
-      return o.dataset && o.dataset.modelKey === modelIdentityKey(model);
+      return o.value === nome;
     })) {
       var avOpt = document.createElement("option");
       avOpt.value = nome;
       avOpt.textContent = nome;
-      if (avOpt.dataset) avOpt.dataset.modelKey = modelIdentityKey(model);
       avSelect.appendChild(avOpt);
     }
     return model;
@@ -8321,26 +7716,18 @@
 
   function syncCatalogFromSupabase() {
     if (!supabaseEnabled()) return; /* chave placeholder: nem tenta */
-    /* Do mais completo pro mais antigo: galeria (mídias),
-       tamanhos (coluna tamanho) e foto/descrição são SQLs
-       separados — faltando um, lê sem ele; o site nunca quebra
-       por causa de SQL ainda não rodado */
-    var catalogSelects = [
-      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho),produto_midias(id,tipo,url,ordem)",
-      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque,tamanho)",
-      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque),produto_midias(id,tipo,url,ordem)",
-      "id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)",
-      "id,nome,categoria,preco,ativo,variantes(id,cor,estoque)"
-    ];
-    function fetchCatalog(i) {
-      return supabaseFetch("/rest/v1/produtos?select=" + catalogSelects[i])
-        .then(function (res) {
-          if (res.ok) return res.json();
-          if (i + 1 >= catalogSelects.length) throw new Error("supabase");
-          return fetchCatalog(i + 1);
-        });
-    }
-    fetchCatalog(0)
+    /* Com foto/descrição (SQL novo rodado); se as colunas ainda
+       não existirem, tenta de novo do jeito antigo — o site nunca
+       quebra por causa disso */
+    supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,foto_url,descricao,variantes(id,cor,estoque)")
+      .then(function (res) {
+        if (res.ok) return res.json();
+        return supabaseFetch("/rest/v1/produtos?select=id,nome,categoria,preco,ativo,variantes(id,cor,estoque)")
+          .then(function (res2) {
+            if (!res2.ok) throw new Error("supabase");
+            return res2.json();
+          });
+      })
       .then(function (data) {
         if (!Array.isArray(data) || !data.length) return;
         var models = allModels();
@@ -8350,30 +7737,7 @@
           if (dbProduct.id != null) {
             DB_PRODUCTS.push({ id: dbProduct.id, nome: dbProduct.nome });
           }
-          /* Identidade estável: id das 14 embutidas manda.
-             Renomear no admin não duplica nem perde o card, e
-             peça nova reutilizando nome de embutida removida
-             entra como peça nova, sem roubar o card dela. */
-          var dbId = dbProduct.id != null ? Number(dbProduct.id) : null;
-          var embeddedName = dbId != null ? EMBEDDED_DB_IDS[dbId] : null;
-          var model = null;
-          if (embeddedName) {
-            models.forEach(function (m) {
-              if (m.embeddedName &&
-                  canonicalNameKey(m.embeddedName) === canonicalNameKey(embeddedName)) {
-                model = m;
-              }
-            });
-          } else if (dbId != null && isFinite(dbId)) {
-            /* Id fora do mapa: só casa por nome com peça que já
-               veio do admin nesta carga, nunca com embutida */
-            model = matchByName(dbProduct.nome,
-              models.filter(function (m) { return !m.embeddedName; }),
-              function (m) { return m.name; });
-          } else {
-            /* Sem id (formato antigo): casamento por nome, como antes */
-            model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
-          }
+          var model = matchByName(dbProduct.nome, models, function (m) { return m.name; });
           if (!model) {
             /* Peça cadastrada no admin: aparece sozinha na vitrine
                (oculta no banco, nem entra) */
@@ -8382,13 +7746,7 @@
             if (!model) return;
             models.push(model);
           }
-          if (dbId != null && isFinite(dbId)) model.dbId = dbId;
-          /* Nome e categoria do admin valem no card: renomear
-             troca o título, trocar a categoria move de vitrine */
-          var nomeNovo = String(dbProduct.nome || "").trim().slice(0, 80);
-          if (nomeNovo) model.name = nomeNovo;
-          moveModelToCategory(model, dbProduct.categoria);
-          seen[modelIdentityKey(model)] = true;
+          seen[canonicalNameKey(model.name)] = true;
           /* Ocultar no admin (ativo=false) esconde o card; a
              leitura pública pode nem trazer a peça oculta — nesse
              caso ela cai na regra de "sumiu do banco" abaixo */
@@ -8397,48 +7755,19 @@
           if (isFinite(preco) && preco > 0) {
             model.price = Math.round(preco * 100) / 100;
           }
-          /* Edição no admin reflete na peça embutida também:
-             descrição, foto de capa e galeria foto+vídeo */
-          var descricao = String(dbProduct.descricao || "").trim().slice(0, 140);
-          if (descricao) model.detail = descricao;
-          var capa = validProductPhotoUrl(dbProduct.foto_url);
-          if (capa) model.coverUrl = capa;
-          model.media = parseProductMedia(dbProduct);
           if (Array.isArray(dbProduct.variantes)) {
             var seenColors = {};
-            /* Agrupa por cor: grade P/M/G/GG vira sizes dentro
-               da cor, estoque da cor é a soma — bolinha não
-               duplica por tamanho */
-            groupDbVariants(dbProduct.variantes).forEach(function (grupo) {
-              var variant = matchByName(grupo.cor, model.variants, function (v) { return v.c; });
-              if (!variant) {
-                /* Cor nova cadastrada no admin em peça embutida:
-                   entra no card com a foto de capa (ou a da
-                   primeira cor, avisando que é de outra cor) */
-                var corNova = grupo.cor;
-                if (!corNova || model.variants.length >= 12) return;
-                var primeira = model.variants[0] || {};
-                variant = {
-                  c: corNova, s: swatchFor(corNova), stock: 0,
-                  imgUrl: model.coverUrl || primeira.imgUrl || null,
-                  img: model.coverUrl || primeira.imgUrl ? undefined : primeira.img,
-                  sharedPhoto: !model.coverUrl && !primeira.imgUrl,
-                  note: !model.coverUrl && !primeira.imgUrl
-                    ? "Foto de outra cor — a cor selecionada é " + corNova + "."
-                    : undefined
-                };
-                model.variants.push(variant);
-              }
+            dbProduct.variantes.forEach(function (dbVariant) {
+              if (!dbVariant || typeof dbVariant.cor !== "string") return;
+              var variant = matchByName(dbVariant.cor, model.variants, function (v) { return v.c; });
+              if (!variant) return; /* cor sem card no site: ignora */
               seenColors[normKey(variant.c)] = true;
-              variant.stock = grupo.stock;
-              variant.sizes = grupo.sizes;
+              var estoque = parseInt(dbVariant.estoque, 10);
+              if (isFinite(estoque) && estoque >= 0) variant.stock = estoque;
             });
             /* Cor que saiu do cadastro não vende mais pelo card */
             model.variants.forEach(function (v) {
-              if (!seenColors[normKey(v.c)]) {
-                v.stock = 0;
-                if (v.sizes) v.sizes.forEach(function (sz) { sz.stock = 0; });
-              }
+              if (!seenColors[normKey(v.c)]) v.stock = 0;
             });
           }
         });
@@ -8446,9 +7775,8 @@
            removida no admin: some da vitrine. (Banco fora do ar
            ou vazio não chega aqui — o fallback mantém tudo.) */
         models.forEach(function (m) {
-          if (!seen[modelIdentityKey(m)]) m.hidden = true;
+          if (!seen[canonicalNameKey(m.name)]) m.hidden = true;
         });
-        syncReviewProductOptions(models);
         refreshCardsFromCatalog();
       })
       .catch(function () { /* fallback: dados embutidos, sem erro visível */ });
@@ -8513,7 +7841,6 @@
       var opt = document.createElement("option");
       opt.value = m.name;
       opt.textContent = m.name;
-      if (opt.dataset) opt.dataset.modelKey = modelIdentityKey(m);
       productSelect.appendChild(opt);
     });
     productSelect.addEventListener("change", function () {
@@ -8850,16 +8177,7 @@
       var dbProduct = produtoNome
         ? matchByName(produtoNome, DB_PRODUCTS, function (p) { return p.nome; })
         : null;
-      if (dbProduct) return dbProduct.id;
-      /* Opção ainda com o nome original de peça renomeada:
-         resolve pelo mapa de identidade */
-      var ids = Object.keys(EMBEDDED_DB_IDS);
-      for (var i = 0; i < ids.length; i++) {
-        if (canonicalNameKey(EMBEDDED_DB_IDS[ids[i]]) === canonicalNameKey(produtoNome)) {
-          return Number(ids[i]);
-        }
-      }
-      return null;
+      return dbProduct ? dbProduct.id : null;
     }
     function applyProductSelection(produtoId) {
       if (produtoId == null) {
@@ -8871,16 +8189,7 @@
         if (String(p.id) === String(produtoId)) dbProduct = p;
       });
       if (!dbProduct) return false; /* catálogo ainda não chegou */
-      var embeddedName = EMBEDDED_DB_IDS[Number(produtoId)];
-      var model = null;
-      allModels().forEach(function (m) {
-        if (String(m.dbId) === String(produtoId)) model = m;
-        else if (!model && embeddedName && m.embeddedName &&
-            canonicalNameKey(m.embeddedName) === canonicalNameKey(embeddedName)) model = m;
-      });
-      if (!model) {
-        model = matchByName(dbProduct.nome, allModels(), function (m) { return m.name; });
-      }
+      var model = matchByName(dbProduct.nome, allModels(), function (m) { return m.name; });
       productSelect.value = model ? model.name : "";
       return true;
     }
@@ -9319,7 +8628,7 @@
   html{scroll-behavior:smooth}
   body{
     margin:0!important;
-    font-family:var(--font-sans)!important;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;
     background:linear-gradient(160deg,#fff5f7,#ffe3ec 45%,#ffd6e4)!important;
     color:#4a2432!important;overflow-x:hidden;text-rendering:optimizeSpeed;
   }
@@ -9328,9 +8637,9 @@
   main>section,.vitrine,.promo-banner{background:transparent!important;border:0!important;box-shadow:none!important}
   main>section,.vitrine{padding:64px 0 8px!important}
   .section-title{
-    font-family:var(--font-sans)!important;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;
     font-size:clamp(30px,7vw,46px)!important;line-height:1.05!important;
-    font-weight:500!important;letter-spacing:-.02em!important;color:#4a2432!important;
+    font-weight:800!important;letter-spacing:-.02em!important;color:#4a2432!important;
     text-align:left!important;margin:0 0 8px!important;
   }
   .section-title::before{display:none!important}
@@ -9361,7 +8670,7 @@
     gap:10px!important;text-align:center!important;text-decoration:none!important;color:#4a2432!important;
   }
   header .brand img{height:34px!important;width:auto!important;margin:0!important;display:block}
-  .bench-brand-name{font-weight:500;letter-spacing:.14em;white-space:nowrap;font-size:15px}
+  .bench-brand-name{font-weight:800;letter-spacing:.14em;white-space:nowrap;font-size:15px}
   nav.main{display:none!important}
   /* Busca recolhida na esquerda da pílula; expande ao tocar/digitar */
   .search-row{
@@ -9383,13 +8692,13 @@
     display:inline-flex!important;align-items:center!important;gap:8px!important;
     width:auto!important;height:auto!important;min-height:42px!important;padding:9px 15px!important;
     border:0!important;border-radius:999px!important;background:#c2185b!important;color:#fff!important;
-    font:inherit!important;font-weight:500!important;font-size:14px!important;
+    font:inherit!important;font-weight:800!important;font-size:14px!important;
     box-shadow:0 10px 22px rgba(194,24,91,.32)!important;
   }
   .cart-btn svg{width:19px!important;height:19px!important}
   .cart-count{
     position:static!important;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
-    background:#fff!important;color:#c2185b!important;font-size:12px;font-weight:600;
+    background:#fff!important;color:#c2185b!important;font-size:12px;font-weight:900;
     display:inline-grid;place-items:center;
   }
   .cart-count[hidden]{display:none!important}
@@ -9404,17 +8713,8 @@
   .bench-blob{position:absolute;border-radius:50%;opacity:.55;pointer-events:none;transform:translateZ(0)}
   .bench-b1{width:340px;height:340px;background:radial-gradient(circle,#ff8fb5 0%,rgba(255,143,181,0) 68%);left:-90px;top:12%}
   .bench-b2{width:300px;height:300px;background:radial-gradient(circle,#ffc2d6 0%,rgba(255,194,214,0) 68%);right:-70px;bottom:8%}
-  /* Logo da marca bem clarinha no fundo do hero, atrás do card */
-  .bench-logo-bg{
-    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:min(880px,120vw);height:auto;opacity:.14;pointer-events:none;
-    mix-blend-mode:multiply;user-select:none;
-  }
-  @media (max-width:640px){
-    .bench-logo-bg{width:175vw;opacity:.12;top:47%}
-  }
   .bench-stage{
-    position:relative;z-index:1;width:min(440px,94vw);height:min(650px,76svh);
+    position:relative;width:min(440px,94vw);height:min(650px,76svh);
     transform-style:preserve-3d;will-change:transform;touch-action:pan-y;
   }
   .bench-card{
@@ -9430,26 +8730,26 @@
     position:absolute;left:24px;right:24px;bottom:96px;color:#fff;transform:translateZ(72px);
     text-shadow:0 6px 20px rgba(0,0,0,.35);backface-visibility:hidden;
   }
-  .bench-title small{letter-spacing:.3em;font-weight:500}
+  .bench-title small{letter-spacing:.3em;font-weight:800}
   .bench-title h1{
-    font-family:var(--font-display);
-    font-size:clamp(44px,12vw,68px);line-height:.94;margin:8px 0;font-weight:500;letter-spacing:-.02em;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:clamp(44px,12vw,68px);line-height:.94;margin:8px 0;font-weight:800;letter-spacing:-.02em;
   }
   .bench-title p{margin:0;font-size:17px}
-  .bench-title .bench-proof{font-size:19px;font-weight:600;line-height:1.25;max-width:340px}
+  .bench-title .bench-proof{font-size:19px;font-weight:900;line-height:1.25;max-width:340px}
   .bench-cta{
     position:absolute;left:24px;bottom:28px;transform:translateZ(92px);background:#c2185b;color:#fff;
-    text-decoration:none;font-weight:600;padding:15px 22px;border-radius:999px;
+    text-decoration:none;font-weight:900;padding:15px 22px;border-radius:999px;
     box-shadow:0 12px 26px rgba(194,24,91,.4);backface-visibility:hidden;
   }
   .bench-motion-btn{
     position:absolute;top:24px;left:18px;z-index:5;border:0;border-radius:999px;
-    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:600;
+    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:900;
     padding:10px 14px;box-shadow:0 12px 26px rgba(150,40,80,.24);cursor:pointer;
     transform:translateZ(105px);backface-visibility:hidden;
   }
   .bench-badge{
-    position:absolute;top:24px;right:-8px;background:#fff;color:#c2185b;font-weight:600;
+    position:absolute;top:24px;right:-8px;background:#fff;color:#c2185b;font-weight:900;
     padding:12px 16px;border-radius:18px;box-shadow:0 14px 28px rgba(150,40,80,.24);
     backface-visibility:hidden;animation:benchFloaty 3.2s ease-in-out infinite;will-change:transform;line-height:1.15;
   }
@@ -9467,9 +8767,9 @@
   .bench-dots{position:absolute;right:24px;bottom:38px;transform:translateZ(92px);display:flex;gap:7px}
   .bench-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5);transition:width .3s ease,background .3s ease}
   .bench-dots i.on{background:#fff;width:24px;border-radius:99px}
-  .bench-hint{text-align:center;color:#8a4a61;font-weight:500;margin:0 0 10px;padding:0 18px}
+  .bench-hint{text-align:center;color:#8a4a61;font-weight:700;margin:0 0 10px;padding:0 18px}
   .bench-marquee{
-    overflow:hidden;background:#c2185b;color:#fff;font-weight:600;letter-spacing:.12em;padding:13px 0;
+    overflow:hidden;background:#c2185b;color:#fff;font-weight:900;letter-spacing:.12em;padding:13px 0;
     transform:rotate(-1.2deg) scale(1.03) translateZ(0);
     box-shadow:0 14px 28px rgba(194,24,91,.26);contain:layout paint;
   }
@@ -9538,10 +8838,10 @@
   .card-detail{color:#8a4a61!important}
   .card-color{color:#8a4a61!important}
   .card-color::after{content:" · tamanho único";color:#8a4a61;font-weight:400}
-  .price-pix{color:#c2185b!important;font-weight:600!important}
+  .price-pix{color:#c2185b!important;font-weight:900!important}
   .add-cart{
     background:#c2185b!important;color:#fff!important;border:0!important;border-radius:999px!important;
-    font-weight:600!important;box-shadow:0 10px 22px rgba(194,24,91,.3)!important;
+    font-weight:900!important;box-shadow:0 10px 22px rgba(194,24,91,.3)!important;
   }
   .add-cart:disabled{background:#e8cbd5!important;box-shadow:none!important}
   .card-cta,.share-btn{border-radius:999px!important}
@@ -9574,7 +8874,7 @@
     background:#fff!important;border:0!important;border-radius:22px!important;
     box-shadow:0 10px 22px rgba(150,40,80,.12)!important;margin-bottom:12px!important;overflow:hidden;
   }
-  .btn{border-radius:999px!important;font-weight:600!important}
+  .btn{border-radius:999px!important;font-weight:900!important}
   .btn-ink,.btn-blush{background:#c2185b!important;color:#fff!important;border-color:#c2185b!important;box-shadow:0 12px 26px rgba(194,24,91,.32)!important}
   .btn-outline{background:#fff!important;color:#c2185b!important;border-color:#ffd0df!important}
 
@@ -9585,10 +8885,10 @@
     border-radius:18px!important;animation:benchCouponPulse 1.1s ease-in-out infinite;
   }
   @keyframes benchCouponPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.045);opacity:.82}}
-  .coupon-popup-copy,.coupon-popup-apply{background:#c2185b!important;color:#fff!important;border-radius:999px!important;font-weight:600!important}
+  .coupon-popup-copy,.coupon-popup-apply{background:#c2185b!important;color:#fff!important;border-radius:999px!important;font-weight:900!important}
   .coupon-mini,.coupon-popup-mini{background:#c2185b!important;color:#fff!important}
   .cart-drawer{border-radius:30px 0 0 30px!important;box-shadow:-24px 0 60px rgba(120,20,60,.28)!important}
-  .checkout-btn,.pay-online-btn{border-radius:999px!important;font-weight:600!important}
+  .checkout-btn,.pay-online-btn{border-radius:999px!important;font-weight:900!important}
   .pay-online-btn{background:#c2185b!important;color:#fff!important;border-color:#c2185b!important}
   .lightbox{background:rgba(60,8,28,.72)!important;perspective:1100px}
   .lightbox-figure img{border-radius:34px!important;box-shadow:0 34px 80px rgba(80,10,40,.45)!important}
@@ -9602,7 +8902,7 @@
   .footer-social{justify-content:center!important}
   .footer-grid{display:block!important;text-align:center!important}
   .footer-logo{height:44px!important;width:auto!important;display:block!important;margin:0 auto 10px!important;filter:brightness(0)!important}
-  .footer-slogan{font-weight:500;letter-spacing:.14em;color:#4a2432!important;text-transform:uppercase}
+  .footer-slogan{font-weight:800;letter-spacing:.14em;color:#4a2432!important;text-transform:uppercase}
   .footer-col{margin-top:28px}
   .footer-col ul{list-style:none;padding:0}
   .pay-pills{justify-content:center!important}
@@ -9676,7 +8976,7 @@
     .bench-f2{right:-4px;width:88px;height:118px}
     .bench-motion-btn{
     position:absolute;top:24px;left:18px;z-index:5;border:0;border-radius:999px;
-    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:600;
+    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;font-size:13px;font-weight:900;
     padding:10px 14px;box-shadow:0 12px 26px rgba(150,40,80,.24);cursor:pointer;
     transform:translateZ(105px);backface-visibility:hidden;
   }
@@ -9796,11 +9096,11 @@
   }
   .pwa-install-btn{
     display:inline-flex;align-items:center;gap:8px;margin-top:16px;border:0;border-radius:999px;
-    background:#c2185b;color:#fff;font:inherit;font-weight:600;padding:12px 18px;cursor:pointer;
+    background:#c2185b;color:#fff;font:inherit;font-weight:900;padding:12px 18px;cursor:pointer;
     box-shadow:0 12px 26px rgba(194,24,91,.28);
   }
   .pwa-install-btn[hidden]{display:none!important}
-  .pwa-install-msg{margin:10px 0 0;color:#000;font-weight:500;line-height:1.45}
+  .pwa-install-msg{margin:10px 0 0;color:#000;font-weight:700;line-height:1.45}
   .pwa-install-msg[hidden]{display:none!important}
   /* Letras pretas onde sumiam (pedido 2026-12-23): a camada 3D
      clareou os fundos (destaque Satto era faixa preta com letra
@@ -9858,156 +9158,6 @@
     color:#fff!important;opacity:1!important;
   }
   .promo-panel{background:#111!important}
-
-  /* ---------- Galeria da peça: composição sobreposta ----------
-     Vídeo/foto principal na frente, maior; a próxima mídia atrás,
-     deslocada pra cima/esquerda aparecendo no canto. Cantos bem
-     arredondados e borda fina clara no espírito blush da marca.
-     Só entra quando a peça tem mídia no banco (2+ itens); sem
-     mídia, o card fica exatamente como sempre foi. */
-  .card-media-stack{
-    position:absolute;inset:0;z-index:2;overflow:hidden;
-    background:linear-gradient(160deg,#fff5f7,#ffe3ec 55%,#ffd6e4);
-  }
-  .card-media-stack[hidden]{display:none!important}
-  .card-photo.has-media-stack>.card-badges,
-  .card-photo.has-media-stack>.soldout-badge,
-  .card-photo.has-media-stack>.real-badge{z-index:6}
-  .card-media-frame{
-    position:absolute;overflow:hidden;background:#ffe3ec;
-    border:1.5px solid rgba(255,255,255,.9);
-    box-shadow:0 16px 34px rgba(150,40,80,.28);
-    transition:transform .45s cubic-bezier(.2,.7,.3,1),opacity .35s ease;
-    will-change:transform,opacity;
-  }
-  .card-media-frame img,.card-media-frame video{
-    width:100%!important;height:100%!important;object-fit:cover!important;
-    display:block;animation:none!important;
-  }
-  .card-media-front{
-    left:13%;top:9%;width:82%;height:86%;z-index:2;
-    border-radius:26px;transform:rotate(1.2deg);
-  }
-  .card-media-back{
-    left:4%;top:3.5%;width:72%;height:78%;z-index:1;
-    border-radius:24px;transform:rotate(-3deg);opacity:.96;
-  }
-  .card-media-stack.swapping .card-media-front{
-    transform:rotate(-2deg) translate3d(-7%,-3%,0) scale(.94);opacity:.55;
-  }
-  .card-media-stack.swapping .card-media-back{
-    transform:rotate(1.2deg) translate3d(9%,5%,0) scale(1.08);
-  }
-  .card.sold-out .card-media-frame img,
-  .card.sold-out .card-media-frame video{filter:grayscale(.85);opacity:.55}
-  .card-media-dots{
-    position:absolute;right:12px;bottom:12px;z-index:5;display:flex;gap:6px;
-    padding:6px 8px;border-radius:999px;background:rgba(74,36,50,.38);
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  }
-  .card-media-dots i{
-    width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);
-    transition:width .3s ease,background .3s ease;
-  }
-  .card-media-dots i.on{background:#fff;width:18px;border-radius:99px}
-  .card-media-expand,.card-media-play{
-    position:absolute;z-index:5;border:0;cursor:pointer;
-    background:rgba(255,255,255,.94);color:#c2185b;font:inherit;
-    font-size:12px;font-weight:600;border-radius:999px;
-    box-shadow:0 10px 22px rgba(150,40,80,.26);
-  }
-  .card-media-expand{left:12px;bottom:12px;padding:8px 12px}
-  .card-media-play{
-    left:50%;top:50%;transform:translate(-38%,-50%);
-    width:54px;height:54px;border-radius:50%;font-size:19px;padding:0;
-  }
-  .card-media-play[hidden],.card-media-expand[hidden]{display:none!important}
-  @media (max-width:560px){
-    .card-media-front{left:12%;top:8.5%;width:84%;height:87%;border-radius:22px}
-    .card-media-back{left:3.5%;top:3%;width:74%;height:79%;border-radius:20px}
-  }
-  @media (prefers-reduced-motion:reduce){
-    .card-media-frame{transition:none}
-    .card-media-stack.swapping .card-media-front,
-    .card-media-stack.swapping .card-media-back{transform:none;opacity:1}
-  }
-
-  /* ============================================================
-     Tipografia feminina (2026-12-25): Marcellus nos títulos,
-     Jost no texto/botões/preços, Italianno só assinatura.
-     Marcellus só tem peso 400 — presença vem de tamanho e
-     espaçamento, nunca de negrito fingido.
-     ============================================================ */
-  body{font-weight:400;letter-spacing:.01em}
-  .bench-title h1{
-    font-weight:400!important;letter-spacing:.06em!important;
-    font-size:clamp(42px,11vw,66px);line-height:1.04;
-  }
-  .bench-title small{font-weight:500;letter-spacing:.34em}
-  .bench-title .bench-proof{font-weight:500}
-  .bench-brand-name{font-family:var(--font-display);font-weight:400;letter-spacing:.18em}
-  .section-title{
-    font-weight:400!important;letter-spacing:.07em!important;
-    font-size:clamp(30px,6.4vw,44px)!important;line-height:1.12!important;
-  }
-  .hero-panel h1,.hero-panel .hero-title,.destaque-title,
-  .promo-panel .big,.promo-panel h2,.cart-head h2{
-    font-weight:400;letter-spacing:.06em;
-  }
-  .card-name{
-    font-family:var(--font-display)!important;font-weight:400!important;
-    letter-spacing:.045em;font-size:18px!important;line-height:1.25!important;
-  }
-  .search-item-name,.cart-item-name,.faq-item summary,.av-form h3{
-    font-family:var(--font-display);font-weight:400;letter-spacing:.04em;
-  }
-  .price-pix,.price-consult,.search-item-price{
-    font-family:var(--font-sans);font-weight:600;
-    font-variant-numeric:tabular-nums;letter-spacing:.01em;
-  }
-  .btn,.add-cart,.card-cta,.share-btn,.header-wa,.cart-btn,
-  .bench-cta,.bench-motion-btn,.coupon-popup-copy,.coupon-popup-apply{
-    font-family:var(--font-label);font-weight:500;letter-spacing:.14em;
-  }
-  .add-cart{letter-spacing:.1em}
-  .bench-marquee{font-family:var(--font-label);font-weight:500;letter-spacing:.18em}
-  .bench-badge{font-family:var(--font-label);font-weight:600;letter-spacing:.08em}
-  .cat-label strong{font-family:var(--font-display);font-weight:400;letter-spacing:.09em}
-  nav.main a,.topbar-msg,.hero-kicker,.destaque-badge{font-weight:500}
-  .stock-badge,.soldout-badge{font-weight:600;letter-spacing:.1em}
-  @media (max-width:720px){
-    .card-name{font-size:16.5px!important}
-    .section-title{font-size:clamp(27px,7.4vw,34px)!important}
-    .add-cart{letter-spacing:.07em}
-  }
-
-  /* ---------- Elas vestem: rolagem fluida (2026-12-28) ----------
-     O autoplay antigo mexia no scrollLeft a cada frame: no iPhone
-     isso anda em passos de 1px (trava/pula) e brigava com o
-     embalo do dedo ao soltar. Agora o trilho interno anda com
-     transform (subpixel, na GPU) e o arrastar tem inércia própria.
-     Sem JS ou com movimento reduzido, fica a rolagem nativa. */
-  .elas-track.elas-fluid{
-    display:block!important;padding:0!important;
-    overflow:hidden!important;cursor:grab;touch-action:pan-y;
-    -webkit-user-select:none;user-select:none;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .elas-track.elas-fluid.elas-dragging{cursor:grabbing}
-  .elas-track.elas-fluid:focus-visible{outline:3px solid #c2185b;outline-offset:3px}
-  .elas-inner{
-    display:flex;gap:14px;width:max-content;position:relative;
-    padding:8px 4px 30px;will-change:transform;
-  }
-  .elas-track.elas-fluid .elas-item{
-    contain:layout paint;isolation:isolate;
-    transform:translateZ(0)!important;
-  }
-  .elas-track.elas-fluid .elas-item figcaption{
-    left:0;right:0;width:auto;box-sizing:border-box;overflow:hidden;
-    pointer-events:none;text-wrap:balance;
-  }
-  .elas-track.elas-fluid .elas-item img{pointer-events:none}
 </style>
 <script>
 (function(){
@@ -10040,7 +9190,6 @@
     hero.id = "inicio-3d";
     hero.setAttribute("aria-label", "THG Activewear — Vista-se de atitude");
     hero.innerHTML =
-      '<img class="bench-logo-bg" data-photo="logo-thg-cabecalho-v2.png" alt="" aria-hidden="true" decoding="async">' +
       '<div class="bench-blob bench-b1"></div><div class="bench-blob bench-b2"></div>' +
       '<div class="bench-stage" id="bench-stage">' +
         '<div class="bench-card"><img id="bench-hero-img" data-photo="real-natascha-v2.jpg" alt="Look THG Activewear" fetchpriority="high" decoding="async"><div class="bench-shade"></div></div>' +
@@ -10270,129 +9419,29 @@
     }).observe(vitrines, {childList:true});
   }
 
-  /* Elas vestem: deslize contínuo e fluido com transform.
-     Mouse por cima NÃO pausa (decisão do ThiagoZero) — pausa só
-     enquanto a pessoa está tocando/arrastando; ao soltar, o embalo
-     do dedo continua e o autoplay retoma sozinho, sem brigar. */
+  /* Elas vestem: deslize contínuo e fluido, pausa ao tocar/passar o mouse */
   (function(){
     var track=document.querySelector(".elas-track");
     if(!track||reduced)return;
     var items=Array.prototype.slice.call(track.children);
-    if(items.length<2)return;
-    var inner=document.createElement("div");
-    inner.className="elas-inner";
-    items.forEach(function(it){inner.appendChild(it);});
-    var firstClone=null;
-    items.forEach(function(it){
-      var c=it.cloneNode(true);
-      c.setAttribute("aria-hidden","true");
-      var img=c.querySelector("img");
-      if(img){img.alt="";img.loading="eager";}
-      if(!firstClone)firstClone=c;
-      inner.appendChild(c);
-    });
-    track.appendChild(inner);
-    track.classList.add("elas-fluid");
-    track.setAttribute("tabindex","0");
-    track.setAttribute("aria-label","Fotos de clientes e amigas vestindo THG. Use as setas do teclado ou arraste para o lado.");
-
-    var AUTO=.035; /* px por ms, mesmo ritmo de antes */
-    var offset=0,speed=0,loopWidth=0;
-    var visible=false,raf=0,last=0;
-    var dragging=false,pid=null,startX=0,startOffset=0,moved=0;
-    var lastX=0,lastT=0,pointerVel=0;
-
-    function measure(){
-      if(firstClone&&items[0])loopWidth=firstClone.offsetLeft-items[0].offsetLeft;
-    }
-    function normalize(){
-      if(loopWidth>0)offset=((offset%loopWidth)+loopWidth)%loopWidth;
-    }
-    function render(){
-      normalize();
-      inner.style.transform="translate3d("+(-offset).toFixed(2)+"px,0,0)";
-    }
-    function frame(t){
+    items.forEach(function(it){var c=it.cloneNode(true);c.setAttribute("aria-hidden","true");track.appendChild(c);});
+    var paused=false,visible=false,raf=0,last=0,pos=track.scrollLeft;
+    function half(){return track.scrollWidth/2;}
+    function loop(t){
       raf=0;
-      if(!visible||document.hidden){last=0;return;}
-      var dt=last?Math.min(t-last,50):16;
+      if(!visible||paused||document.hidden)return;
+      if(last)pos+=(t-last)*.035;
       last=t;
-      if(!dragging){
-        /* velocidade volta ao ritmo do autoplay aos poucos:
-           embalo do dedo desacelera e emenda no deslize, sem salto */
-        speed+=(AUTO-speed)*(1-Math.exp(-dt/380));
-        offset+=speed*dt;
-      }
-      render();
-      raf=requestAnimationFrame(frame);
+      if(pos>=half())pos-=half();
+      track.scrollLeft=pos;
+      raf=requestAnimationFrame(loop);
     }
-    function kick(){
-      if(!raf&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(frame);}
-    }
-
-    track.addEventListener("dragstart",function(e){e.preventDefault();});
-    track.addEventListener("pointerdown",function(e){
-      if(dragging)return;
-      if(e.pointerType==="mouse"&&e.button!==0)return;
-      dragging=true;pid=e.pointerId;moved=0;
-      startX=lastX=e.clientX;startOffset=offset;
-      lastT=performance.now();pointerVel=0;speed=0;
-      track.classList.add("elas-dragging");
-      try{track.setPointerCapture(pid);}catch(err){}
-      kick();
-    });
-    track.addEventListener("pointermove",function(e){
-      if(!dragging||e.pointerId!==pid)return;
-      var dx=e.clientX-startX;
-      moved=Math.max(moved,Math.abs(dx));
-      offset=startOffset-dx;
-      var now=performance.now(),dt=now-lastT;
-      if(dt>0){
-        var inst=-(e.clientX-lastX)/dt;
-        pointerVel=pointerVel*.65+inst*.35;
-        lastX=e.clientX;lastT=now;
-      }
-      render();
-    });
-    function endDrag(e){
-      if(!dragging||(e&&e.pointerId!==pid))return;
-      dragging=false;pid=null;
-      track.classList.remove("elas-dragging");
-      /* parado com o dedo no fim = sem embalo; soltou andando = continua */
-      speed=(performance.now()-lastT>90)?0:Math.max(-2.2,Math.min(2.2,pointerVel));
-      if(moved>6){
-        var kill=function(ev){ev.preventDefault();ev.stopPropagation();};
-        track.addEventListener("click",kill,{capture:true,once:true});
-        setTimeout(function(){track.removeEventListener("click",kill,{capture:true});},150);
-      }
-      kick();
-    }
-    track.addEventListener("pointerup",endDrag);
-    track.addEventListener("pointercancel",endDrag);
-
-    /* Trackpad/roda na horizontal empurra o trilho sem travar a página */
-    track.addEventListener("wheel",function(e){
-      if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
-      e.preventDefault();
-      offset+=e.deltaX;speed=0;render();kick();
-    },{passive:false});
-
-    track.addEventListener("keydown",function(e){
-      if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;
-      e.preventDefault();
-      offset+=(e.key==="ArrowRight"?204:-204);speed=0;render();kick();
-    });
-
-    if("IntersectionObserver" in window){
-      new IntersectionObserver(function(es){
-        visible=es[0].isIntersecting;
-        if(visible){measure();kick();}
-      },{threshold:.05}).observe(track);
-    }else{visible=true;}
-    document.addEventListener("visibilitychange",kick);
-    window.addEventListener("resize",function(){measure();render();});
-    window.addEventListener("load",function(){measure();render();});
-    measure();render();kick();
+    function kick(){last=0;if(!raf&&visible&&!paused)raf=requestAnimationFrame(loop);}
+    ["pointerdown","touchstart","mouseenter"].forEach(function(ev){track.addEventListener(ev,function(){paused=true;pos=track.scrollLeft;},{passive:true});});
+    ["pointerup","pointercancel","touchend","mouseleave"].forEach(function(ev){track.addEventListener(ev,function(){paused=false;pos=track.scrollLeft;kick();},{passive:true});});
+    track.addEventListener("scroll",function(){if(paused)pos=track.scrollLeft;},{passive:true});
+    if("IntersectionObserver" in window)new IntersectionObserver(function(es){visible=es[0].isIntersecting;kick();},{threshold:.05}).observe(track);
+    else{visible=true;kick();}
   })();
 
   /* Animação dos cards só enquanto estão na tela (fluido no PC e no celular) */
