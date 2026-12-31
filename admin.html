@@ -218,7 +218,7 @@ button.danger-solid{background:var(--bad);color:#fff}
       <div id="orders"></div>
     </div>
     <div id="tab-cupons" class="hidden">
-      <p class="note">Cupom não acumula com o Pix −5%: a cliente fica com o maior desconto dos dois. O desconto é só nas peças, não na entrega.</p>
+      <p class="note">Cupom não acumula com o Pix −5%: a cliente fica com o maior desconto dos dois. O desconto é só nas peças, não no frete.</p>
       <p><button type="button" id="add-coupon-toggle" class="add">＋ Criar cupom</button></p>
       <form id="add-coupon-form" class="card hidden">
         <h3>Cupom novo</h3>
@@ -273,13 +273,13 @@ button.danger-solid{background:var(--bad);color:#fff}
       <div id="profit-summary"></div>
       <div id="profit-warning"></div>
       <div class="card">
-        <h3>Taxas e entrega</h3>
+        <h3>Taxas e frete</h3>
         <p class="meta">Estimativa editável — confere no teu Mercado Pago/maquininha e ajusta. A taxa incide sobre o total do pedido.</p>
         <div class="cost-row">
           <div><label for="fee-pix">Taxa Pix (%)</label><input id="fee-pix" inputmode="decimal" placeholder="Ex.: 0,99"></div>
           <div><label for="fee-debito">Taxa débito (%)</label><input id="fee-debito" inputmode="decimal" placeholder="Ex.: 1,99"></div>
           <div><label for="fee-cartao">Taxa cartão (%)</label><input id="fee-cartao" inputmode="decimal" placeholder="Ex.: 4,98"></div>
-          <div><label for="fee-entrega">Teu custo por entrega (R$)</label><input id="fee-entrega" inputmode="decimal" placeholder="Ex.: 0,00"></div>
+          <div><label for="fee-entrega">Teu custo por frete (R$)</label><input id="fee-entrega" inputmode="decimal" placeholder="Ex.: 0,00"></div>
           <button type="button" id="fee-save">Salvar taxas</button>
         </div>
       </div>

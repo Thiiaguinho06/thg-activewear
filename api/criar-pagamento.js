@@ -31,8 +31,9 @@
 //
 // O total é recalculado aqui no servidor: subtotal dos itens pelo
 // preço do banco, Pix com 5% de desconto e recebimento validado:
-// entrega no DF por R$ 10 (grátis a partir de R$ 250 em peças,
-// subtotal antes dos descontos) ou retirada sem taxa
+// frete no DF grátis a partir de R$ 250 em peças (subtotal
+// antes dos descontos; abaixo, a combinar no WhatsApp, sem
+// valor no total online) ou retirada sem taxa
 // (recebimento: "entrega" | "retirada"; ausente = entrega, para
 // compatibilidade; qualquer outro valor é recusado).
 //
@@ -68,19 +69,19 @@
 // frete: { cep_destino, servico_id }. Nesse caso o servidor RE-COTA
 // no Melhor Envio e usa o preço do serviço escolhido — preço de
 // frete vindo do navegador é ignorado, igual ao preço das peças — e
-// esse valor substitui os R$ 10 fixos. Cotação falhou ou serviço não
+// esse valor entra no total. Cotação falhou ou serviço não
 // existe mais: FAIL-CLOSED, erro gentil, nenhum pedido/preferência
-// criado (nunca cobra R$ 10 escondido nem preço chutado). Com o
-// frete desligado ou ausente, o comportamento é IDÊNTICO ao de hoje:
-// entrega fixa de R$ 10 no DF, sem chamar o Melhor Envio e sem gravar
+// criado (nunca cobra frete escondido nem preço chutado). Com o
+// frete desligado ou ausente: frete do DF grátis a partir de
+// R$ 250 em peças e a combinar abaixo disso, sem chamar o
+// Melhor Envio e sem gravar
 // as colunas de frete (que só nascem ao rodar supabase-frete.sql).
 
 const crypto = require("crypto");
 const log = require("./_log");
 const freteInternals = require("./frete")._internals;
 
-const DELIVERY_FEE = 10;
-const FREE_DELIVERY_MIN = 250; // entrega grátis no DF a partir de R$ 250 em peças
+const FREE_DELIVERY_MIN = 250; // frete grátis no DF a partir de R$ 250 em peças
 const PIX_DISCOUNT = 0.05;
 const SITE_URL = "https://thgactivewear.com.br";
 const MAX_LINES = 50;
@@ -674,17 +675,17 @@ module.exports = async (req, res) => {
 
   // Frete (escondido/desligado por padrão): só é considerado com
   // FRETE_ATIVO === "true" e quando a cliente escolheu um serviço.
-  // Desligado ou ausente = entrega fixa de R$ 10 no DF, idêntico a
-  // hoje, sem chamar o Melhor Envio. Ativo e presente = RE-COTA no
+  // Desligado ou ausente = frete do DF grátis a partir de R$ 250
+  // em peças e a combinar abaixo disso (sem valor no total),
+  // sem chamar o Melhor Envio. Ativo e presente = RE-COTA no
   // servidor e usa o preço de lá; qualquer falha é fail-closed
   // ANTES de gravar o pedido ou criar a preferência.
   let frete = null;
-  // Entrega grátis no DF a partir de R$ 250 em peças (subtotal do
-  // banco, antes de Pix/cupom). Com o frete Brasil ativo, quem
-  // manda é a cotação do Melhor Envio logo abaixo.
-  let deliveryFee = recebimento === "retirada" ||
-      (!freteInternals.freteAtivo() && subtotalPecas >= FREE_DELIVERY_MIN)
-    ? 0 : DELIVERY_FEE;
+  // Frete no DF: grátis a partir de R$ 250 em peças (subtotal
+  // do banco, antes de Pix/cupom); abaixo, a combinar no
+  // WhatsApp — nenhum valor entra no total online. Com o frete
+  // Brasil ativo, quem manda é a cotação logo abaixo.
+  let deliveryFee = 0;
   const freteRequest = freteInternals.freteAtivo() ? extractFreteRequest(body) : null;
   if (freteRequest) {
     const freteCfg = freteInternals.freteConfig();

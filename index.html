@@ -4675,8 +4675,9 @@
      FRETE PARA TODO O BRASIL (Melhor Envio, cotado no servidor)
      Chave liga/desliga do sistema de frete. Com false, a loja
      fica EXATAMENTE como hoje: nenhum campo de CEP aparece,
-     nenhuma chamada de rede nova é feita e a entrega continua
-     sendo a taxa fixa de R$ 10 no DF. Para ligar no futuro,
+     nenhuma chamada de rede nova é feita e o frete no DF segue
+     grátis a partir de R$ 250 em peças (abaixo, a combinar).
+     Para ligar no futuro,
      trocar para true DEPOIS que as funções /api/frete e
      /api/criar-pagamento estiverem prontas no servidor com o
      token do Melhor Envio (o token nunca fica nesta página —
@@ -5921,7 +5922,6 @@
      Vercel — nenhum token fica nesta página) ou finalizar pelo
      WhatsApp, como sempre. Se o pagamento online falhar, a cliente
      vê um aviso gentil e o WhatsApp continua funcionando. */
-  var DELIVERY_FEE = 10;
   var FREE_DELIVERY_MIN = 250; /* frete grátis no DF a partir de R$ 250 em peças (antes dos descontos) */
   var PIX_DISCOUNT = 0.05;
   var cart = []; /* {key,name,color,size,price,stock,photo,qty} */
@@ -5962,10 +5962,11 @@
   /* ---------- Frete por CEP (Brasil todo, escondido) ----------
      Só existe quando FRETE_ATIVO é true: com a chave desligada
      nada aqui roda, nenhum campo é criado e nenhuma chamada é
-     feita — a sacola segue com a entrega fixa de R$ 10 no DF.
+     feita — a sacola segue com o frete do DF (grátis a partir
+     de R$ 250 em peças; abaixo, a combinar no WhatsApp).
      Ligado, a cliente digita o CEP, o servidor cota em
-     /api/frete (Melhor Envio) e a opção escolhida substitui os
-     R$ 10 no total. O preço do frete nunca é mandado de volta
+     /api/frete (Melhor Envio) e a opção escolhida entra no
+     total. O preço do frete nunca é mandado de volta
      no pagamento: vão só CEP + servico_id e o servidor re-cota. */
   var freightState = {
     options: [],        /* [{servico_id,nome,empresa,preco,prazo_dias}] */
@@ -6202,9 +6203,9 @@
     var checked = document.querySelector('input[name="pay-method"]:checked');
     return checked ? checked.value : "pix";
   }
-  /* Recebimento: entrega no DF (R$ 10, grátis a partir de R$ 250
-     em peças) ou retirada sem taxa, combinada pelo WhatsApp
-     (sem endereço no site). */
+  /* Recebimento: frete no DF (grátis a partir de R$ 250 em
+     peças; abaixo, a combinar no WhatsApp) ou retirada sem
+     taxa, combinada pelo WhatsApp (sem endereço no site). */
   function receiveMethod() {
     var checked = document.querySelector('input[name="receive-method"]:checked');
     return checked && checked.value === "retirada" ? "retirada" : "entrega";
@@ -6252,20 +6253,21 @@
       if (item.price) subtotal += item.price * item.qty;
       else consult += item.qty;
     });
-    /* Frete desligado: taxa fixa do DF, como sempre. Ligado: a
-       opção escolhida substitui os R$ 10 (sem escolha, ainda não
-       entra valor nenhum — o fechamento pede o cálculo antes).
-       Descontos (Pix e cupom) são só sobre as peças. */
+    /* Frete Brasil desligado: frete do DF grátis a partir de
+       R$ 250 em peças; abaixo disso, a combinar no WhatsApp
+       (não entra valor no total online). Ligado: a opção
+       escolhida entra no total (sem escolha, o fechamento pede
+       o cálculo antes). Descontos são só sobre as peças. */
     var freight = FRETE_ATIVO && cart.length ? freightState.selected : null;
     var receive = receiveMethod();
-    /* Entrega grátis no DF: subtotal das peças (antes de Pix e
-       cupom) a partir de R$ 250. O servidor recalcula igual. */
+    /* Frete grátis no DF: subtotal das peças (antes de Pix e
+       cupom) a partir de R$ 250. Abaixo, frete a combinar no
+       WhatsApp, sem valor no total. Servidor recalcula igual. */
     var freeDelivery = !FRETE_ATIVO && receive === "entrega" &&
       subtotal >= FREE_DELIVERY_MIN;
-    var delivery = !cart.length ? 0
-      : FRETE_ATIVO ? (freight ? freight.preco : 0)
-      : receive === "retirada" || freeDelivery ? 0
-      : DELIVERY_FEE;
+    var freightToArrange = !FRETE_ATIVO && receive === "entrega" &&
+      cart.length > 0 && !freeDelivery;
+    var delivery = FRETE_ATIVO && freight ? freight.preco : 0;
     /* Cupom só no Pix ou no débito: no crédito ele não entra no
        total nem vai pro servidor (a troca de forma também remove
        o cupom aplicado — ver o listener de pay-method). No Pix,
@@ -6292,6 +6294,7 @@
       couponWinsPix: couponWinsPix,
       delivery: delivery,
       freeDelivery: freeDelivery,
+      freightToArrange: freightToArrange,
       deliveryMissing: Math.max(0, FREE_DELIVERY_MIN - subtotal),
       freight: freight,
       freightCep: freight ? freightState.quotedCep : "",
@@ -6339,9 +6342,9 @@
     } else if (order.freeDelivery) {
       lines.push("Frete no DF: grátis (a partir de R$ 250 em peças)");
     } else {
-      lines.push("Frete no DF: " + brl(order.delivery));
+      lines.push("Frete no DF: a combinar por aqui (grátis a partir de R$ 250 em peças)");
     }
-    var semFrete = FRETE_ATIVO && !order.freight ? " (sem o frete)" : "";
+    var semFrete = (FRETE_ATIVO && !order.freight) || order.freightToArrange ? " (sem o frete)" : "";
     lines.push("Total no Pix: " + brl(order.totalPix) + semFrete);
     lines.push("Total no débito: " + brl(order.totalDebito) + semFrete);
     lines.push("Total no crédito: " + brl(order.totalCredito) + semFrete +
@@ -6474,7 +6477,7 @@
         ? "<div><dt>Retirada</dt><dd>Sem taxa</dd></div>"
         : order.freeDelivery
           ? "<div><dt>Frete no DF</dt><dd>Grátis</dd></div>"
-          : "<div><dt>Frete no DF</dt><dd>" + brl(order.delivery) + "</dd></div>";
+          : "<div><dt>Frete no DF</dt><dd>A combinar</dd></div>";
     var couponLine = order.coupon && order.couponDiscount > 0 &&
         order.method !== "credito" && (!isPix || order.couponWinsPix)
       ? '<div class="discount"><dt>Cupom ' + escapeHtml(couponLabel(order.coupon)) +
@@ -6490,7 +6493,7 @@
       '<div class="total"><dt>Total ' + methodLabel + "</dt><dd>" +
         brl(isPix ? order.totalPix
           : order.method === "debito" ? order.totalDebito : order.totalCredito) +
-        (FRETE_ATIVO && !order.freight ? " + frete" : "") + "</dd></div>";
+        ((FRETE_ATIVO && !order.freight) || order.freightToArrange ? " + frete" : "") + "</dd></div>";
     var eligible3x = semJuros3x(order);
     updateCreditInstallmentText(eligible3x);
     /* Com cupom valendo mais que o Pix, o total no Pix é igual ao
@@ -6543,7 +6546,7 @@
           : order.freeDelivery
             ? "Frete grátis no DF aplicado (a partir de R$ 250 em peças)"
             : "Faltam " + brl(order.deliveryMissing) +
-              " em peças pro frete grátis no DF") +
+              " em peças pro frete grátis no DF — abaixo disso, o frete é combinado no WhatsApp e não entra neste total") +
         (order.consultCount ? " · item(ns) a consultar não entraram nos totais." : ".");
     }
     /* Frete ligado e ainda sem opção escolhida: o WhatsApp não
@@ -7268,9 +7271,13 @@
         if (summary.recebimento === "retirada") {
           lines.push("Retirada: sem taxa (combinamos por aqui)");
         } else if (!summary.frete) {
-          lines.push(typeof summary.entrega === "number" && summary.entrega === 0
+          var subtotalResumo = summary.itens.reduce(function (s, i) {
+            return s + (typeof i.preco_unitario === "number"
+              ? i.preco_unitario * i.quantidade : 0);
+          }, 0);
+          lines.push(subtotalResumo >= 250
             ? "Frete no DF: grátis (a partir de R$ 250 em peças)"
-            : "Frete no DF: " + brl(summary.entrega));
+            : "Frete no DF: a combinar por aqui (grátis a partir de R$ 250 em peças)");
         }
         if (summary.nome) lines.push("Nome: " + summary.nome);
         if (summary.bairro && summary.recebimento !== "retirada") {

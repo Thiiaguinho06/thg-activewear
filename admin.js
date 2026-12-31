@@ -1829,7 +1829,7 @@
         }).join("") + "</ul>" +
         '<p><strong>' + money(o.total) + "</strong> · " + esc(o.forma_pagamento || "") +
         (o.recebimento === "retirada" ? " · Retirada sem taxa"
-          : o.recebimento === "entrega" ? " · Entrega no DF" : "") +
+          : o.recebimento === "entrega" ? " · Frete no DF" : "") +
         (o.cupom_codigo
           ? " · Cupom " + esc(o.cupom_codigo) +
             (o.cupom_desconto != null ? " (−" + money(o.cupom_desconto) + ")" : "")
@@ -1897,7 +1897,7 @@
         r.pedidos + ' pedido(s) pago(s) · ' + r.pecas + ' peça(s)</span></div>' +
       '<div class="stat"><strong>' + money(r.custoPecas + r.taxas + r.entregas) +
         '</strong><span>Custos: peças ' + money(r.custoPecas) + ' · taxas ' +
-        money(r.taxas) + ' · entrega ' + money(r.entregas) + '</span></div>' +
+        money(r.taxas) + ' · frete ' + money(r.entregas) + '</span></div>' +
       "</div>";
     $("profit-warning").innerHTML = r.semCusto.length
       ? '<div class="error">Lucro incompleto: falta cadastrar o custo de ' +
