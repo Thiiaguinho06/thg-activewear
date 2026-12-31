@@ -1346,6 +1346,10 @@
   .cart-lines .total dd{color:var(--rose-deep);font-weight:500}
   .cart-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:0 0 14px}
   .free-freight-note{font-size:.88rem;font-weight:600;color:var(--rose-deep);line-height:1.45;margin:0 0 14px}
+  .added-toast{position:fixed;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 18px);transform:translate(-50%,16px);z-index:88;display:flex;align-items:center;gap:14px;max-width:min(92vw,440px);padding:12px 12px 12px 18px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 14px 34px rgba(60,32,38,.35);opacity:0;visibility:hidden;transition:opacity .25s ease,transform .25s ease,visibility .25s}
+  .added-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+  .added-toast p{margin:0;font-size:.9rem;font-weight:600;line-height:1.35}
+  .added-toast button{flex:none;border:0;border-radius:999px;padding:9px 16px;background:var(--blush);color:var(--ink);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
   .pay-method-note{font-size:.83rem;color:var(--muted);line-height:1.5;margin:-6px 0 14px}
   .pay-method-note strong{color:var(--ink)}
   /* Cupom de desconto na sacola: campo + aplicar, no mesmo
@@ -4568,6 +4572,10 @@
 </button>
 
 <!-- Sacola de compras -->
+<div class="added-toast" id="added-toast" role="status" aria-live="polite">
+  <p id="added-toast-text">Adicionado à sacola</p>
+  <button type="button" id="added-toast-open">Ver sacola</button>
+</div>
 <div class="cart-overlay" id="cart-overlay"></div>
 <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
   <div class="cart-head">
@@ -5672,10 +5680,19 @@
               name + " na cor " + v.c + sizeLabel + ' direto pelo WhatsApp">' +
               WA_ICON + "Pedir direto</a>" + shareHtml +
           "</div>";
-        actionsEl.querySelector(".add-cart").addEventListener("click", function () {
-          addToCart({ name: name, identity: modelIdentityKey(model), color: v.c,
+        actionsEl.querySelector(".add-cart").addEventListener("click", function (e) {
+          var btn = e.currentTarget;
+          var added = addToCart({ name: name, identity: modelIdentityKey(model), color: v.c,
             size: selectedSize && selectedSize !== "Único" ? selectedSize : null,
             price: price, stock: effStock, photo: variantPhoto(v) });
+          if (added && btn.isConnected) {
+            var original = btn.innerHTML;
+            btn.innerHTML = BAG_ICON + "Adicionado ✓";
+            btn.disabled = true;
+            setTimeout(function () {
+              if (btn.isConnected) { btn.innerHTML = original; btn.disabled = false; }
+            }, 1600);
+          }
         });
       }
     }
@@ -6694,14 +6711,29 @@
     if (input) input.focus();
   }
 
+  var addedToastTimer = null;
+  function showAddedToast(product) {
+    var toast = document.getElementById("added-toast");
+    var text = document.getElementById("added-toast-text");
+    if (!toast || !text) return;
+    text.textContent = product.name + " (" + product.color +
+      (product.size ? " · " + product.size : "") + ") na sacola ✓";
+    toast.classList.add("show");
+    clearTimeout(addedToastTimer);
+    addedToastTimer = setTimeout(function () {
+      toast.classList.remove("show");
+    }, 4000);
+  }
+
   function addToCart(product) {
-    if (!product.stock) return; /* peça esgotada nunca entra na sacola */
+    if (!product.stock) return false; /* peça esgotada nunca entra na sacola */
     var key = (product.identity || product.name) + "|" + product.color +
       "|" + (product.size || "");
     var existing = null;
     cart.forEach(function (item) { if (item.key === key) existing = item; });
     if (existing) {
       if (existing.qty < existing.stock) existing.qty++;
+      else return false; /* já tem todas as peças dessa opção */
     } else {
       cart.push({
         key: key, name: product.name, identity: product.identity || null, color: product.color,
@@ -6714,7 +6746,10 @@
     cartCountEl.classList.remove("bump");
     void cartCountEl.offsetWidth;
     cartCountEl.classList.add("bump");
-    openCart();
+    /* Fica na página dos looks: só um aviso discreto com atalho.
+       A sacola abre quando ela tocar em "Ver sacola" ou no ícone. */
+    showAddedToast(product);
+    return true;
   }
 
   function openCart() {
@@ -6740,6 +6775,11 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   document.getElementById("cart-open").addEventListener("click", openCart);
+  document.getElementById("added-toast-open").addEventListener("click", function () {
+    document.getElementById("added-toast").classList.remove("show");
+    clearTimeout(addedToastTimer);
+    openCart();
+  });
   document.getElementById("cart-close").addEventListener("click", closeCart);
   document.getElementById("cart-continue").addEventListener("click", closeCart);
   cartOverlay.addEventListener("click", closeCart);
